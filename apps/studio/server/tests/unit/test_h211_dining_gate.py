@@ -1,4 +1,5 @@
-"""H206 (decisions IN46, IN47): the furniture set in force is the Furnisher at 8130eaf; its fallback note is read and shown.
+"""H206 (decisions IN46, IN47): the furniture set of the Furnisher at 8130eaf (in force until 2026-12-20, when furnisher-8b81e91
+added the living room fallbacks to it); its fallback note is read and shown.
 H211 (IN48, IN49): the gate's exception for a living room without its dining table (H206's criteria line
 furniture-dining-table-exception, rule D1a 3, the facts score_without_dining, complete_but_dining, gate_complete,
 gate_score, dining_table_missing) is taken out again: the gate is D1a 2 (every furnished room complete, score at least
@@ -32,10 +33,24 @@ WITH_LINE_ID = "base-2026-10-22+fcccf5a26df2bc1231ff328291e282a9b0e3fad022b7075f
 LINE = "furniture-dining-table-exception"
 
 
-# ---- the set in force ---------------------------------------------------------------------------------------------
+# ---- the set and the set in force ---------------------------------------------------------------------------------
+
+IN_FORCE = "furnisher-8b81e91"      # 2026-12-20: 8130eaf with fallbacks for the living room
+IN_FORCE_COMMIT = "8b81e91ccf675feb96aac00cf536dc12e805b4ea"
+
 
 def test_the_set_in_force_and_its_pins():
-    assert TL.FURNITURE_SET == SET and SET in FS.names()
+    assert TL.FURNITURE_SET == IN_FORCE and {SET, IN_FORCE} <= set(FS.names())
+    for name, commit in ((IN_FORCE, IN_FORCE_COMMIT), (SET, COMMIT)):     # the set in force, and the one before it, still readable
+        d = FS.load(name)
+        assert d["kind"] == "checkout" and d["edits"] == [] and d["source"]["commit"] == commit
+        pin = FS.lock_pins(name)
+        assert pin["dist"][FN.CLI_REL] == d["cli_sha256"] and pin["library_sha256"] == d["library_sha256"]
+        raw = gzip.decompress((FS.data_dir() / f"{name}.furnisher-cli.cjs.gz").read_bytes())
+        assert hashlib.sha256(raw).hexdigest() == d["cli_sha256"]
+    cli = config.engine_furnisher_cli(IN_FORCE)                          # the hub's engine copy is the set in force
+    if cli is not None:
+        assert hashlib.sha256(cli.read_bytes()).hexdigest() == FS.load(IN_FORCE)["cli_sha256"]
     d = FS.load(SET)
     assert d["kind"] == "checkout" and d["edits"] == [] and d["source"]["commit"] == COMMIT and d["cli_sha256"] == CLI_SHA
     pin = FS.lock_pins(SET)
@@ -66,9 +81,12 @@ def test_a_checkout_set_without_its_checkout_runs_from_the_gzip_copy(tmp_path, m
 
 def test_the_rule_set_ids_of_the_set_in_force_and_of_pinned():
     files = DF.load(DF.master_dir())
-    assert TL.effective_ruleset(files)["ruleset"] == f"{MASTER_ID}@{SET}"
+    assert TL.effective_ruleset(files)["ruleset"] == f"{MASTER_ID}@{IN_FORCE}"
+    assert TL.effective_ruleset(files, furniture_set=SET)["ruleset"] == f"{MASTER_ID}@{SET}"
     assert TL.effective_ruleset(files, furniture_set="pinned")["ruleset"] == MASTER_ID
     rs = TL.effective_ruleset(files)
+    assert rs["furniture_set"]["name"] == IN_FORCE and rs["furniture_set"]["commit"] == IN_FORCE_COMMIT
+    rs = TL.effective_ruleset(files, furniture_set=SET)
     assert rs["furniture_set"]["name"] == SET and rs["furniture_set"]["commit"] == COMMIT
     assert MASTER_ID != WITH_LINE_ID
 

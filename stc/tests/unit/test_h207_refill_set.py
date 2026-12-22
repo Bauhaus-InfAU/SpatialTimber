@@ -20,7 +20,7 @@ sys.path.insert(0, str(config.library_root() / "tools" / "refill"))
 sys.path.insert(0, str(config.library_root() / "tools" / "rounds"))
 import batch as BT  # noqa: E402
 
-SET = "furnisher-8130eaf"
+SET = "furnisher-8b81e91"  # 2026-12-20: the set in force is furnisher-8b81e91 (the living room fallbacks); before: furnisher-8130eaf
 KEY = "0.0,0.0;5.0,0.0;5.0,6.25;0.0,6.25"
 
 
@@ -176,7 +176,7 @@ def test_a_pair_proven_on_its_designed_variant_is_left_out(tmp_path, capsys):
     b = BT.Batch(h, _args())
     assert b.run() == 0
     out = capsys.readouterr().out
-    assert "r0001-1r: skipped, proven impossible under furnisher-8130eaf" in out
+    assert "r0001-1r: skipped, proven impossible under furnisher-8b81e91" in out
     assert json.loads(out.split("# summary ", 1)[1].splitlines()[0])["pairs"] == 1
 
 

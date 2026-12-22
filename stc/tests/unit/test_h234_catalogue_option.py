@@ -14,7 +14,7 @@ sys.path.insert(0, str(config.library_root() / "tools" / "refill"))
 import batch as BT  # noqa: E402
 from stc.archive import refill as RF  # noqa: E402
 
-SET = "furnisher-8130eaf"
+SET = "furnisher-8b81e91"  # 2026-12-20: the set in force is furnisher-8b81e91 (the living room fallbacks); before: furnisher-8130eaf
 KEY = "0.0,0.0;7.5,0.0;7.5,3.75;0.0,3.75"
 A, B, X = "a" * 64, "b" * 64, "c" * 64          # A only in H174, B only in the new catalogue, X staged elsewhere
 

@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from . import texts as T
+
 AGAIN = "Measured again with the current tools."
 COMPUTING = "Measured by the tools of the run; being measured again with the current tools."
 
@@ -32,7 +34,7 @@ def _job_stamp(f: dict) -> str | None:
 def measures_now(p, design: str, files: dict, stored: dict | None, wait: bool = False) -> tuple[dict | None, dict | None]:
     """(the measures document to use for `design`, the note about it): `stored` is the job's `<k>.measures.json`, `files`
     the job's measures file as parsed (`designfiles.load` of its `agent/design`). The note is None, or `{"state":
-    "again" | "computing", "words": ...}`. `wait`: compute what is missing here instead of queueing it on the worker
+    "again" | "computing", "words": ..., "words_code": their code}`. `wait`: compute what is missing here instead of queueing it on the worker
     (a caller that has a thread of its own); a route never waits."""
     if not isinstance(stored, dict):
         return stored, None
@@ -52,9 +54,9 @@ def measures_now(p, design: str, files: dict, stored: dict | None, wait: bool = 
             PF.compute(p, design)
             lk = PF.lookup(p, design, stamp_id, queue=False)
         if lk["where"] == "cache" and not lk["stale"] and isinstance(lk["values"], dict):
-            return TL.measure_lines(lk["values"], files), {"state": "again", "words": AGAIN}
+            return TL.measure_lines(lk["values"], files), T.beside({"state": "again", "words": T.coded(AGAIN, "measure.again")}, "words")
         if lk["computing"]:
-            return stored, {"state": "computing", "words": COMPUTING}
+            return stored, T.beside({"state": "computing", "words": T.coded(COMPUTING, "measure.computing")}, "words")
     except Exception:   # noqa: BLE001  (the record of the run stands when it cannot be measured again)
         pass
     return stored, None

@@ -8,7 +8,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { useLang, useTexts } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
-import { useSaid } from "../texts/server";
+import { useSaid, useServerTexts } from "../texts/server";
 import { lineName, lineTitle } from "../texts/performance";
 import { nameSaid } from "../texts/titles";
 import { SHOWN_TITLES } from "../studio/perfView";
@@ -16,7 +16,7 @@ import { fileLabel } from "../brief/model";
 import { measureSections, reviewRows } from "../design/model";
 import type { PlanDetails } from "../design/model";
 import type { SheetPlan } from "../studio/contract";
-import { checkChip, checkOf, checkRows, planTabs, verdictWord } from "../studio/sheet";
+import { checkChip, checkOf, checkRows, failureLines, planTabs, verdictWord } from "../studio/sheet";
 import type { CheckFields } from "../studio/sheet";
 import { isPlaced } from "../design/model";
 import { BigImg, Zoomable } from "./PictureZoom";
@@ -72,15 +72,16 @@ function PlanTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined }) {
 
 export function MeasuresTab({ d }: { d: PlanDetails | undefined }) {
   const t = useTexts(DESIGNS);
+  const say = useSaid();
   const lang = useLang();
   if (!d?.measures?.length) return <p className="ds-none">{t.noMeasures}</p>;
   // a row's name, its section and its state in the language shown: the name by the line's id while it is the standard's
-  // (or the name the studio shows the line by), the section by the brief's headings; the value and its detail are the
-  // server's words, sent without a code
+  // (or the name the studio shows the line by), the section by the brief's headings; the value and its detail by
+  // the codes the server sends beside them
   const nameOf = (m: { id: string; name: string }) => (SHOWN_TITLES[m.id] === m.name ? lineName(m.id, m.name, lang) : lineTitle(m.id, m.name, lang));
   return (
     <div className="ds-measures">
-      {d.measures_note?.words && <p className={`ds-mnote ${d.measures_note.state}`}>{d.measures_note.words}</p>}
+      {d.measures_note?.words && <p className={`ds-mnote ${d.measures_note.state}`}>{say(d.measures_note.words, d.measures_note.words_code)}</p>}
       {measureSections(d.measures).map((sec) => (
         <section key={sec.section}>
           <h3 className="ds-h">{nameSaid("briefgroup", sec.section, sec.section, lang)}</h3>
@@ -89,9 +90,9 @@ export function MeasuresTab({ d }: { d: PlanDetails | undefined }) {
               <div key={m.id} className={`ds-m st-${m.state.replace(/\s+/g, "-")}`}>
                 <dt>{nameOf(m)}</dt>
                 <dd>
-                  <span className="val">{m.value ?? "-"}</span>
+                  <span className="val">{m.value == null ? "-" : say(m.value, m.value_code)}</span>
                   {m.state !== "computed" && <span className="ds-mstate">{t.measureState(m.state)}</span>}
-                  {m.detail && <span className="det">{m.detail}</span>}
+                  {m.detail && <span className="det">{say(m.detail, m.detail_code)}</span>}
                 </dd>
               </div>
             ))}
@@ -102,19 +103,23 @@ export function MeasuresTab({ d }: { d: PlanDetails | undefined }) {
   );
 }
 
-function ReportTab({ d }: { d: PlanDetails | undefined }) {
+/** The design report of a plan (exported for the tests: a tab opens on a click). */
+export function ReportTab({ d }: { d: PlanDetails | undefined }) {
   const t = useTexts(DESIGNS);
+  const say = useSaid();
   const dr = d?.design;
+  // the words the studio itself wrote into a report (a plan placed from the archive) by their codes, an agent's own as written
+  const own = (k: "concept" | "strategy", v: unknown) => (typeof v === "string" ? say(v, d?.design_codes?.[k] ?? undefined) : str(v));
   if (!dr) return <p className="ds-none">{t.noReport}</p>;
   const worked = (dr.worked as string[] | undefined) ?? [];
   const didnt = (dr.did_not_work as { what: string; why: string }[] | undefined) ?? [];
   const attempts = (dr.attempts as { n: number; idea: string; result: string }[] | undefined) ?? [];
   return (
     <div className="ds-report">
-      {dr.outcome !== undefined && <Field k={t.outcome}>{str(dr.outcome)}</Field>}
+      {dr.outcome !== undefined && <Field k={t.outcome}>{typeof dr.outcome === "string" ? t.outcomeSaid(dr.outcome) : str(dr.outcome)}</Field>}
       {dr.message_read !== undefined && <Field k={t.asUnderstood}>{str(dr.message_read)}</Field>}
-      {dr.concept !== undefined && <Field k={t.concept}>{str(dr.concept)}</Field>}
-      {dr.strategy !== undefined && <Field k={t.strategy}>{str(dr.strategy)}</Field>}
+      {dr.concept !== undefined && <Field k={t.concept}>{own("concept", dr.concept)}</Field>}
+      {dr.strategy !== undefined && <Field k={t.strategy}>{own("strategy", dr.strategy)}</Field>}
       {dr.adapted_from !== undefined && <Field k={t.adaptedFrom}>{str(dr.adapted_from)}</Field>}
       {worked.length > 0 && (
         <Field k={t.whatWorked}>
@@ -152,12 +157,15 @@ function ReportTab({ d }: { d: PlanDetails | undefined }) {
   );
 }
 
-function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails | undefined }) {
+/** The Check tab of a plan without a review (exported for the tests: a tab opens on a click). */
+export function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails | undefined }) {
   const t = useTexts(DESIGNS);
   const c = checkOf(d);
   const chip = checkChip({ ...plan, valid: plan.valid ?? c?.valid ?? null, target: plan.target ?? c?.target ?? null });
+  useServerTexts();
   const rows = checkRows(d);
-  const nDiff = rows.filter((r) => r.differs).length;
+  const failures = failureLines(c);
+  const nDiff = rows.filter((r) => r.differs && !r.own).length;      // (the line speaks of the tools)
   return (
     <div className="ds-review">
       <div className={`ds-verdict v-${chip?.tone === "ok" ? "accepted" : chip?.tone === "warn" ? "rejected" : "plain"}`}>
@@ -165,10 +173,13 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
         <b>{chip?.text ?? t.notJudged}</b>
         {nDiff > 0 && <span className="ds-dis-count">{t.linesToolsDiffer(nDiff)}</span>}
       </div>
-      <p className="ds-concept">{t.noSecondAgent}</p>
-      {(c?.failures?.length ?? 0) > 0 && (
+      <p className="ds-concept">
+        {t.noSecondAgent}
+        {rows.some((r) => r.own) && ` ${t.ownNote}`}
+      </p>
+      {failures.length > 0 && (
         <ul className="ds-ul no">
-          {c!.failures!.map((x, i) => <li key={i}>{x}</li>)}
+          {failures.map((x, i) => <li key={i}>{x}</li>)}
         </ul>
       )}
       {rows.length > 0 && (
@@ -189,10 +200,11 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
                 </td>
                 <td>
                   <span className={`ds-verd v-${r.tools.replace(/\s+/g, "-")}`}>{verdictWord(r.tools)}</span>
+                  {r.own && <span className="ds-how" title={t.ownCheckTitle}>{t.ownCheck}</span>}
                 </td>
                 <td>
                   <span className={`ds-verd v-${(r.design ?? "").replace(/\s+/g, "-")}`}>{r.design ? verdictWord(r.design) : "-"}</span>
-                  {r.differs && <span className="ds-dis" title={t.toolsDifferTitle}>{t.differs}</span>}
+                  {r.differs && <span className="ds-dis" title={r.own ? t.ownDiffersTitle : t.toolsDifferTitle}>{t.differs}</span>}
                 </td>
               </tr>
             ))}
@@ -234,7 +246,7 @@ function ReviewTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined })
                 {r.evidence && <span className="ev">{r.evidence}</span>}
               </td>
               <td>
-                <span className={`ds-verd v-${(r.review ?? "").replace(/\s+/g, "-")}`}>{r.review ?? "-"}</span>
+                <span className={`ds-verd v-${(r.review ?? "").replace(/\s+/g, "-")}`}>{r.review ? verdictWord(r.review) : "-"}</span>
                 {r.how && <span className="ds-how">{r.how}</span>}
               </td>
               <td>

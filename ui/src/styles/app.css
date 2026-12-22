@@ -37,7 +37,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .st-error-text { color: var(--st-ink-2); font-size: 13px; white-space: pre-wrap; }
 
 /* the About sheet */
-.st-about-back { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: grid; place-items: center; z-index: 50; }
+.st-about-back { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); backdrop-filter: blur(8px) saturate(.9); display: grid; place-items: center; z-index: 50; } /* over the app blurred and dimmed (the project lead, 2026-12-20) */
 .st-about { width: min(680px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; background: var(--st-paper); border: 1px solid var(--st-line); border-radius: var(--st-r-card); box-shadow: var(--st-shadow-float); padding: 28px 30px; display: flex; flex-direction: column; gap: 16px; }
 .st-about h2 { margin: 0; font-size: var(--st-fs-h2); letter-spacing: var(--st-track-display); }
 .st-about p { margin: 0; color: var(--st-ink-2); }
@@ -155,6 +155,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .st-side-strip svg { width: 14px; height: 14px; }
 .st-side-strip-title { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12.5px; font-weight: 600; }
 .st-side-strip-badge { font-family: var(--st-mono); font-size: 11px; font-weight: 500; color: var(--st-gray); }
+/* a badge longer than a count (a case id, "Zeichnung") reads upright like the title instead of being cut by the 40 px strip (Furnisher, 2026-12-20) */
+.st-side-strip-badge[data-long] { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; min-height: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* glass pills over the canvas (CanvasPill) */
 .st-pill { position: absolute; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border-radius: 10px; background: var(--st-glass, rgba(34, 33, 30, .92)); border: 1px solid var(--st-hair); box-shadow: 0 2px 6px rgba(0, 0, 0, .4); color: var(--st-ink); font-size: 13px; backdrop-filter: blur(6px); }
@@ -693,6 +695,9 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-ar-tag { padding: 1px 6px; border-radius: 99px; background: var(--st-hair); color: var(--st-ink-2); font: 500 11px var(--st-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78%; }
 .st-ar-plot { position: relative; }
 .st-ar-plotbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 0; }
+/* the plot folded to its bar (Archive, 2026-12-20): set data-folded="true" on .st-ar-plot; the bar gets its bottom padding back and its count hint stands at the left */
+.st-ar-plot[data-folded="true"] .st-ar-plotbar { padding-bottom: 8px; }
+.st-ar-plot[data-folded="true"] .st-ar-plotbar > .st-ar-hint { margin-right: auto; }
 .st-ar-rangepill { appearance: none; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 8px; border-radius: 99px; border: 1px solid var(--st-clay); background: var(--st-hair); color: var(--st-ink); font: 12px var(--st-sans); cursor: pointer; }
 .st-ar-rangepill b { font-weight: 600; }
 .st-ar-rangepill span { font-family: var(--st-mono); color: var(--st-gray); }
@@ -712,7 +717,7 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
    legend pill centred at the foot, the wall kinds bottom left; on a narrow canvas the legend rises above the zoom row.
    ================================================================== */
 .st-zc { container: st-zc / inline-size; }
-.st-zc-legend { position: absolute; z-index: 4; left: 50%; bottom: calc(12px + var(--st-foot, 0px)); transform: translateX(-50%); width: min(520px, calc(100% - 640px)); display: flex; justify-content: center; }
+.st-zc-legend { position: absolute; z-index: 4; left: 50%; bottom: calc(12px + var(--st-foot, 0px)); transform: translateX(-50%); width: min(520px, calc(100% - 740px)); display: flex; justify-content: center; } /* 370 px kept free each side: the German zoom row is about 341 px (studio, 2026-12-22) */
 .st-zc-legend[data-empty] { pointer-events: none; }
 .st-zc-kinds { position: absolute; z-index: 4; left: 12px; bottom: calc(12px + var(--st-foot, 0px)); }
 .st-zc-zoom[data-at="bottom-right"] { bottom: calc(12px + var(--st-foot, 0px)); }

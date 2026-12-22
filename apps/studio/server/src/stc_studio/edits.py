@@ -838,13 +838,15 @@ def check_codes(out: dict, judge_ids: list, plan: dict | None = None) -> dict:
     named by `stc.text.checkwords`); `judge_codes`, one per title of `judge`; `verdict_code`, the edit card's verdict
     line ("Not valid: 2 lines not met"); and with the `plan` (for the rooms' names) `problems`, the card's problem
     lines of `stc.text.reasons.problem_codes`, [{text, room, title, line, code, params}], most specific first. Nothing
-    the summary had is changed."""
+    the summary had is changed, but for a failed line's `why` that says what the brief lacks: its parts stand by their
+    English names (`checkwords.shown`)."""
     from stc.text import checkwords as CW
     from stc.text import reasons as RS
     T.beside(out, "words")
     for f in out["failed"]:
         f["title_code"] = T.message_of(T.matched_line(f["title"], f["id"]))
         f["why_code"] = CW.line_why_code(f.get("why"))
+        f["why"] = CW.shown(f.get("why"))      # what a brief lacks: its parts by their English names ("apartment type")
     out["judge_codes"] = [T.message_of(T.matched_line(t, i)) for t, i in zip(out["judge"], judge_ids)]
     out["verdict_code"] = RS.verdict_code(out)
     if plan is not None:

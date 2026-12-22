@@ -45,13 +45,14 @@ def test_the_room_as_the_canvas_names_it_what_is_wrong_and_the_numbers_most_spec
         # the score is 74.7 (before: 68.4, lowest rooms Child 30, Bedroom 2 34, Living 50)
         # R4: on T2-core the dense plan lies on a 4r outline 22 cells wide (before R4: 19): the Living lacks its Sofa
         # (before: Dining), a Child is missing for the type, the score is 77.1 (before 74.7); pinned from one run, reviewed
-        ("l", "Living: the furniture does not fit: no place for Sofa", "Furniture score"),
+        # furnisher-8b81e91 (fallback rules for the living room): the Living is furnished with a smaller sofa group, so
+        # its line is gone and the score is 85.7 (before: no place for Sofa, 77.1, lowest rooms Child 30, Living 50, WC 50)
         ("w", "WC: the furniture does not fit: no place for Sinc", "Furniture score"),
         ("c", "Child: the furniture does not fit: no place for Bed", "Furniture score"),
         (None, "The entrance is 3 cell sides wide (1.88 m), at most 2 (1.25 m)", "Entrance position and width"),
         (None, "A Child is missing for the apartment type", "Rooms of the apartment type"),
         (None, "More rooms than the apartment type has: Bedroom, Hall and WC", "Rooms of the apartment type"),
-        ("c", "Furniture score 77.1, the threshold is 90: lowest rooms Child 30, Living 50, WC 50", "Furniture score"),
+        ("c", "Furniture score 85.7, the threshold is 90: lowest rooms Child 30, WC 50, Bedroom 2 83", "Furniture score"),
         # H211 (IN48, IN49): the line Living room without a dining table left the master again (H208 named it here by its
         # own title, as it shared D1a 3 with the furniture score)
     ]

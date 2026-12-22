@@ -3,10 +3,14 @@
 // by their storeys where no 3D tile covers the place); here they become one mesh each, named by their id like the
 // meshes of the site model, so picking, the roof outline and the grid work the same. Loaded with the 3D view only.
 import * as THREE from "three";
+import { said } from "../texts/server";
+import type { Code } from "../texts/server";
 
 export type AreaBuilding = { id: string; p: [number, number, number][][] };
 /** `source` "outside" and `message` (2026-12-15): a place outside the preview map data's area (src/site/mapData.ts). */
-export type AreaAnswer = { source: "lod2" | "cadastre" | "outside"; x: number; z: number; r: number; ground: number; hit: string | null; buildings: AreaBuilding[]; licence?: string; message?: string };
+export type AreaAnswer = { source: "lod2" | "cadastre" | "outside"; x: number; z: number; r: number; ground: number; hit: string | null; buildings: AreaBuilding[]; licence?: string; message?: string;
+  /** the message's code (`site.outside.area`), for the language shown */
+  message_code?: Code };
 
 /** The triangles of one building: every polygon triangulated in its own plane (Newell's normal), as a flat array of
  *  positions (x, y, z per corner, three corners per triangle). */
@@ -63,3 +67,7 @@ export async function fetchArea(x: number, z: number, r = 220): Promise<AreaAnsw
   if (!res.ok) throw new Error(`site_area: HTTP ${res.status}`);
   return (await res.json()) as AreaAnswer;
 }
+
+/** What an answer says to the visitor (a place outside the preview map data's area), in the language shown: by the
+ *  code the server sends beside it, the English as sent where it sends none. Null: nothing to say. */
+export const areaMessage = (a: Pick<AreaAnswer, "message" | "message_code">): string | null => (a.message ? said(a.message, a.message_code) : null);

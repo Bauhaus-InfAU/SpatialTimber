@@ -78,9 +78,9 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(de.naTail(3), " · 3 nicht anwendbar");
   assert.equal(en.naTail(0), "");
   assert.equal(en.allMeet(9, "F1-04 87", ""), "9 of 9 meet · worst F1-04 87");
-  assert.equal(de.allMeet(9, "F1-04 87", ""), "9 von 9 erfüllt · am schlechtesten F1-04 87");
+  assert.equal(de.allMeet(9, "F1-04 87", ""), "9 von 9 erfüllt · schlechtester Wert F1-04 87");
   assert.equal(en.someMiss(2, 9, { kind: "below", words: "60" }, "worst F1-04 50", ""), "2 of 9 below 60 · worst F1-04 50");
-  assert.equal(de.someMiss(2, 9, { kind: "below", words: "60" }, "am schlechtesten F1-04 50", ""), "2 von 9 unter 60 · am schlechtesten F1-04 50");
+  assert.equal(de.someMiss(2, 9, { kind: "below", words: "60" }, "schlechtester Wert F1-04 50", ""), "2 von 9 unter 60 · schlechtester Wert F1-04 50");
   assert.equal(en.someMiss(2, 9, { kind: "outside", words: "1 to 2" }, "x", ""), "2 of 9 outside the target · x");
   assert.equal(de.someMiss(2, 9, { kind: "outside", words: "1 bis 2" }, "x", ""), "2 von 9 außerhalb des Ziels · x");
   assert.equal(en.roomsInApartments(1, 1, "F1-04", ""), "1 room in 1 apartment · F1-04");
@@ -95,13 +95,13 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(de.unitsAllMeet(1, "Raum", "höchstens 2,5", ""), "1 Raum erfüllt höchstens 2,5");
   assert.equal(en.unitsMiss(1, 4, "rooms", { kind: "above", words: "2.5" }, ""), "1 of 4 rooms above 2.5");
   assert.equal(de.unitsMiss(1, 4, "Räume", { kind: "above", words: "2,5" }, ""), "1 von 4 Räumen über 2,5");
-  assert.equal(en.namedTail("worst", "F1-04 Living room 50"), " · worst F1-04 Living room 50");
-  assert.equal(de.namedTail("highest", "F1-04 Wohnzimmer 50"), " · max. F1-04 Wohnzimmer 50");
-  assert.equal(de.unitsEnd("lowest", "F1-01 Schlafzimmer 2 Türen", "21 Schlafräume"), "min. F1-01 Schlafzimmer 2 Türen · 21 Schlafräume");
+  assert.equal(en.namedTail("worst", "F1-04 Living room: 50"), " · worst F1-04 Living room: 50");
+  assert.equal(de.namedTail("highest", "F1-04 Wohnzimmer: 50"), " · höchster Wert F1-04 Wohnzimmer: 50");
+  assert.equal(de.unitsEnd("lowest", "F1-01 Kinderzimmer 1: 2 Türen", "21 Schlafräume"), "niedrigster Wert F1-01 Kinderzimmer 1: 2 Türen · 21 Schlafräume");
   // a number and its unit stay together in German (a no-break space); English as it is
-  assert.equal(unitsBound("max. F1-01 0,32 m/m²", "de"), "max. F1-01 0,32\u00a0m/m²");
+  assert.equal(unitsBound("höchster Wert F1-01: 0,32 m/m²", "de"), "höchster Wert F1-01: 0,32\u00a0m/m²");
   assert.equal(unitsBound("14 von 14 Fluren mit Fläche jenseits von 3,75 m", "de"), "14 von 14 Fluren mit Fläche jenseits von 3,75\u00a0m");
-  assert.equal(unitsBound("min. F1-01 Schlafzimmer 2 Türen", "de"), "min. F1-01 Schlafzimmer 2\u00a0Türen");
+  assert.equal(unitsBound("niedrigster Wert F1-01 Schlafzimmer: 2 Türen", "de"), "niedrigster Wert F1-01 Schlafzimmer: 2\u00a0Türen");
   assert.equal(unitsBound("81 %", "de"), "81\u00a0%");
   assert.equal(unitsBound("9 von 35 Räumen mit unbelichteter Fläche", "de"), "9 von 35 Räumen mit unbelichteter Fläche");
   assert.equal(unitsBound("highest F1-01 0.32 m/m²", "en"), "highest F1-01 0.32 m/m²");

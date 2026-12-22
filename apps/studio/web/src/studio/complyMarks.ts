@@ -15,6 +15,8 @@ import { getLang, textsIn } from "@spatialtimber/ui/lang";
 import { COMPLY } from "../texts/comply";
 import type { Missed } from "../texts/comply";
 import { roomFull } from "../texts/canvas";
+import { said } from "../texts/server";
+import { documentSaid, ruleNoSaid } from "../texts/titles";
 
 /** A room's name as the check sent it, in the language shown (German: ui's name; its capital kept). */
 const roomSaid = (name: string): string => (getLang() === "de" ? roomFull(name) : name);
@@ -46,7 +48,7 @@ export function complyUnits(s: ComplyShown): ComplyUnits {
   for (const f of failingRooms(s.card, rule ?? undefined)) by.set(f.apartment, [...(by.get(f.apartment) ?? []), f]);
   const fails = [...by.entries()].map(([apartment, reasons]) => ({ apartment, reasons }));
   const unchecked = [
-    ...s.card.apartments.leftOut.map((x) => ({ apartment: x.apartment, why: x.why || textsIn(COMPLY).noInterior })),
+    ...s.card.apartments.leftOut.map((x) => ({ apartment: x.apartment, why: x.why ? said(x.why, x.whyCodes ?? undefined) : textsIn(COMPLY).noInterior })),
     ...s.card.all.notMeasured.map((apartment) => ({ apartment, why: textsIn(COMPLY).notMeasured })),
   ];
   const r = rule !== null ? s.card.rules.find((x) => x.rule === rule) : null;
@@ -76,10 +78,12 @@ export function reasonWords(f: FailingRoom, max = 46): string {
     const unit = f.unit === "m²" && /per door/.test(f.words ?? "") ? "m² per door" : f.unit;      // not-text: the unit as the table takes it (texts/comply.ts says it in German)
     return T.reasonNumbers(name, f.measured, unit, f.measured > f.limit, f.limit);
   }
-  const words = (f.words ?? "").replace(/\s+/g, " ").trim();
+  // the check's own words: in the language shown where the server sent their codes, else as sent
+  const coded = getLang() !== "en" && !!f.wordsCodes?.length && said(f.words, f.wordsCodes) !== (f.words ?? "");
+  const words = said(f.words, f.wordsCodes ?? undefined).replace(/\s+/g, " ").trim();
   const cut = words.length > max ? `${words.slice(0, max - 1).trimEnd()}…` : words;
   if (!name) return cut || T.fails;
-  return cut && cut.length <= 28 ? `${name}: ${lower(cut)}` : name;      // not-text: the check's own words, as sent
+  return cut && cut.length <= 28 ? `${name}: ${coded ? cut : lower(cut)}` : name;      // not-text: the check's own words (a German sentence keeps its capital)
 }
 
 /** A reason in a few words for the apartment's tag: "hall too large", "studio too long", "living room too small". */
@@ -105,7 +109,7 @@ export function aptTagWords(f: ComplyFail): string {
 export function complyLegend(s: ComplyShown): string {
   const u = complyUnits(s);
   const rule = ruleOf(s.card, s.rule);
-  return textsIn(COMPLY).legend(s.card.document, rule, u.failing, u.measured);
+  return textsIn(COMPLY).legend(documentSaid(s.card.document), rule === null ? null : ruleNoSaid(rule), u.failing, u.measured);
 }
 
 // ── on the canvas ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -176,15 +180,16 @@ export function complyPaint(s: ComplyShown): Paint {
   const u = complyUnits(s);
   const fails = new Map(u.fails.map((f) => [f.apartment, f] as const));
   const out = new Set(u.unchecked.map((x) => x.apartment));
+  const T = textsIn(COMPLY);
   return {
-    line: "compliance",
-    title: `Compliance: ${s.card.document}`,
-    ends: { poor: "fails", good: "passes" },
+    line: "compliance",      // not-text: the paint's id
+    title: T.paintTitle(documentSaid(s.card.document)),
+    ends: { poor: T.fails, good: T.passes },
     units: s.card.apartments.ids
       .filter((a) => !out.has(a))
       .map((apartment) => {
         const f = fails.get(apartment);
-        return f ? { apartment, room: null, t: 1, miss: true, words: f.reasons.map((r) => reasonWords(r)).join("; ") } : { apartment, room: null, t: 0, miss: false, words: "passes" };
+        return f ? { apartment, room: null, t: 1, miss: true, words: f.reasons.map((r) => reasonWords(r)).join("; ") } : { apartment, room: null, t: 0, miss: false, words: T.passes };
       }),
   };
 }

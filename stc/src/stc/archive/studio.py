@@ -572,6 +572,9 @@ def build_event(it: dict, prep: dict, blobs: dict, stamp: dict) -> dict:
                            "brief_blob": blobs.get("studio_brief"), "design_files_blob": blobs.get("studio_design_files"),
                            "zones": sorted({t for t in (prep["layout"]["legend"] or {}).values() if t not in CODE}) or None,
                            "zones_file": zones is not None, "source": src,
+                           # the regulation set the project had applied (the studio's own id of it), where the item
+                           # names one; an item without one writes no field, so its event is as before
+                           **({"criteria_set": it["criteria_set"]} if isinstance(it.get("criteria_set"), str) and it["criteria_set"] else {}),
                            **({"edited_from": (it.get("edited_from") or {}).get("design")} if edited else {}),
                            **({"walls": dict(it["walls"])} if isinstance(it.get("walls"), dict) else {})}},   # step 3 (W2)
         requirements={"gate": _gate(files), "checker_version": checker_version(), "furnisher_version": furnisher_version(),

@@ -14,6 +14,8 @@ the sentences its sources really write (`tests/unit/test_words.py`).
 - `concept(words)`, `summary(words)`: a plan's concept and a job's summary, sentence by sentence (a `Coded` with
   `parts`; a sentence an agent wrote stays a part without a code).
 - `title(words)`, `asked(words)`: a job's title and what its report says was asked, for the jobs the studio writes.
+- `fill_warning(words)`: a warning a run of Apartments words itself, in a log written earlier too.
+- `flag(words)`: a line about a plan's windows (`window_flags`), for the sheet, the designs list and the edit bar.
 - `edit_summary(words)` (merge 4): the summary of an edit by hand, "From J7-A: living room larger, a door moved; 9
   steps.", part by part: its head, each change and its steps, every part with the mark that ends it, so that the parts
   joined with a blank give the sentence again. `summary` asks it first.
@@ -129,6 +131,50 @@ def plan_problem(words):
     """A problem of a plan's form as stc's own check words it (`stc.plan2.malformed` through the tools' list), with
     its code, or as it is."""
     return TX.matched(words, _table("plan", "plan.problem.")) if isinstance(words, str) else words
+
+
+_WARN_RX = {"a": r"\d+", "b": r"\d+", "k": r"\d+", "n": r"\d+", "apt": r"\S+"}
+
+
+def fill_warning(words):
+    """A warning of a run of Apartments that the run itself words (`fill._run`: the interiors that no longer complied, a
+    locked apartment that does not comply, a generated layout that breaks criteria), with its code, or as it is. A
+    log keeps the words, so one written earlier is read here too. The criteria of a locked apartment are named by their
+    ids where the title is the standard's."""
+    if not isinstance(words, str) or isinstance(words, TX.Coded):
+        return words
+    ids = {name: i for i, name in TX.names("en")["criterion"].items()}
+    for rx, code in _table("fill_warn", "fill.warn.redone", "fill.warn.locked", "fill.warn.generated", rx=_WARN_RX):
+        m = rx.fullmatch(words)
+        if m is None:
+            continue
+        params = {k: TX._read_value(v) for k, v in m.groupdict().items()}
+        if code.startswith("fill.warn.locked"):
+            params["lines"] = [ids.get(x, x) for x in m.group("lines").split(", ")]
+        got = TX._coded(words, code, params, False)
+        if isinstance(got, TX.Coded):
+            return got
+    return words
+
+
+# a flag's window, its rooms (a name as the plan has it, "Bedroom 2"), its areas with the digits they are written with
+_FLAG_RX = {"win": r"W\d+\w*", "a": r"[A-Z][^,;:()]*?", "b": r"[A-Z][^,;:()]*?", "glass": r"\d+\.\d{2}", "floor": r"\d+\.\d{2}"}
+
+
+def flag(words):
+    """What the studio says of a plan's windows (`window_flags`: a wall that ends in a window, a window that lights no
+    room, a room with little window), with its code, or as it is."""
+    if not isinstance(words, str) or isinstance(words, TX.Coded):
+        return words
+    for rx, code in _table("flag", "flag.", rx=_FLAG_RX):
+        m = rx.fullmatch(words)
+        if m is None:
+            continue
+        params = {k: TX.message_of(TX._coded(v, "measure.n2", {"v": float(v)}, False)) if k in ("glass", "floor") else v for k, v in m.groupdict().items()}
+        got = TX._coded(words, code, params, False)
+        if isinstance(got, TX.Coded):
+            return got
+    return words
 
 
 _SENTENCE = re.compile(r"(?<=[.!?]) (?=[A-Z0-9])")

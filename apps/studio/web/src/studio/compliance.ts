@@ -8,16 +8,25 @@
 // needs: apartment, the interior's id, the room's letter in that interior, the measured number and its limit).
 import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
+import { roomFull } from "../texts/canvas";
+import { oneInterior } from "../texts/comply";
+import { dot } from "../texts/performance";
+import { said } from "../texts/server";
+import { nameSaid, titleSaid } from "../texts/titles";
+import type { Code } from "../texts/server";
 
 /** A room a failed rule names: the room's letter in the interior's plan, its name, and the check's numbers when it
  *  gives them. */
 export type ComplianceRoom = { room: string; name: string | null; measured: number | null; limit: number | null; unit: string | null; words: string | null };
-/** An apartment that fails a rule: its interior in use, the check's words, the rooms it names. */
-export type ComplianceFail = { apartment: string; design: string | null; floor: number | null; words: string | null; rooms: ComplianceRoom[]; measured: number | null; limit: number | null; unit: string | null };
+/** An apartment that fails a rule: its interior in use, the check's words (`wordsCodes`: their codes, part by part,
+ *  as the server sends them beside the words; absent on a table of a server before them), the rooms it names. */
+export type ComplianceFail = { apartment: string; design: string | null; floor: number | null; words: string | null; wordsCodes?: readonly Code[] | null; rooms: ComplianceRoom[]; measured: number | null; limit: number | null; unit: string | null };
 export type ComplianceRule = {
   rule: string;
   /** the rule in a few words, as the agent read it */
   source: string;
+  /** the codes of `source`, part by part, where it is a rule of a regulation the studio holds (else empty or absent) */
+  sourceCodes?: readonly Code[] | null;
   /** the line of the criteria it was mapped to; null: the studio has no check for this rule */
   criterion: string | null;
   name: string | null;
@@ -30,6 +39,11 @@ export type ComplianceRule = {
   checkable: boolean;
   /** why it was not checked */
   why: string | null;
+  /** the code of `why` where it is the server's own sentence (a rule that names a line; a server before it: absent) */
+  whyCode?: Code;
+  /** the codes of what `limit` says: a cell of the table Room types a part, or what the numbers of the line mean, whose
+   *  `text` is the English shown in the bare number's place ("at least 90 points"); else empty or absent */
+  limitCodes?: readonly Code[] | null;
   pass: number;
   fail: number;
   unknown: number;
@@ -40,7 +54,9 @@ export type ComplianceCard = {
   document: string;
   subdivision: string | null;
   /** `kept`: the apartments the last run of Apartments placed no interior for, which keep the one from before it. */
-  apartments: { total: number; checked: number; ids: string[]; leftOut: { apartment: string; why: string }[]; kept: { apartment: string; why: string }[] };
+  apartments: { total: number; checked: number; ids: string[]; leftOut: { apartment: string; why: string;
+    /** the codes of `why`, part by part, and of the run's reason alone (what stands in brackets after the apartment) */
+    whyCodes?: readonly Code[] | null; reasonCodes?: readonly Code[] | null }[]; kept: { apartment: string; why: string }[] };
   rules: ComplianceRule[];
   /** the checkable rules together: the interiors that pass every one, fail at least one, are not measured */
   all: { rules: number; pass: number; fail: number; unknown: number; failing: { apartment: string; rules: string[] }[]; notMeasured: string[]; locked: string[] };
@@ -80,6 +96,7 @@ function failOf(raw: unknown): ComplianceFail | null {
     design: str(f.design),
     floor: num(f.floor),
     words: str(f.words),
+    wordsCodes: Array.isArray(f.words_codes) ? (f.words_codes as Code[]) : null,
     rooms: list(f.rooms).map(roomOf).filter((x): x is ComplianceRoom => !!x),
     measured: num(f.measured),
     limit: num(f.limit),
@@ -96,6 +113,7 @@ function ruleOf(raw: unknown): ComplianceRule | null {
   return {
     rule,
     source: str(r.source) ?? "",
+    sourceCodes: Array.isArray(r.source_codes) ? (r.source_codes as Code[]) : null,
     criterion,
     name: str(r.name),
     limit: str(r.limit),
@@ -104,6 +122,8 @@ function ruleOf(raw: unknown): ComplianceRule | null {
     // a rule counts as checked only when the server says so and names its line: nothing is read as met by default
     checkable: r.checkable === true && !!criterion,
     why: str(r.why),
+    whyCode: (obj(r.why_code) as Code) ?? null,
+    limitCodes: Array.isArray(r.limit_codes) ? (r.limit_codes as Code[]) : null,
     pass: count(r.pass),
     fail: count(r.fail),
     unknown: count(r.unknown),
@@ -131,7 +151,9 @@ export function complianceOf(raw: unknown): ComplianceCard | null {
       leftOut: list(ap.left_out)
         .map(obj)
         .filter((x): x is Raw => !!x && !!str(x.apartment))
-        .map((x) => ({ apartment: str(x.apartment)!, why: str(x.why) ?? "" })),
+        .map((x) => ({ apartment: str(x.apartment)!, why: str(x.why) ?? "",
+          // the codes where the server sent them (a table of a server before them reads as it did)
+          ...(Array.isArray(x.why_codes) ? { whyCodes: x.why_codes as Code[] } : {}), ...(Array.isArray(x.reason_codes) ? { reasonCodes: x.reason_codes as Code[] } : {}) })),
       kept: list(ap.kept)
         .map(obj)
         .filter((x): x is Raw => !!x && !!str(x.apartment))
@@ -174,29 +196,62 @@ export function complianceNotes(c: ComplianceCard): string[] {
   if (none) out.push(t.noteNoCheck(none));
   if (c.all.unknown) out.push(t.noteUnknown(c.all.unknown));
   if (c.all.locked.length) out.push(t.noteLocked(c.all.locked));
-  if (c.apartments.leftOut.length) out.push(t.noteLeftOut(c.apartments.leftOut.map((x) => `${x.apartment}${leftWhy(x.why)}`).join(", ")));
+  if (c.apartments.leftOut.length) out.push(t.noteLeftOut(c.apartments.leftOut.map((x) => `${x.apartment}${leftWhy(x.why, x.reasonCodes)}`).join(", ")));
   if (c.apartments.kept.length) out.push(t.noteKept(c.apartments.kept.map((x) => x.apartment)));
   return out;
 }
 
-/** Why an apartment has no interior in use, in brackets after its name: the last run's reason when it gave one. */
-const leftWhy = (why: string): string => {
-  const w = why.replace(/^no interior in use:?\s*/i, "").replace(/\.$/, "");
+/** Why an apartment has no interior in use, in brackets after its name: the last run's reason when it gave one, in
+ *  the language shown where the server sent the reason's codes. */
+const leftWhy = (why: string, codes?: readonly Code[] | null): string => {
+  const en = why.replace(/^no interior in use:?\s*/i, "").replace(/\.$/, "");      // not-text: the server's words, to leave the head out
+  const w = oneInterior(en && codes?.length ? said(en, codes) : en);
   return w ? ` (${w.length > 160 ? `${w.slice(0, 157)}...` : w})` : "";
 };
 
-/** One failing apartment in a line: its rooms with the measured number against the limit, or the check's words. */
+/** The criterion a rule was checked as, in the language shown: the line's title by its id; a row of the room tables the
+ *  rule is named by instead ("Storage room") by the tables' own name of the row; a zone's name stays as sent. */
+export function ruleName(r: Pick<ComplianceRule, "name" | "criterion">): string | null {
+  if (!r.name || !r.criterion) return r.name;
+  const title = titleSaid("criterion", r.criterion, r.name);
+  return title !== r.name ? title : nameSaid("cellrow", r.name);
+}
+
+/** The rule in a few words, in the language shown: a rule of a regulation the studio holds by its codes, the agent's
+ *  reading of another document as written. */
+export const ruleSource = (r: Pick<ComplianceRule, "source" | "sourceCodes">): string => said(r.source, r.sourceCodes ?? undefined);
+
+/** Why a rule is not checked, in the language shown: the server's own sentence by its code; the agent's words (a rule
+ *  without a line, of a document the studio does not hold) as written. */
+export const ruleWhy = (r: Pick<ComplianceRule, "why" | "whyCode">): string | null => (r.why ? said(r.why, r.whyCode ?? undefined) : null);
+
+/** One failing apartment in a line: its rooms with the measured number against the limit, or the check's words. A
+ *  room's name in the language shown (German: ui's name of the type, as the marks on the plan say it), a number's
+ *  unit too ("2,05-fach gegenüber 2-fach", "96,25 gegenüber 97 Punkten"), and the check's words by their codes. */
 export function failWords(f: ComplianceFail): string {
   const t = textsIn(CHAT);
-  const rooms = f.rooms.map((r) => (r.measured !== null && r.limit !== null ? `${r.name ?? t.roomWord} ${t.against(fmt(r.measured), fmt(r.limit), r.unit)}` : (r.name ?? t.roomWord)));
+  const named = (name: string | null): string => (name ? roomFull(name) : t.roomWord);
+  const rooms = f.rooms.map((r) => (r.measured !== null && r.limit !== null ? `${named(r.name)} ${t.against(fmt(r.measured), fmt(r.limit), r.unit)}` : named(r.name)));
   if (f.measured !== null && f.limit !== null && !rooms.length) return t.against(fmt(f.measured), fmt(f.limit), f.unit);
-  return rooms.length ? rooms.join("; ") : (f.words ?? "");
+  return rooms.length ? rooms.join("; ") : said(f.words, f.wordsCodes ?? undefined);
 }
+
+/** What a rule was checked at, after its criterion's name: what the line's number means ("at least 90 points", "ab 2
+ *  Zimmern"), or the cells of the table Room types ("Loggia, number in every apartment 1"), by the codes beside it in the
+ *  language shown; a limit without codes (a line of the project's own) as the line writes it, with the decimal comma on
+ *  the German page. */
+export const limitWords = (limit: string, codes?: readonly Code[] | null): string => {
+  if (!codes?.length) return dot(limit);
+  const en = codes.map((c) => c?.text ?? "").join("; ");      // the English a page shows: the cells as written, a number with its meaning
+  return dot(said(en, codes));
+};
 const fmt = (v: number): string => String(Math.round(v * 100) / 100);
 
 /** A failing room as a drawing on the plan needs it: where it is (apartment, interior, the room's letter in that
  *  interior), under which rule, and the number against its limit. */
-export type FailingRoom = { rule: string; criterion: string; apartment: string; design: string | null; floor: number | null; room: string | null; name: string | null; measured: number | null; limit: number | null; unit: string | null; words: string | null };
+export type FailingRoom = { rule: string; criterion: string; apartment: string; design: string | null; floor: number | null; room: string | null; name: string | null; measured: number | null; limit: number | null; unit: string | null; words: string | null;
+  /** the codes of `words`, part by part, where the server sent them (the check's own words in the language shown) */
+  wordsCodes?: readonly Code[] | null };
 
 /** Every failing room of the card (of one rule when `rule` is given), flat. An apartment that fails a rule without a
  *  room named (the furniture score of the whole apartment) gives one entry with `room` null. */
@@ -206,7 +261,7 @@ export function failingRooms(c: ComplianceCard, rule?: string): FailingRoom[] {
     if (!r.checkable || !r.criterion || (rule !== undefined && r.rule !== rule)) continue;
     for (const f of r.failing) {
       const base = { rule: r.rule, criterion: r.criterion, apartment: f.apartment, design: f.design, floor: f.floor };
-      if (!f.rooms.length) out.push({ ...base, room: null, name: null, measured: f.measured, limit: f.limit, unit: f.unit, words: f.words });
+      if (!f.rooms.length) out.push({ ...base, room: null, name: null, measured: f.measured, limit: f.limit, unit: f.unit, words: f.words, wordsCodes: f.wordsCodes ?? null });
       for (const x of f.rooms) out.push({ ...base, room: x.room, name: x.name, measured: x.measured, limit: x.limit, unit: x.unit, words: x.words });
     }
   }

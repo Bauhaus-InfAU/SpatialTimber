@@ -391,7 +391,7 @@ class Searches:
         from stc.floorplan import reuse as RU
         brief = brief_of(o)
         t = target(brief)
-        same = [r for r in self.archive.rows if r["outline"] == t["key"]]
+        same = [r for r in self.archive.match_rows if r["outline"] == t["key"]]
         by_type = {ty: sum(1 for r in same if r["type"] == ty) for ty in TYPES}
         cells = len(t["cells"])
         mine = [r for r in same if r["type"] == brief["apartment_type"]]
@@ -457,7 +457,7 @@ class Searches:
         import json
         from stc.floorplan import reuse as RU
         iid = str(o.get("drawing") or "")
-        row = next((r for r in self.archive.rows if r["id"] == iid), None)
+        row = next((r for r in self.archive.match_rows if r["id"] == iid), None)
         if row is None:
             raise OutlineError(f"no interior {iid!r} in the archive", "outline.no_interior", id=str(iid))
         brief = brief_of(dict(o, type=row["type"]))
@@ -512,7 +512,7 @@ class Searches:
         brief = brief_of(o)
         t = target(brief)
         jid = uuid.uuid4().hex[:10]
-        n = sum(1 for r in self.archive.rows if r["outline"] == t["key"] and r["type"] == brief["apartment_type"])
+        n = sum(1 for r in self.archive.match_rows if r["outline"] == t["key"] and r["type"] == brief["apartment_type"])
         ns = min(Stretched.MAX, len((self.stretched.matches(brief, brief["apartment_type"]) or [])) if self.stretched else 0)
         job = {"id": jid, "state": "queued", "started": time.time(), "ended": None, "designs": n + ns, "same": n, "stretched": ns,
                "results": [], "error": None, "estimate_s": max(3.0, n * 4 * 1.2 + ns * 1.5), "counts": None, "placed": {}}

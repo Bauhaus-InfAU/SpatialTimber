@@ -1,0 +1,865 @@
+{
+ "card": {
+  "apartments": {
+   "checked": 2,
+   "ids": [
+    "F1-01",
+    "F1-02"
+   ],
+   "kept": [],
+   "left_out": [
+    {
+     "apartment": "F1-03",
+     "reason_codes": [
+      {
+       "code": "fill.reason.none_complies",
+       "params": {
+        "n": 12
+       },
+       "text": "12 interiors of this shape, none complies"
+      },
+      {
+       "code": "fill.reason.left",
+       "params": {
+        "left": 3
+       },
+       "text": "3 more do not comply on their own shape and were not tried"
+      }
+     ],
+     "why": "no interior in use: 12 interiors of this shape, none complies; 3 more do not comply on their own shape and were not tried",
+     "why_codes": [
+      {
+       "code": "comply.left.reason",
+       "params": {
+        "reason": {
+         "code": "fill.reason.none_complies",
+         "params": {
+          "n": 12
+         },
+         "text": "12 interiors of this shape, none complies"
+        },
+        "why": {
+         "code": "comply.left.no_interior",
+         "params": {},
+         "text": "no interior in use"
+        }
+       },
+       "text": "no interior in use: 12 interiors of this shape, none complies"
+      },
+      {
+       "code": "fill.reason.left",
+       "params": {
+        "left": 3
+       },
+       "text": "3 more do not comply on their own shape and were not tried"
+      }
+     ]
+    },
+    {
+     "apartment": "F1-04",
+     "reason_codes": [
+      {
+       "code": "comply.left.unreadable",
+       "params": {},
+       "text": "its interior cannot be read"
+      }
+     ],
+     "why": "its interior cannot be read",
+     "why_codes": [
+      {
+       "code": "comply.left.unreadable",
+       "params": {},
+       "text": "its interior cannot be read"
+      }
+     ]
+    },
+    {
+     "apartment": "F1-05",
+     "reason_codes": [],
+     "why": "no interior in use",
+     "why_codes": [
+      {
+       "code": "comply.left.no_interior",
+       "params": {},
+       "text": "no interior in use"
+      }
+     ]
+    },
+    {
+     "apartment": "F1-06",
+     "reason_codes": [],
+     "why": "no interior in use: a reason nobody wrote a code for",
+     "why_codes": []
+    }
+   ],
+   "total": 4
+  },
+  "document": "WFB 2023",
+  "id": 7,
+  "rules": [
+   {
+    "checkable": true,
+    "criterion": "programme-rooms",
+    "failing": [
+     {
+      "apartment": "F1-01",
+      "rooms": [],
+      "words": "R1: fail: 2 kitchens where the line asks for exactly 1",
+      "words_codes": [
+       {
+        "code": "check.item.kitchens",
+        "params": {
+         "p": 1,
+         "v": 2
+        },
+        "text": "2 kitchens where the line asks for exactly 1"
+       }
+      ]
+     },
+     {
+      "apartment": "F1-02",
+      "rooms": [],
+      "words": "Living room 'b': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a",
+      "words_codes": [
+       {
+        "code": "check.item.furniture.1",
+        "params": {
+         "c": "b",
+         "p1": "Sofa",
+         "room": "Living room"
+        },
+        "text": "Living room 'b': the Sofa fits nowhere"
+       },
+       {
+        "code": "check.item.furniture.sizes",
+        "params": {
+         "corner": {
+          "code": "check.sizes.2",
+          "params": {
+           "a": "7 x 8",
+           "b": "8 x 7"
+          },
+          "text": "7 x 8 or 8 x 7"
+         },
+         "middle": {
+          "code": "check.sizes.2",
+          "params": {
+           "a": "8 x 7",
+           "b": "7 x 9"
+          },
+          "text": "8 x 7 or 7 x 9"
+         }
+        },
+        "text": "the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall)"
+       },
+       {
+        "code": "check.item.furniture.1",
+        "params": {
+         "c": "w",
+         "p1": "Sinc",
+         "room": "WC"
+        },
+        "text": "WC 'w': the Sinc fits nowhere"
+       }
+      ]
+     }
+    ],
+    "limit": "Loggia, number in every apartment 1; Loggia, minimum area 3.75 m²; Storage room, may be drawn yes; WC, number in 4 room apartments 1",
+    "limit_codes": [
+     {
+      "code": "comply.limit.cell.every",
+      "params": {
+       "column": "number",
+       "row": "Loggia",
+       "value": "1"
+      },
+      "text": "Loggia, number in every apartment 1"
+     },
+     {
+      "code": "comply.limit.cell",
+      "params": {
+       "column": "minimum area",
+       "row": "Loggia",
+       "value": "3.75 m²"
+      },
+      "text": "Loggia, minimum area 3.75 m²"
+     },
+     {
+      "code": "comply.limit.cell.word",
+      "params": {
+       "column": "may be drawn",
+       "row": "Storage room",
+       "value": "yes"
+      },
+      "text": "Storage room, may be drawn yes"
+     },
+     {
+      "code": "comply.limit.cell.apt",
+      "params": {
+       "column": "number",
+       "n": 4,
+       "row": "WC",
+       "value": "1"
+      },
+      "text": "WC, number in 4 room apartments 1"
+     }
+    ],
+    "name": "Loggia",
+    "rule": "12.6",
+    "source": "a loggia in every apartment",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": false,
+    "criterion": "max-hall-width",
+    "failing": [],
+    "limit": "2 m",
+    "limit_codes": [],
+    "name": "Hall width",
+    "rule": "12.7",
+    "source": "a hall no wider than 2 m",
+    "source_codes": [],
+    "why": "the Design Studio has no check that reads this line: no tool knows this line (a line the project added or reworded under a new id); the design agent judges it",
+    "why_code": {
+     "code": "comply.why.no_check",
+     "params": {
+      "why": {
+       "code": "check.why.unknown_line",
+       "params": {},
+       "text": "no tool knows this line (a line the project added or reworded under a new id); judge it yourself"
+      }
+     },
+     "text": "the Design Studio has no check that reads this line: no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+    }
+   },
+   {
+    "checkable": false,
+    "criterion": null,
+    "failing": [],
+    "limit": null,
+    "limit_codes": [],
+    "rule": "5.1",
+    "source": "barrier-free access",
+    "source_codes": [],
+    "why": "the studio draws no lift",
+    "why_code": null
+   }
+  ],
+  "type": "compliance"
+ },
+ "check": {
+  "failures_codes": [],
+  "lines": [
+   {
+    "file": "criteria",
+    "id": "line-0",
+    "verdict": "not met",
+    "why": "R1: pass",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "R1: pass"
+    },
+    "why_codes": [
+     {
+      "code": "check.status",
+      "params": {
+       "rules": "R1",
+       "st": [
+        "pass"
+       ]
+      },
+      "text": "R1: pass"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-1",
+    "verdict": "not met",
+    "why": "R2, R3: fail, pass: Bathroom 'c' 3.1 m² is below 3.42 m²",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "R2, R3: fail, pass: Bathroom 'c' 3.1 m² is below 3.42 m²"
+    },
+    "why_codes": [
+     {
+      "code": "check.status.words",
+      "params": {
+       "rules": "R2, R3",
+       "st": [
+        "fail",
+        "pass"
+       ],
+       "words": {
+        "code": "check.item.area_below",
+        "params": {
+         "c": "c",
+         "p": 3.42,
+         "room": "Bathroom",
+         "v": 3.1
+        },
+        "text": "Bathroom 'c' 3.1 m² is below 3.42 m²"
+       }
+      },
+      "text": "R2, R3: fail, pass: Bathroom 'c' 3.1 m² is below 3.42 m²"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-2",
+    "verdict": "not met",
+    "why": "R3: fail: Hall 'h' is 0.47 m wide, below 1.1 m; Separate kitchen 'c' is 1.1 m wide, below 2.35 m",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "R3: fail: Hall 'h' is 0.47 m wide, below 1.1 m; Separate kitchen 'c' is 1.1 m wide, below 2.35 m"
+    },
+    "why_codes": [
+     {
+      "code": "check.status.words",
+      "params": {
+       "rules": "R3",
+       "st": [
+        "fail"
+       ],
+       "words": {
+        "code": "check.item.width_below",
+        "params": {
+         "c": "h",
+         "p": 1.1,
+         "room": "Corridor",
+         "v": 0.47
+        },
+        "text": "Hall 'h' is 0.47 m wide, below 1.1 m"
+       }
+      },
+      "text": "R3: fail: Hall 'h' is 0.47 m wide, below 1.1 m"
+     },
+     {
+      "code": "check.item.width_below",
+      "params": {
+       "c": "c",
+       "p": 2.35,
+       "room": "Kitchen",
+       "v": 1.1
+      },
+      "text": "Separate kitchen 'c' is 1.1 m wide, below 2.35 m"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-3",
+    "verdict": "not met",
+    "why": "R1: fail: 2 kitchens where the line asks for exactly 1; rooms the table does not allow in a 2-room apartment: Children's room, WC",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "R1: fail: 2 kitchens where the line asks for exactly 1; rooms the table does not allow in a 2-room apartment: Children's room, WC"
+    },
+    "why_codes": [
+     {
+      "code": "check.status.words",
+      "params": {
+       "rules": "R1",
+       "st": [
+        "fail"
+       ],
+       "words": {
+        "code": "check.item.kitchens",
+        "params": {
+         "p": 1,
+         "v": 2
+        },
+        "text": "2 kitchens where the line asks for exactly 1"
+       }
+      },
+      "text": "R1: fail: 2 kitchens where the line asks for exactly 1"
+     },
+     {
+      "code": "check.item.not_allowed.apt",
+      "params": {
+       "n": 2,
+       "rooms": [
+        "Children",
+        "WC"
+       ]
+      },
+      "text": "rooms the table does not allow in a 2-room apartment: Children's room, WC"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-4",
+    "verdict": "not met",
+    "why": "R1: fail: a WC is missing (the table Room types in a 5-room apartment); zones: 0 loggia zone(s) where the table asks for 1 in a 5-room apartment",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "R1: fail: a WC is missing (the table Room types in a 5-room apartment); zones: 0 loggia zone(s) where the table asks for 1 in a 5-room apartment"
+    },
+    "why_codes": [
+     {
+      "code": "check.status.words",
+      "params": {
+       "rules": "R1",
+       "st": [
+        "fail"
+       ],
+       "words": {
+        "code": "check.fail.room_missing.apt",
+        "params": {
+         "n": 5,
+         "room": "WC"
+        },
+        "text": "a WC is missing (the table Room types in a 5-room apartment)"
+       }
+      },
+      "text": "R1: fail: a WC is missing (the table Room types in a 5-room apartment)"
+     },
+     {
+      "code": "check.status.zones",
+      "params": {
+       "words": {
+        "code": "check.fail.zone_count",
+        "params": {
+         "k": 5,
+         "lo": 1,
+         "n": 0,
+         "zone": "loggia"
+        },
+        "text": "0 loggia zone(s) where the table asks for 1 in a 5-room apartment"
+       }
+      },
+      "text": "zones: 0 loggia zone(s) where the table asks for 1 in a 5-room apartment"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-5",
+    "verdict": "not met",
+    "why": "D1a: fail: Living room 'b': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "D1a: fail: Living room 'b': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)"
+    },
+    "why_codes": [
+     {
+      "code": "check.status.words",
+      "params": {
+       "rules": "D1a",
+       "st": [
+        "fail"
+       ],
+       "words": {
+        "code": "check.item.furniture.1",
+        "params": {
+         "c": "b",
+         "p1": "Sofa",
+         "room": "Living room"
+        },
+        "text": "Living room 'b': the Sofa fits nowhere"
+       }
+      },
+      "text": "D1a: fail: Living room 'b': the Sofa fits nowhere"
+     },
+     {
+      "code": "check.noted",
+      "params": {
+       "line": {
+        "code": "check.item.furniture.sizes",
+        "params": {
+         "corner": {
+          "code": "check.sizes.2",
+          "params": {
+           "a": "7 x 8",
+           "b": "8 x 7"
+          },
+          "text": "7 x 8 or 8 x 7"
+         },
+         "middle": {
+          "code": "check.sizes.2",
+          "params": {
+           "a": "8 x 7",
+           "b": "7 x 9"
+          },
+          "text": "8 x 7 or 7 x 9"
+         }
+        },
+        "text": "the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall)"
+       },
+       "note": {
+        "code": "check.note.target",
+        "params": {},
+        "text": "the TARGET line: valid, every furnished room complete, score >= the gate"
+       }
+      },
+      "text": "the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall) (the TARGET line: valid, every furnished room complete, score >= the gate)"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-6",
+    "verdict": "not met",
+    "why": "loggia 'g': the brief gives no edge kinds, so no facade is known; loggia 'h': the brief gives no edge kinds, so no facade is known",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "loggia 'g': the brief gives no edge kinds, so no facade is known; loggia 'h': the brief gives no edge kinds, so no facade is known"
+    },
+    "why_codes": [
+     {
+      "code": "check.why.zone_no_facade",
+      "params": {
+       "c": "g",
+       "zone": "loggia"
+      },
+      "text": "loggia 'g': the brief gives no edge kinds, so no facade is known"
+     },
+     {
+      "code": "check.why.zone_no_facade",
+      "params": {
+       "c": "h",
+       "zone": "loggia"
+      },
+      "text": "loggia 'h': the brief gives no edge kinds, so no facade is known"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-7",
+    "verdict": "not met",
+    "why": "loggia 'b': 4.375 m of facade (N 2.5 m, E 1.875 m)",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "loggia 'b': 4.375 m of facade (N 2.5 m, E 1.875 m)"
+    },
+    "why_codes": [
+     {
+      "code": "check.zone.row",
+      "params": {
+       "c": "b",
+       "why": {
+        "code": "check.zone.facade.2",
+        "params": {
+         "d1": "N",
+         "d2": "E",
+         "tot": 4.375,
+         "v1": 2.5,
+         "v2": 1.875
+        },
+        "text": "4.375 m of facade (N 2.5 m, E 1.875 m)"
+       },
+       "zone": "loggia"
+      },
+      "text": "loggia 'b': 4.375 m of facade (N 2.5 m, E 1.875 m)"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-8",
+    "verdict": "not met",
+    "why": "loggia 'g': entered from 'e' (Bedroom), the line asks for the Living room",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "loggia 'g': entered from 'e' (Bedroom), the line asks for the Living room"
+    },
+    "why_codes": [
+     {
+      "code": "check.zone.row",
+      "params": {
+       "c": "g",
+       "why": {
+        "code": "check.zone.entry.wrong",
+        "params": {
+         "f": "e",
+         "ftype": "Bedroom",
+         "want": "Living room"
+        },
+        "text": "entered from 'e' (Bedroom), the line asks for the Living room"
+       },
+       "zone": "loggia"
+      },
+      "text": "loggia 'g': entered from 'e' (Bedroom), the line asks for the Living room"
+     }
+    ]
+   },
+   {
+    "file": "goals",
+    "id": "line-9",
+    "verdict": "not met",
+    "why": "zoning-paths: the plan has no bedroom or children's room; door-depth: the access graph has no entrance room",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "zoning-paths: the plan has no bedroom or children's room; door-depth: the access graph has no entrance room"
+    },
+    "why_codes": [
+     {
+      "code": "check.measure_why",
+      "params": {
+       "measure": "zoning-paths",
+       "why": {
+        "code": "check.why.no_sleeping",
+        "params": {},
+        "text": "the plan has no bedroom or children's room"
+       }
+      },
+      "text": "zoning-paths: the plan has no bedroom or children's room"
+     },
+     {
+      "code": "check.measure_why",
+      "params": {
+       "measure": "door-depth",
+       "why": {
+        "code": "check.why.no_entrance_room",
+        "params": {},
+        "text": "the access graph has no entrance room"
+       }
+      },
+      "text": "door-depth: the access graph has no entrance room"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-10",
+    "verdict": "not met",
+    "why": "the value is reported; a goal has no pass or fail",
+    "why_code": {
+     "code": "check.why.reported",
+     "params": {},
+     "text": "the value is reported; a goal has no pass or fail"
+    },
+    "why_codes": [
+     {
+      "code": "check.why.reported",
+      "params": {},
+      "text": "the value is reported; a goal has no pass or fail"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-11",
+    "verdict": "not met",
+    "why": "KOPEN: not applicable: the plan has no separate kitchen (none, or every kitchen open)",
+    "why_code": {
+     "code": "check.why.na.kopen",
+     "params": {
+      "rules": "KOPEN"
+     },
+     "text": "KOPEN: not applicable: the plan has no separate kitchen (none, or every kitchen open)"
+    },
+    "why_codes": [
+     {
+      "code": "check.why.na.kopen",
+      "params": {
+       "rules": "KOPEN"
+      },
+      "text": "KOPEN: not applicable: the plan has no separate kitchen (none, or every kitchen open)"
+     }
+    ]
+   },
+   {
+    "file": "criteria",
+    "id": "line-12",
+    "verdict": "not met",
+    "why": "R2: fail: Loft 'c' 3.1 m² is below 3.42 m²",
+    "why_code": {
+     "code": null,
+     "params": {},
+     "text": "R2: fail: Loft 'c' 3.1 m² is below 3.42 m²"
+    },
+    "why_codes": [
+     {
+      "code": null,
+      "params": {},
+      "text": "R2: fail: Loft 'c' 3.1 m² is below 3.42 m²"
+     }
+    ]
+   }
+  ],
+  "valid": false
+ },
+ "perf": [
+  {
+   "state": "not applicable",
+   "why": "KOPEN: the plan has no separate kitchen (none, or every kitchen open)",
+   "why_code": {
+    "code": "check.why.na.kopen.short",
+    "params": {
+     "rules": "KOPEN"
+    },
+    "text": "KOPEN: the plan has no separate kitchen (none, or every kitchen open)"
+   }
+  },
+  {
+   "state": "not applicable",
+   "why": "BEDL: the plan has no bedroom or no children's room",
+   "why_code": {
+    "code": "check.why.na.bedl.short",
+    "params": {
+     "rules": "BEDL"
+    },
+    "text": "BEDL: the plan has no bedroom or no children's room"
+   }
+  },
+  {
+   "state": "not applicable",
+   "why": "ENTH: the plan has no room it concerns",
+   "why_code": {
+    "code": "check.why.na.no_room.short",
+    "params": {
+     "rules": "ENTH"
+    },
+    "text": "ENTH: the plan has no room it concerns"
+   }
+  },
+  {
+   "state": "not applicable",
+   "why": "the plan has no loggia",
+   "why_code": {
+    "code": "check.why.no_zone",
+    "params": {
+     "zone": "loggia"
+    },
+    "text": "the plan has no loggia"
+   }
+  },
+  {
+   "state": "not computed",
+   "why": "the access graph has no entrance room",
+   "why_code": {
+    "code": "check.why.no_entrance_room",
+    "params": {},
+    "text": "the access graph has no entrance room"
+   }
+  },
+  {
+   "state": "not computed",
+   "why": "the furniture program did not run",
+   "why_code": {
+    "code": "check.why.furniture_not_run",
+    "params": {},
+    "text": "the furniture program did not run"
+   }
+  },
+  {
+   "state": "not computed",
+   "why": "the computation failed: KeyError('rooms')",
+   "why_code": {
+    "code": "check.why.failed",
+    "params": {
+     "what": "KeyError('rooms')"
+    },
+    "text": "the computation failed: KeyError('rooms')"
+   }
+  },
+  {
+   "state": "not computed",
+   "why": "no tool computes this line",
+   "why_code": {
+    "code": "check.why.no_measure_tool",
+    "params": {},
+    "text": "no tool computes this line"
+   }
+  },
+  {
+   "state": "judge",
+   "why": "the brief gives windows, but the tools use their window model (every straight piece of a room's outside wall of at least 1.25 m); the design agent judges the line with the given windows, the tool's value is a help",
+   "why_code": {
+    "code": "check.why.window_note",
+    "params": {},
+    "text": "the brief gives windows, but the tools use their window model (every straight piece of a room's outside wall of at least 1.25 m); the design agent judges the line with the given windows, the tool's value is a help"
+   }
+  }
+ ],
+ "stored_card": {
+  "apartments": {
+   "checked": 2,
+   "ids": [
+    "F1-01",
+    "F1-02"
+   ],
+   "kept": [],
+   "left_out": [
+    {
+     "apartment": "F1-03",
+     "why": "no interior in use: 12 interiors of this shape, none complies; 3 more do not comply on their own shape and were not tried"
+    },
+    {
+     "apartment": "F1-04",
+     "why": "its interior cannot be read"
+    },
+    {
+     "apartment": "F1-05",
+     "why": "no interior in use"
+    },
+    {
+     "apartment": "F1-06",
+     "why": "no interior in use: a reason nobody wrote a code for"
+    }
+   ],
+   "total": 4
+  },
+  "document": "WFB 2023",
+  "id": 7,
+  "rules": [
+   {
+    "checkable": true,
+    "criterion": "programme-rooms",
+    "failing": [
+     {
+      "apartment": "F1-01",
+      "rooms": [],
+      "words": "R1: fail: 2 kitchens where the line asks for exactly 1"
+     },
+     {
+      "apartment": "F1-02",
+      "rooms": [],
+      "words": "Living room 'b': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall); WC 'w': the Sinc fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a"
+     }
+    ],
+    "limit": "Loggia, number in every apartment 1; Loggia, minimum area 3.75 m²; Storage room, may be drawn yes; WC, number in 4 room apartments 1",
+    "name": "Loggia",
+    "rule": "12.6",
+    "source": "a loggia in every apartment",
+    "why": null
+   },
+   {
+    "checkable": false,
+    "criterion": "max-hall-width",
+    "failing": [],
+    "limit": "2 m",
+    "name": "Hall width",
+    "rule": "12.7",
+    "source": "a hall no wider than 2 m",
+    "why": "the Design Studio has no check that reads this line: no tool knows this line (a line the project added or reworded under a new id); judge it yourself"
+   },
+   {
+    "checkable": false,
+    "criterion": null,
+    "failing": [],
+    "limit": null,
+    "rule": "5.1",
+    "source": "barrier-free access",
+    "why": "the studio draws no lift"
+   }
+  ],
+  "type": "compliance"
+ }
+}

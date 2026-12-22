@@ -10,13 +10,13 @@
 //   from grey to the accent by the distance of its middle from the target (35 % of the way at the target, the full
 //   accent at the far end of the range on the bad side; a yes/no line's left bar is that far end).
 // - Words: a bar's ("50 to 60", "6 corners", "only through another room"), a unit's ("F1-04 · Living room 50"), and the
-//   line's headline counting units ("1 of 11 rooms below 90 · worst F1-04 Living room 50").
+//   line's headline counting units ("1 of 11 rooms below 90 · worst F1-04 Living room: 50").
 // No React here; ui/NumbersPanel.tsx draws it and lights the units on the canvas (ui/usePerfOverlay.ts).
 import type { PerfUnitValue, PerfUnits } from "./contract";
 import { numWords, pctWords } from "./perfStrip";
 import type { Target } from "./perfMark";
 import { textsIn } from "@spatialtimber/ui/lang";
-import { PERF, dot, roomSaid, specWord, targetSaid, unitSaid } from "../texts/performance";
+import { PERF, dot, isCount, roomSaid, specWord, targetSaid, unitSaid } from "../texts/performance";
 import type { End, Miss } from "../texts/performance";
 
 /** The sizes in px (mockup E): 10 bars of 10 px, 4 px apart, at most 34 px high in a box 36 px high. */
@@ -108,13 +108,13 @@ export function binOf(v: number, lo: number, step: number): number {
 
 // ── words ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** A unit's value in words: "13.7 %", "6.3 m²", "2 doors", "1 door", "1.5", "50". */
+/** A unit's value in words: "13.7 %", "6.3 m²", "2 doors", "1 door", "1 place", "1.5", "50". */
 export function unitValueWords(v: number, u: Pick<PerfUnits, "percent" | "value_unit" | "whole" | "kind">): string {
   if (u.percent) return pctWords(v);
   const n = numWords(Math.round(v * 100) / 100);
   if (!u.value_unit) return n;
   const vu = specWord(u, "value_unit") ?? u.value_unit;
-  return `${n} ${u.whole ? unitSaid(vu, v) : vu}`;
+  return `${n} ${u.whole || isCount(u.value_unit) ? unitSaid(vu, v) : vu}`;
 }
 
 /** A unit as the panel names it: "F1-04 · Living room 50", "F1-05 · Bathroom", "F1-04 13.7 %". */
@@ -122,6 +122,12 @@ export function unitWords(x: PerfUnitValue, u: Pick<PerfUnits, "percent" | "valu
   const val = u.kind === "yesno" ? "" : unitValueWords(x.value, u);
   if (!x.room) return [x.apartment, val].filter(Boolean).join(" ");
   return `${x.apartment} · ${roomSaid(x.room.name)}${val ? ` ${val}` : ""}`;
+}
+/** The unit a headline names, its name and its value apart ("F1-01 Bedroom 1: 2 doors", "F1-04: 13.7 %"), so a room's
+ *  number is not read as part of the value. */
+function namedUnit(x: PerfUnitValue, u: Pick<PerfUnits, "percent" | "value_unit" | "whole" | "kind">): string {
+  const name = x.room ? `${x.apartment} ${roomSaid(x.room.name)}` : x.apartment;
+  return u.kind === "yesno" ? name : `${name}: ${unitValueWords(x.value, u)}`;
 }
 
 /** A number in a bar's words: as the panel writes numbers, a share in %. */
@@ -233,7 +239,7 @@ function missVerb(t: Target): Miss {
   return { kind: t.better === "higher" ? "below" : "above", words: numWords((t.value ?? 0) * f) };
 }
 
-/** What a units headline is worded from (the numbers behind "1 of 11 rooms below 90 · worst F1-04 Living room 50"): the
+/** What a units headline is worded from (the numbers behind "1 of 11 rooms below 90 · worst F1-04 Living room: 50"): the
  *  line's unit spec without its values, how many units it counts, how many miss and how many have the finding, whether
  *  any unit is judged against a target, and the three units a headline may name. A variant's record keeps this
  *  (studio/variantRecord.ts), so its headline is worded when it is shown, in the language shown then. */
@@ -274,7 +280,7 @@ export function unitFactsWords(f: UnitFacts, t: Target | null): string {
   const u = f.spec;
   const N = f.n;
   const name = (N === 1 ? specWord(u, "unit") : specWord(u, "units")) ?? "";
-  const one = (x: PerfUnitValue) => unitWords(x, u).replace(" · ", " ");
+  const one = (x: PerfUnitValue) => namedUnit(x, u);
   const named = (x: PerfUnitValue | null, end: End) => (x ? T.namedTail(end, one(x)) : "");
   const marked = t && t.factor !== null && f.judged;
   if (u.kind === "yesno") return T.unitsYes(marked ? f.misses : f.yes, N, name, specWord(u, "yes") ?? "");
@@ -293,9 +299,9 @@ export function unitFactsWords(f: UnitFacts, t: Target | null): string {
 }
 
 /** A line's headline for several apartments, counting units (PERFORMANCE.md 8.2): with a target the misses ("1 of 11
- *  rooms below 90 · worst F1-04 Living room 50"; a yes/no line "3 of 12 rooms only through another room"; none missing
- *  "all 6 rooms meet at most 2.5 · highest F1-05 Studio 1.5"); without a target the finding ("5 of 6 rooms with dark
- *  floor · most F1-06 Studio 22.3 m²") or the worse end ("lowest F1-04 Bedroom 2 doors · 2 sleeping rooms"). Null
+ *  rooms below 90 · worst F1-04 Living room: 50"; a yes/no line "3 of 12 rooms only through another room"; none missing
+ *  "all 6 rooms meet at most 2.5 · highest F1-05 Studio: 1.5"); without a target the finding ("5 of 6 rooms with dark
+ *  floor · most F1-06 Studio: 22.3 m²") or the worse end ("lowest F1-04 Bedroom: 2 doors · 2 sleeping rooms"). Null
  *  when the line counts no unit. */
 export function unitHeadline(u: PerfUnits, t: Target | null): string | null {
   const f = unitFacts(u);

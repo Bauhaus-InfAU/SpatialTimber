@@ -221,7 +221,7 @@ export function ResultPanel({ plan, verdict, score, complete, sel, onSel, onType
   const pc = sel?.kind === "piece" ? sel : null, pRoom = pc ? plan.rooms.find((r) => r.id === pc.room) : null, pv = pRoom ? verdict[pRoom.id] : undefined;
   const list = furnished.length ? (
     <Section title={tx().rooms} fold summary={tx().nRooms(furnished.length)}>
-      <RoomList plan={plan} verdict={verdict} selId={room?.id ?? pRoom?.id ?? null} onSel={(id) => onSel({ kind: "room", id })} />
+      <RoomList plan={plan} verdict={verdict} rules={rules} selId={room?.id ?? pRoom?.id ?? null} onSel={(id) => onSel({ kind: "room", id })} />
     </Section>
   ) : null;
   if (room) return (

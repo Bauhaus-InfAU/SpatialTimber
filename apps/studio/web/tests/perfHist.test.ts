@@ -145,13 +145,13 @@ test("words: a bar's span, a whole step its value, a share in %; a unit with its
 });
 
 test("the headline counts units: misses of a target, a finding without one, the worse end otherwise (PERFORMANCE.md 8.2)", () => {
-  assert.equal(unitHeadline(FURN, T90), "1 of 11 rooms below 90 · worst F1-04 Living room 50");
+  assert.equal(unitHeadline(FURN, T90), "1 of 11 rooms below 90 · worst F1-04 Living room: 50");
   assert.equal(unitHeadline(WALK, T0), "3 of 12 rooms only through another room");
-  assert.equal(unitHeadline(PROP, T25), "all 6 rooms meet at most 2.5 · highest F1-05 Studio 1.5");
-  assert.equal(unitHeadline(DARK, null), "5 of 6 rooms with dark floor · most F1-06 Studio 22.3 m²");
-  assert.equal(unitHeadline(CORNERS, null), "4 of 12 rooms with more than 4 corners · most F1-05 Studio 8 corners");
+  assert.equal(unitHeadline(PROP, T25), "all 6 rooms meet at most 2.5 · highest F1-05 Studio: 1.5");
+  assert.equal(unitHeadline(DARK, null), "5 of 6 rooms with dark floor · most F1-06 Studio: 22.3 m²");
+  assert.equal(unitHeadline(CORNERS, null), "4 of 12 rooms with more than 4 corners · most F1-05 Studio: 8 corners");
   const privacy = base({ unit: "sleeping room", units: "sleeping rooms", whole: true, value_unit: "doors", worse: "lower", values: [room("F1-04", "Bedroom", 2), room("F1-04", "Children", 2)] });
-  assert.equal(unitHeadline(privacy, null), "lowest F1-04 Bedroom 2 doors · 2 sleeping rooms");
+  assert.equal(unitHeadline(privacy, null), "lowest F1-04 Bedroom: 2 doors · 2 sleeping rooms");
   const none = { ...WALK, values: WALK.values.map((x) => ({ ...x, yes: false, miss: false })) };
   assert.equal(unitHeadline(none, T0), "none of 12 rooms only through another room");
   assert.equal(unitHeadline(base({ values: [] }), null), null);

@@ -8,7 +8,7 @@
 // on the canvas, the words of a tag and of its hover, and the count for the lines that say how many are filled.
 import type { AptDesigns, AptFails, FailReason } from "./contract";
 import type { FailingRoom } from "./compliance";
-import { aptTagWords, marksOf, reasonWords } from "./complyMarks";
+import { marksOf, reasonWords } from "./complyMarks";
 import type { ComplyFail, ComplyMarks, MarksModel } from "./complyMarks";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { COMPLY } from "../texts/comply";
@@ -23,7 +23,7 @@ const titleOf = (r: FailReason): string => said(r.title ?? "", r.title_code).tri
 export function asFailingRoom(apartment: string, design: string, r: FailReason): FailingRoom {
   const numbers = typeof r.measured === "number" && typeof r.limit === "number";
   const base = { rule: r.criterion, criterion: r.criterion, apartment, design, floor: null, room: r.room ?? null, measured: numbers ? r.measured! : null, limit: numbers ? r.limit! : null, unit: r.unit ?? null };
-  if (r.room || r.name) return { ...base, name: r.name ?? null, words: r.words ?? null };
+  if (r.room || r.name) return { ...base, name: r.name ?? null, words: r.words ?? null, wordsCodes: r.words_codes ?? null };
   return numbers ? { ...base, name: titleOf(r), words: r.words ?? null } : { ...base, name: null, words: titleOf(r) };
 }
 
@@ -56,8 +56,13 @@ export function failReasons(f: ComplyFail): string[] {
   return [...new Set(f.reasons.map((r) => reasonWords(r, 80)))];
 }
 
-/** The one tag of a failing apartment: its id and the reason, or how many ("F3-01 · 4 fail"). */
-export const failTag = (f: ComplyFail): string => (f.reasons.length === 1 && (f.reasons[0].measured === null || f.reasons[0].limit === null) ? `${f.apartment} · ${reasonWords(f.reasons[0])}` : aptTagWords(f));
+/** The one tag of a failing apartment: its id and how many reasons ("F3-01 · 4 fail", "F1-02 · 1 fail"), the same
+ *  short form for every apartment; the reasons themselves stand on the plan only for a selected apartment
+ *  (`failLines`) and in the tag's hover (`failTitle`). */
+export const failTag = (f: ComplyFail): string => textsIn(COMPLY).nFail(f.apartment, f.reasons.length);
+
+/** The tags of a selected failing apartment: one a reason, each once ("F3-01 · No WC"). */
+export const failLines = (f: ComplyFail): string[] => failReasons(f).map((w) => `${f.apartment} · ${w}`);
 
 /** The hover of the tag: "F3-01 does not comply: no WC; ...". */
 export const failTitle = (f: ComplyFail): string => textsIn(COMPLY).failTitle(f.apartment, failReasons(f).join("; "));

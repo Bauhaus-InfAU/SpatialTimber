@@ -5,7 +5,7 @@
 import { PIECES, getLang, list, num, plural, roomName, texts, textsIn } from "@spatialtimber/ui";
 import type { Lang } from "@spatialtimber/ui";
 
-// ---- pieces: the engine's names (library at 8130eaf), one table in ui (PIECES) shared with the studio's sentences -------
+// ---- pieces: the engine's names (library of furnisher-8b81e91), one table in ui (PIECES) shared with the studio's sentences -------
 type G = "m" | "f" | "n";
 const split = (n: string) => n.replace(/([a-z])([A-Z0-9])/g, "$1 $2");
 const pEn = (n: string) => PIECES[n]?.en ?? split(n);
@@ -39,10 +39,22 @@ const FALLBACK_DE: Record<string, string> = {
   "kitchen-L-230": "L-Küche mit einem langen Schenkel von 2,30 m (statt 2,40 m)",
   "kitchen-of-3-rooms": "Küche einer 3-Zimmer-Wohnung: L aus 2,40 + 1,80 m oder Zeile von 3,60 m (statt 2,45 + 3,05 m oder 4,80 m)",
   "kitchen-of-3-rooms-L-230": "Küche einer 3-Zimmer-Wohnung mit einem langen Schenkel von 2,30 m: L aus 2,30 + 1,80 m oder Zeile von 3,60 m",
+  // the living room (furnisher-8b81e91), mildest first
+  "living-sofa-compact": "Sofagruppe mit weniger Bewegungsfläche davor und daneben (0,70 m davor statt 1,00 m)",
+  "living-compact": "Sofagruppe mit weniger Bewegungsfläche (0,70 m davor statt 1,00 m) und Esstisch mit 0,40 m Bewegungsfläche ringsum (statt 0,50 m)",
+  "living-sofa-alone": "Zweisitzersofa einer 1-Zimmer-Wohnung, 2,00 × 1,30 m (statt Sofa mit Couchtisch, 2,90 × 2,80 m)",
+  "living-sofa-no-armchair": "Sofa und Couchtisch einer 2-Zimmer-Wohnung, 2,90 × 2,80 m, ohne Sessel (statt 4,10 × 2,80 m)",
+  "living-table-4-sofa-compact": "Esstisch für 4 Personen (statt 5) und Sofagruppe mit weniger Bewegungsfläche",
+  "living-table-5-sofa-compact": "Esstisch für 5 Personen einer 3-Zimmer-Wohnung (statt 6) und Sofagruppe mit weniger Bewegungsfläche",
+  "living-table-4-sofa-no-armchair": "Esstisch für 4 Personen (statt 5) und Sofa mit Couchtisch, ohne Sessel",
+  "living-table-5-sofa-no-armchair": "Esstisch für 5 Personen einer 3-Zimmer-Wohnung (statt 6) und Sofa mit Couchtisch, ohne Sessel",
+  "living-smallest": "Esstisch für 4 Personen (statt 6) und Sofa mit Couchtisch, ohne Sessel",
 };
 /** A fallback rule's label: the engine's own in English, ours by its id in German (an unknown id keeps the engine's). */
 export const fallbackLabel = (id: string | undefined, label: string, l: Lang = getLang()) => (l === "de" && id && FALLBACK_DE[id] ? FALLBACK_DE[id] : label);
 export const FALLBACK_IDS = Object.keys(FALLBACK_DE);
+/** A fallback's piece in the reason line: `a` stands in for `b`, taken from apartment type `from` when another type's. */
+export type FbPart = { a: string; b: string; from?: number };
 /** The pieces with a German name of their own (a test). */
 export const hasGermanPiece = (n: string) => n in PIECES;
 
@@ -178,7 +190,9 @@ export const T = texts({
   rNoPlace: [(ns: string[]) => `No place for ${ns.map(low).join(" and ")}`, (ns: string[]) => `Kein Platz für ${list(ns.map((n) => de(n, "acc")), "de")}`],
   rSmall: [(ns: string[]) => `${cap(ns.map(low).join(" and "))} ${ns.length > 1 ? "fit" : "fits"} only in a smaller variant`, (ns: string[]) => `${cap(list(ns.map((n) => de(n)), "de"))} ${ns.length > 1 ? "passen" : "passt"} nur in einer kleineren Variante`],
   rOne: [(ns: string[]) => `${cap(ns.map(low).join(" and "))} ${ns.length > 1 ? "fit" : "fits"} in one position only`, (ns: string[]) => `${cap(list(ns.map((n) => de(n)), "de"))} ${ns.length > 1 ? "haben" : "hat"} nur eine Position`],
-  rFallback: [(a: string, b: string, p: number) => `A smaller ${low(a)} instead of the ${low(b)}, ${p} points off`, (a: string, b: string, p: number) => `${pDe(a)[0]} statt ${pDe(b)[0]}, ${p} Punkte Abzug`],
+  // the stand-in by its own name (it says what is smaller: "bathtub 1.60 m", "sofa, smaller free area"); one from another apartment type (`from`) is named by it: "the sofa of a 2-room apartment", not "sofa instead of sofa"
+  rFallback: [(ps: FbPart[], p: number) => cap(ps.map((x) => (x.from ? `the ${low(x.a)} of a ${x.from}-room apartment${x.a === x.b ? "" : ` instead of the ${low(x.b)}`}` : `${low(x.a)} instead of the ${low(x.b)}`)).join(" and ")) + `, ${p} points off`,
+    (ps: FbPart[], p: number) => ps.map((x) => `${pDe(x.a)[0]}${x.from ? ` einer ${x.from}-Zimmer-Wohnung` : ""}${x.from && x.a === x.b ? "" : ` statt ${pDe(x.b)[0]}`}`).join(" und ") + `, ${p} Punkte Abzug`],
   rFallbackAny: [(p: number) => `A smaller piece, ${p} points off`, (p: number) => `Ein kleineres Möbelstück, ${p} Punkte Abzug`],
   // what does not fit, and why
   cPiece: ["PIECE", "MÖBELSTÜCK"],
@@ -264,7 +278,7 @@ export const T = texts({
   howOrder: ["Order", "Reihenfolge"],
   howOrderText: ["pieces placed one after another, each keeps its free area", "Möbel nacheinander gestellt, jedes behält seine Bewegungsfläche"],
   howFallback: ["Fallback", "Ersatz"],
-  howFallbackText: [(p: number) => `a smaller piece when one fits nowhere, ${p} points off`, (p: number) => `ein kleineres Möbelstück, wenn eines nirgends passt, ${p} Punkte Abzug`],
+  howFallbackText: [(a: number, b: number) => `a smaller piece when one fits nowhere, ${a === b ? a : `${a} to ${b}`} points off`, (a: number, b: number) => `ein kleineres Möbelstück, wenn eines nirgends passt, ${a === b ? a : `${a} bis ${b}`} Punkte Abzug`],
   nRoomsTag: [(n: number) => `${n} rooms`, (n: number) => `${n} ${plural(n, "Raum", "Räume")}`],
   nPieces: [(n: number) => `${n} piece${n === 1 ? "" : "s"}`, (n: number) => `${n} ${plural(n, "Möbelstück", "Möbelstücke")}`],
   notInLibrary: [(n: string, a: number) => `${pEn(n)}: not in the ${a === 4 ? "4+" : a}-room library.`, (n: string, a: number) => `${pDe(n)[0]}: nicht in der Bibliothek für ${apt(a, "de")}`],

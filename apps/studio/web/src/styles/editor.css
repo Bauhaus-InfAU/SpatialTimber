@@ -87,6 +87,9 @@
 .ex-roomchip { z-index: 7; }
 .ex-roomchip .ex-list { position: absolute; top: 36px; left: 0; }
 .ex-roomchip.up .ex-list { top: auto; bottom: 36px; }
+/* what a starred apartment's type means, under its chip (at the chip's place above where the list would open upwards) */
+.ex-roomchip .sn-starnote { top: 36px; left: 0; }
+.ex-roomchip.up .sn-starnote { top: auto; bottom: 36px; }
 .ex-list {
   z-index: 7; pointer-events: auto; min-width: 190px; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; padding: 6px; gap: 1px;
   background: rgba(var(--sn-glass-rgb), .98); border: 1px solid var(--st-hair); border-radius: var(--st-r-md); box-shadow: var(--st-shadow-float);

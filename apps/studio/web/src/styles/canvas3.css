@@ -16,7 +16,7 @@
   position: static; left: auto; right: auto; top: auto; bottom: auto; transform: none; max-width: 100%; z-index: auto;
 }
 .st-zc > .st-zc-legend > .sn-fr-legend { flex-wrap: wrap; justify-content: center; row-gap: 2px; white-space: normal; padding: 6px 12px; }
-.st-zc > .st-zc-legend > .pf-legend { min-height: 30px; }
+.st-zc > .st-zc-legend > .pf-legend { position: relative; min-height: 30px; }   /* its cross stands at its own right edge */
 /* the foot over the chat bar's open history stays under it (the history is the chat's, z 25) */
 .st-zc > .st-zc-legend, .st-zc > .st-zc-kinds, .st-zc > .st-zc-zoom { z-index: 6; }
 

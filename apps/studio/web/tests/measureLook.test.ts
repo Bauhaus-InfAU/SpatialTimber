@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { MEASURE_NONE, MEASURE_RAMP } from "@spatialtimber/ui";
 import type { PerfUnits } from "../src/studio/contract";
 import type { PaintUnit } from "../src/studio/perfBrush";
-import { CLAY, FURNITURE_AXIS, NONE, OAT, UI_MEASURE, detailOf, lookOf, lookUnits, planOf, rampLegend, reachWords, roomFill, shaftNumber, wetOf } from "../src/studio/measureLook";
+import { CLAY, FURNITURE_AXIS, NONE, OAT, UI_MEASURE, detailOf, lookOf, lookUnits, planOf, rampLegend, reachWords, roomFill, saysTitleAgain, shaftNumber, wetOf } from "../src/studio/measureLook";
 
 const unit = (t: number, extra: Partial<PaintUnit> = {}): PaintUnit => ({ apartment: "A", room: "a", t, miss: false, ...extra } as PaintUnit);
 
@@ -82,4 +82,13 @@ test("the legend says which end is good: the poor end at the oat (left), the goo
   assert.equal(rampLegend({ line: "room-elongation", title: "Proportions" }), null);
   assert.equal(reachWords({ ends: { poor: "beyond reach", good: "within reach" } }), "wet rooms: pale beyond reach, clay within reach");
   assert.equal(reachWords({}), null);
+});
+
+test("the legend chip says a title once: the ramp's name goes where it only repeats it", () => {
+  const ends = { poor: "2.5", good: "1.0" };
+  assert.equal(saysTitleAgain({ line: "room-elongation", title: "Proportions", ends }, "Proportions: 3 apartments"), true);
+  assert.equal(saysTitleAgain({ line: "apartment-furniture-score", title: "Furnishability", ends }, "Furnishability: 12 apartments"), false, "a name of its own stays");
+  assert.equal(saysTitleAgain({ line: "room-elongation", title: "Proportions", ends: { poor: "2", good: "2", one: "same" } } as Parameters<typeof saysTitleAgain>[0], "Proportions: 3 apartments"), false, "the one value is no name");
+  assert.equal(saysTitleAgain({ line: "hall-share", title: "Efficiency", ends }, "Efficiency: 22 coloured"), false, "marks of its own");
+  assert.equal(saysTitleAgain(null, "Proportions"), false);
 });

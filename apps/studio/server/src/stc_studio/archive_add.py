@@ -123,14 +123,21 @@ def after_add(home) -> None:
     threading.Thread(target=build, daemon=True, name="studio-similar-index").start()
 
 
+MOST_AT_ONCE = 60       # the most interiors a further criteria set is measured for right after an add (a card adds 48)
+
+
 def facts_after_add(home) -> dict:
     """After an addition (H332): the facts of every interior that has none are built, before the card is answered, so the
     added interiors are judged at once (not `not_checked`) and the ranking and the fill count them. The same build as
-    `stc archive facts build` (`compliance.build_facts`, resumable: only what is missing is measured). Never raises:
-    {measured, failed, seconds} or {error}."""
+    `stc archive facts build` (`stc.archive.criteria_sets.build`: `compliance.build_facts` per criteria set, resumable:
+    only what is missing is measured; then each set's judgement). Never raises: {measured, failed, seconds} (over all
+    sets) or {error}."""
     try:
-        from stc.floorplan import compliance as CO
-        r = CO.build_facts(None, None, home, progress=lambda s: None)
+        from stc.archive import criteria_sets as CS
+        # every criteria set (2026-12-20): the standard's facts as before, then each further set's facts and its
+        # judgement, so the archive's pages know at once which sets the new interior meets. A further set that was
+        # never measured (more than MOST_AT_ONCE interiors to measure) waits for `stc archive facts build`.
+        r = CS.build(home, progress=lambda s: None, most=MOST_AT_ONCE)
         try:            # H346: the stretch index of the new archive state, built in the background (never waited for)
             from . import parametric as PM
             PM.ensure_index(home)
@@ -367,12 +374,23 @@ def item(p, design: str, current: bool = False) -> dict:
             "prompt": prompt, "who": _who(d, job, run), "run": _run_facts(p, d, job, run, st, apt, run_dir),
             "job": {"id": jid, "kind": job.get("kind"), "title": job.get("title"), "summary": job.get("summary"), "state": "done"},
             "project": {"id": ref["id"], "name": ref["name"], "path": ref["path"], "path_sha256": ref["path_sha256"]},
-            "building": blds.get(sid), "subdivision": sid,
+            "building": blds.get(sid), "subdivision": sid, "criteria_set": _criteria_set(p),
             "apartment": apt, "accepted": isinstance(acc, dict) and acc.get("proposal") == design,
             "source": RU.live_source(info["plan"].get("source")),
             "existing_shown": _shown(d, apt, run_dir), "stamp": run.get("stamp"), "time": st.get("finished"),
             **({"edited_from": edited_from(p, d, job)} if job.get("kind") == "edit" else {}),
             **({"walls": walls} if walls else {})}
+
+
+def _criteria_set(p) -> str | None:
+    """The id of the regulation set the project has applied (`regulations.applied_set`, the project's own record), for
+    the occurrence's `inputs.studio.criteria_set`; None for a project without one. A mark of where the plan comes
+    from, not a judgement: which sets a plan meets is judged by `stc.archive.criteria_sets`."""
+    try:
+        from . import regulations as RG
+        return RG.applied_set(p)
+    except Exception:   # noqa: BLE001  (added without the mark)
+        return None
 
 
 def _walls_of(p, design: str) -> dict | None:

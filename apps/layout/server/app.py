@@ -265,7 +265,7 @@ class Session:
                     if not self._live(gen):
                         return
                     self.briefs[ty] = b
-            if ty not in self.archive or self.archive[ty].get("state") == "stale":
+            if ty not in self.archive or self.archive[ty].get("state") != "ready":
                 try:
                     self.archive[ty] = self.worker.call("archive", type=ty)
                 except Exception:  # noqa: BLE001  (no comparison then)
@@ -371,7 +371,7 @@ class Session:
         return {"de": {**st["de"], **TABLES["de"]}, "names": st["names"]}
 
     def archive_rows(self, ty: str) -> dict:
-        if ty not in self.archive or self.archive[ty].get("state") == "stale":
+        if ty not in self.archive or self.archive[ty].get("state") != "ready":
             got = self.worker.call("archive", type=ty)
             if not got.get("from") or got.get("state") == "stale":     # no rows file yet, or an old one: ask again next time
                 return got

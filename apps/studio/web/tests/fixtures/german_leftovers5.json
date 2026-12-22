@@ -1,0 +1,6497 @@
+{
+ "cards": [
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 1,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "apartments"
+   },
+   "effect": "Every apartment that is not locked is placed anew; Walls runs after it. Locked apartments stay.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.apartments",
+     "params": {},
+     "text": "Every apartment that is not locked is placed anew; Walls runs after it. Locked apartments stay."
+    }
+   ],
+   "id": 2,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Run Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Apartments\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Apartments"
+     },
+     "text": "Presses the Run button with \"Run again from Apartments\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "walls"
+   },
+   "effect": "Only Walls runs; the floor plan and the interiors stay.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.walls",
+     "params": {},
+     "text": "Only Walls runs; the floor plan and the interiors stay."
+    }
+   ],
+   "id": 3,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Run Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Walls"
+     ]
+    },
+    "text": "Run Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Walls\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Walls"
+     },
+     "text": "Presses the Run button with \"Run again from Walls\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "steps": "due"
+   },
+   "effect": "Every step that is not made or out of date runs, to the end.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.due",
+     "params": {},
+     "text": "Every step that is not made or out of date runs, to the end."
+    }
+   ],
+   "id": 4,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Run what is out of date",
+   "title_code": {
+    "code": "change.title.run.due",
+    "params": {},
+    "text": "Run what is out of date"
+   },
+   "type": "change",
+   "words": "Presses the Run button.",
+   "words_codes": [
+    {
+     "code": "change.words.run.due",
+     "params": {},
+     "text": "Presses the Run button."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "steps": "due",
+    "stop_after": "apartments"
+   },
+   "effect": "Every step that is not made or out of date runs, up to Apartments.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.due.to",
+     "params": {
+      "step": "Apartments"
+     },
+     "text": "Every step that is not made or out of date runs, up to Apartments."
+    }
+   ],
+   "id": 5,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Run what is out of date, up to Apartments",
+   "title_code": {
+    "code": "change.title.run.due.to",
+    "params": {
+     "step": "Apartments"
+    },
+    "text": "Run what is out of date, up to Apartments"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Stop after Apartments\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.due.to",
+     "params": {
+      "step": "Apartments"
+     },
+     "text": "Presses the Run button with \"Stop after Apartments\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "building",
+    "storeys": 4
+   },
+   "effect": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is.",
+   "effect_codes": [
+    {
+     "code": "change.effect.building.new",
+     "params": {
+      "next": "B3",
+      "now": "B2"
+     },
+     "text": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is."
+    }
+   ],
+   "id": 6,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Set the storeys to 4",
+   "title_code": {
+    "code": "change.title.building.storeys",
+    "params": {
+     "n": 4
+    },
+    "text": "Set the storeys to 4"
+   },
+   "type": "change",
+   "words": "Sets the Programme of the Design Brief: storeys 3 to 4.",
+   "words_codes": [
+    {
+     "code": "change.words.building",
+     "params": {
+      "what": {
+       "code": "change.part.storeys",
+       "params": {
+        "new": 4,
+        "old": 3
+       },
+       "text": "storeys 3 to 4"
+      }
+     },
+     "text": "Sets the Programme of the Design Brief: storeys 3 to 4."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "building",
+    "per_core": 5
+   },
+   "effect": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is.",
+   "effect_codes": [
+    {
+     "code": "change.effect.building.new",
+     "params": {
+      "next": "B3",
+      "now": "B2"
+     },
+     "text": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is."
+    }
+   ],
+   "id": 7,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Set the apartments per core to 5",
+   "title_code": {
+    "code": "change.title.building.per_core",
+    "params": {
+     "n": 5
+    },
+    "text": "Set the apartments per core to 5"
+   },
+   "type": "change",
+   "words": "Sets the Programme of the Design Brief: apartments per core 4 to 5.",
+   "words_codes": [
+    {
+     "code": "change.words.building",
+     "params": {
+      "what": {
+       "code": "change.part.per_core",
+       "params": {
+        "new": 5,
+        "old": 4
+       },
+       "text": "apartments per core 4 to 5"
+      }
+     },
+     "text": "Sets the Programme of the Design Brief: apartments per core 4 to 5."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "corridor": 2,
+    "do": "building"
+   },
+   "effect": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is.",
+   "effect_codes": [
+    {
+     "code": "change.effect.building.new",
+     "params": {
+      "next": "B3",
+      "now": "B2"
+     },
+     "text": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is."
+    }
+   ],
+   "id": 8,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Set the corridor width to 2 m",
+   "title_code": {
+    "code": "change.title.building.corridor",
+    "params": {
+     "v": 2
+    },
+    "text": "Set the corridor width to 2 m"
+   },
+   "type": "change",
+   "words": "Sets the Programme of the Design Brief: corridor width 1.5 to 2 m.",
+   "words_codes": [
+    {
+     "code": "change.words.building",
+     "params": {
+      "what": {
+       "code": "change.part.corridor",
+       "params": {
+        "new": 2,
+        "old": 1.5
+       },
+       "text": "corridor width 1.5 to 2 m"
+      }
+     },
+     "text": "Sets the Programme of the Design Brief: corridor width 1.5 to 2 m."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "building",
+    "mix": [
+     {
+      "name": "1r",
+      "share": 40
+     },
+     {
+      "name": "2r",
+      "share": 60
+     }
+    ]
+   },
+   "effect": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is.",
+   "effect_codes": [
+    {
+     "code": "change.effect.building.new",
+     "params": {
+      "next": "B3",
+      "now": "B2"
+     },
+     "text": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is."
+    }
+   ],
+   "id": 9,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Change the apartment mix",
+   "title_code": {
+    "code": "change.title.building.mix",
+    "params": {},
+    "text": "Change the apartment mix"
+   },
+   "type": "change",
+   "words": "Sets the Programme of the Design Brief: mix 1r 40 %, 2r 60 %.",
+   "words_codes": [
+    {
+     "code": "change.words.building",
+     "params": {
+      "what": {
+       "code": "change.part.mix",
+       "params": {
+        "shares": {
+         "code": "change.join.comma",
+         "params": {
+          "first": {
+           "code": "change.part.share",
+           "params": {
+            "type": "1r",
+            "v": 40
+           },
+           "text": "1r 40 %"
+          },
+          "rest": {
+           "code": "change.part.share",
+           "params": {
+            "type": "2r",
+            "v": 60
+           },
+           "text": "2r 60 %"
+          }
+         },
+         "text": "1r 40 %, 2r 60 %"
+        }
+       },
+       "text": "mix 1r 40 %, 2r 60 %"
+      }
+     },
+     "text": "Sets the Programme of the Design Brief: mix 1r 40 %, 2r 60 %."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "corridor": 1.75,
+    "do": "building",
+    "mix": [
+     {
+      "name": "1r",
+      "share": 40
+     },
+     {
+      "name": "2r",
+      "share": 60
+     }
+    ],
+    "storeys": 4
+   },
+   "effect": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is.",
+   "effect_codes": [
+    {
+     "code": "change.effect.building.new",
+     "params": {
+      "next": "B3",
+      "now": "B2"
+     },
+     "text": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is."
+    }
+   ],
+   "id": 10,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Change the building's programme",
+   "title_code": {
+    "code": "change.title.building.many",
+    "params": {},
+    "text": "Change the building's programme"
+   },
+   "type": "change",
+   "words": "Sets the Programme of the Design Brief: storeys 3 to 4; corridor width 1.5 to 1.75 m; mix 1r 40 %, 2r 60 %.",
+   "words_codes": [
+    {
+     "code": "change.words.building",
+     "params": {
+      "what": {
+       "code": "change.join",
+       "params": {
+        "first": {
+         "code": "change.part.storeys",
+         "params": {
+          "new": 4,
+          "old": 3
+         },
+         "text": "storeys 3 to 4"
+        },
+        "rest": {
+         "code": "change.join",
+         "params": {
+          "first": {
+           "code": "change.part.corridor",
+           "params": {
+            "new": 1.75,
+            "old": 1.5
+           },
+           "text": "corridor width 1.5 to 1.75 m"
+          },
+          "rest": {
+           "code": "change.part.mix",
+           "params": {
+            "shares": {
+             "code": "change.join.comma",
+             "params": {
+              "first": {
+               "code": "change.part.share",
+               "params": {
+                "type": "1r",
+                "v": 40
+               },
+               "text": "1r 40 %"
+              },
+              "rest": {
+               "code": "change.part.share",
+               "params": {
+                "type": "2r",
+                "v": 60
+               },
+               "text": "2r 60 %"
+              }
+             },
+             "text": "1r 40 %, 2r 60 %"
+            }
+           },
+           "text": "mix 1r 40 %, 2r 60 %"
+          }
+         },
+         "text": "corridor width 1.5 to 1.75 m; mix 1r 40 %, 2r 60 %"
+        }
+       },
+       "text": "storeys 3 to 4; corridor width 1.5 to 1.75 m; mix 1r 40 %, 2r 60 %"
+      }
+     },
+     "text": "Sets the Programme of the Design Brief: storeys 3 to 4; corridor width 1.5 to 1.75 m; mix 1r 40 %, 2r 60 %."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "floor_plan",
+    "rank": 1
+   },
+   "effect": "It becomes the floor plan in use: Apartments and Walls are empty until they run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.plan.new",
+     "params": {},
+     "text": "It becomes the floor plan in use: Apartments and Walls are empty until they run for it. The design in use stays in History."
+    }
+   ],
+   "id": 11,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Use floor plan 1 of 35",
+   "title_code": {
+    "code": "change.title.plan.rank",
+    "params": {
+     "n": 35,
+     "rank": 1
+    },
+    "text": "Use floor plan 1 of 35"
+   },
+   "type": "change",
+   "words": "Takes the generated floor plan ranked 1 in the Options panel, as its Apply does.",
+   "words_codes": [
+    {
+     "code": "change.words.plan.rank",
+     "params": {
+      "rank": 1
+     },
+     "text": "Takes the generated floor plan ranked 1 in the Options panel, as its Apply does."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "floor_plan",
+    "id": "S2",
+    "kind": "subdivision"
+   },
+   "effect": "It becomes the design in use, with what was made for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.plan.again",
+     "params": {},
+     "text": "It becomes the design in use, with what was made for it. The design in use stays in History."
+    }
+   ],
+   "id": 12,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Use floor plan S2 again",
+   "title_code": {
+    "code": "change.title.plan.again",
+    "params": {
+     "id": "S2"
+    },
+    "text": "Use floor plan S2 again"
+   },
+   "type": "change",
+   "words": "Opens S2 (building B1) again, as the Options panel's Apply does.",
+   "words_codes": [
+    {
+     "code": "change.words.plan.again",
+     "params": {
+      "b": "B1",
+      "id": "S2"
+     },
+     "text": "Opens S2 (building B1) again, as the Options panel's Apply does."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "floor_plan",
+    "id": "G1-12",
+    "kind": "option"
+   },
+   "effect": "It becomes the floor plan in use: Apartments and Walls are empty until they run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.plan.new",
+     "params": {},
+     "text": "It becomes the floor plan in use: Apartments and Walls are empty until they run for it. The design in use stays in History."
+    }
+   ],
+   "id": 13,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Use floor plan G1-12",
+   "title_code": {
+    "code": "change.title.plan.option",
+    "params": {
+     "id": "G1-12"
+    },
+    "text": "Use floor plan G1-12"
+   },
+   "type": "change",
+   "words": "Takes the generated floor plan G1-12, as the Options panel's Apply does.",
+   "words_codes": [
+    {
+     "code": "change.words.plan.option",
+     "params": {
+      "id": "G1-12"
+     },
+     "text": "Takes the generated floor plan G1-12, as the Options panel's Apply does."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "apartment": "F1-02",
+    "design": "J4/F1-02/B",
+    "do": "option"
+   },
+   "effect": "Walls goes out of date. The interior in use now stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.option",
+     "params": {},
+     "text": "Walls goes out of date. The interior in use now stays in History."
+    }
+   ],
+   "id": 14,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Use J4/F1-02/B in F1-02",
+   "title_code": {
+    "code": "change.title.option",
+    "params": {
+     "apt": "F1-02",
+     "design": "J4/F1-02/B"
+    },
+    "text": "Use J4/F1-02/B in F1-02"
+   },
+   "type": "change",
+   "words": "Puts the interior J4/F1-02/B in use for F1-02, as the Options panel's Apply does.",
+   "words_codes": [
+    {
+     "code": "change.words.option",
+     "params": {
+      "apt": "F1-02",
+      "design": "J4/F1-02/B"
+     },
+     "text": "Puts the interior J4/F1-02/B in use for F1-02, as the Options panel's Apply does."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "step_setting",
+    "step": "walls",
+    "tolerance": 10
+   },
+   "effect": "Walls goes out of date. Nothing runs until Run is pressed.",
+   "effect_codes": [
+    {
+     "code": "change.effect.walls",
+     "params": {},
+     "text": "Walls goes out of date. Nothing runs until Run is pressed."
+    }
+   ],
+   "id": 15,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Set Walls' tolerance to 10 %",
+   "title_code": {
+    "code": "change.title.walls",
+    "params": {
+     "t": 10
+    },
+    "text": "Set Walls' tolerance to 10 %"
+   },
+   "type": "change",
+   "words": "Sets the tolerance on the Walls card: 5 to 10 %.",
+   "words_codes": [
+    {
+     "code": "change.words.walls",
+     "params": {
+      "new": 10,
+      "old": 5
+     },
+     "text": "Sets the tolerance on the Walls card: 5 to 10 %."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "step_setting",
+    "sources": {
+     "generated": true
+    },
+    "step": "apartments"
+   },
+   "effect": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed.",
+   "effect_codes": [
+    {
+     "code": "change.effect.apartments",
+     "params": {},
+     "text": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed."
+    }
+   ],
+   "id": 16,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Switch the source Layout Generator on",
+   "title_code": {
+    "code": "change.title.source.on",
+    "params": {
+     "src": "Layout Generator"
+    },
+    "text": "Switch the source Layout Generator on"
+   },
+   "type": "change",
+   "words": "Sets on the Apartments card: Layout Generator on.",
+   "words_codes": [
+    {
+     "code": "change.words.apartments",
+     "params": {
+      "what": {
+       "code": "change.part.source.on",
+       "params": {
+        "src": "Layout Generator"
+       },
+       "text": "Layout Generator on"
+      }
+     },
+     "text": "Sets on the Apartments card: Layout Generator on."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "step_setting",
+    "sources": {
+     "stretched": false
+    },
+    "step": "apartments"
+   },
+   "effect": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed.",
+   "effect_codes": [
+    {
+     "code": "change.effect.apartments",
+     "params": {},
+     "text": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed."
+    }
+   ],
+   "id": 17,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Switch the source Archive stretched to the outline off",
+   "title_code": {
+    "code": "change.title.source.off",
+    "params": {
+     "src": "Archive stretched to the outline"
+    },
+    "text": "Switch the source Archive stretched to the outline off"
+   },
+   "type": "change",
+   "words": "Sets on the Apartments card: Archive stretched to the outline off.",
+   "words_codes": [
+    {
+     "code": "change.words.apartments",
+     "params": {
+      "what": {
+       "code": "change.part.source.off",
+       "params": {
+        "src": "Archive stretched to the outline"
+       },
+       "text": "Archive stretched to the outline off"
+      }
+     },
+     "text": "Sets on the Apartments card: Archive stretched to the outline off."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "step_setting",
+    "step": "apartments",
+    "tries": 9
+   },
+   "effect": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed.",
+   "effect_codes": [
+    {
+     "code": "change.effect.apartments",
+     "params": {},
+     "text": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed."
+    }
+   ],
+   "id": 18,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Most tries per apartment 5 to 9",
+   "title_code": {
+    "code": "change.title.tries",
+    "params": {
+     "new": 9,
+     "old": 5
+    },
+    "text": "Most tries per apartment 5 to 9"
+   },
+   "type": "change",
+   "words": "Sets on the Apartments card: most tries per apartment 5 to 9.",
+   "words_codes": [
+    {
+     "code": "change.words.apartments",
+     "params": {
+      "what": {
+       "code": "change.part.tries",
+       "params": {
+        "new": 9,
+        "old": 5
+       },
+       "text": "most tries per apartment 5 to 9"
+      }
+     },
+     "text": "Sets on the Apartments card: most tries per apartment 5 to 9."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "collect": 3,
+    "do": "step_setting",
+    "step": "apartments"
+   },
+   "effect": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed.",
+   "effect_codes": [
+    {
+     "code": "change.effect.apartments",
+     "params": {},
+     "text": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed."
+    }
+   ],
+   "id": 19,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Layouts to collect 1 to 3",
+   "title_code": {
+    "code": "change.title.collect",
+    "params": {
+     "new": 3,
+     "old": 1
+    },
+    "text": "Layouts to collect 1 to 3"
+   },
+   "type": "change",
+   "words": "Sets on the Apartments card: layouts to collect 1 to 3.",
+   "words_codes": [
+    {
+     "code": "change.words.apartments",
+     "params": {
+      "what": {
+       "code": "change.part.collect",
+       "params": {
+        "new": 3,
+        "old": 1
+       },
+       "text": "layouts to collect 1 to 3"
+      }
+     },
+     "text": "Sets on the Apartments card: layouts to collect 1 to 3."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "step_setting",
+    "redo_unlocked": true,
+    "step": "apartments"
+   },
+   "effect": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed.",
+   "effect_codes": [
+    {
+     "code": "change.effect.apartments",
+     "params": {},
+     "text": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed."
+    }
+   ],
+   "id": 20,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "\"Also redo apartments that are not locked\" on",
+   "title_code": {
+    "code": "change.title.redo.on",
+    "params": {},
+    "text": "\"Also redo apartments that are not locked\" on"
+   },
+   "type": "change",
+   "words": "Sets on the Apartments card: \"Also redo apartments that are not locked\" on.",
+   "words_codes": [
+    {
+     "code": "change.words.apartments",
+     "params": {
+      "what": {
+       "code": "change.part.redo.on",
+       "params": {},
+       "text": "\"Also redo apartments that are not locked\" on"
+      }
+     },
+     "text": "Sets on the Apartments card: \"Also redo apartments that are not locked\" on."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "collect": 3,
+    "do": "step_setting",
+    "redo_unlocked": true,
+    "sources": {
+     "archive": false,
+     "generated": true
+    },
+    "step": "apartments",
+    "tries": 9
+   },
+   "effect": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed.",
+   "effect_codes": [
+    {
+     "code": "change.effect.apartments",
+     "params": {},
+     "text": "Apartments takes it with its next run and may show as out of date. Nothing runs until Run is pressed."
+    }
+   ],
+   "id": 21,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Change Apartments' settings",
+   "title_code": {
+    "code": "change.title.apartments",
+    "params": {},
+    "text": "Change Apartments' settings"
+   },
+   "type": "change",
+   "words": "Sets on the Apartments card: Archive as drawn off; Layout Generator on; most tries per apartment 5 to 9; layouts to collect 1 to 3; \"Also redo apartments that are not locked\" on.",
+   "words_codes": [
+    {
+     "code": "change.words.apartments",
+     "params": {
+      "what": {
+       "code": "change.join",
+       "params": {
+        "first": {
+         "code": "change.part.source.off",
+         "params": {
+          "src": "Archive as drawn"
+         },
+         "text": "Archive as drawn off"
+        },
+        "rest": {
+         "code": "change.join",
+         "params": {
+          "first": {
+           "code": "change.part.source.on",
+           "params": {
+            "src": "Layout Generator"
+           },
+           "text": "Layout Generator on"
+          },
+          "rest": {
+           "code": "change.join",
+           "params": {
+            "first": {
+             "code": "change.part.tries",
+             "params": {
+              "new": 9,
+              "old": 5
+             },
+             "text": "most tries per apartment 5 to 9"
+            },
+            "rest": {
+             "code": "change.join",
+             "params": {
+              "first": {
+               "code": "change.part.collect",
+               "params": {
+                "new": 3,
+                "old": 1
+               },
+               "text": "layouts to collect 1 to 3"
+              },
+              "rest": {
+               "code": "change.part.redo.on",
+               "params": {},
+               "text": "\"Also redo apartments that are not locked\" on"
+              }
+             },
+             "text": "layouts to collect 1 to 3; \"Also redo apartments that are not locked\" on"
+            }
+           },
+           "text": "most tries per apartment 5 to 9; layouts to collect 1 to 3; \"Also redo apartments that are not locked\" on"
+          }
+         },
+         "text": "Layout Generator on; most tries per apartment 5 to 9; layouts to collect 1 to 3; \"Also redo apartments that are not locked\" on"
+        }
+       },
+       "text": "Archive as drawn off; Layout Generator on; most tries per apartment 5 to 9; layouts to collect 1 to 3; \"Also redo apartments that are not locked\" on"
+      }
+     },
+     "text": "Sets on the Apartments card: Archive as drawn off; Layout Generator on; most tries per apartment 5 to 9; layouts to collect 1 to 3; \"Also redo apartments that are not locked\" on."
+    }
+   ]
+  },
+  {
+   "after": "on",
+   "after_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "on"
+    },
+    "text": "on"
+   },
+   "at": null,
+   "before": "off",
+   "before_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "off"
+    },
+    "text": "off"
+   },
+   "command": {
+    "do": "criterion",
+    "id": "short-hall",
+    "on": true
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 22,
+   "name": "Short hall",
+   "name_code": {
+    "code": "problem.line",
+    "params": {
+     "line": "short-hall"
+    },
+    "text": "Short hall"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Switch on: Short hall",
+   "title_code": {
+    "code": "change.title.on",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "short-hall"
+      },
+      "text": "Short hall"
+     }
+    },
+    "text": "Switch on: Short hall"
+   },
+   "type": "change",
+   "words": "Switches the criterion \"Short hall\" on in the Design Brief.",
+   "words_codes": [
+    {
+     "code": "change.words.criterion.on",
+     "params": {
+      "name": {
+       "code": "problem.line",
+       "params": {
+        "line": "short-hall"
+       },
+       "text": "Short hall"
+      }
+     },
+     "text": "Switches the criterion \"Short hall\" on in the Design Brief."
+    }
+   ]
+  },
+  {
+   "after": "off",
+   "after_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "off"
+    },
+    "text": "off"
+   },
+   "at": null,
+   "before": "on",
+   "before_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "on"
+    },
+    "text": "on"
+   },
+   "command": {
+    "do": "criterion",
+    "id": "loggia-entry",
+    "on": false
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 23,
+   "name": "Loggia entered from the living room",
+   "name_code": {
+    "code": "problem.line",
+    "params": {
+     "line": "loggia-entry"
+    },
+    "text": "Loggia entered from the living room"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Switch off: Loggia entered from the living room",
+   "title_code": {
+    "code": "change.title.off",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "loggia-entry"
+      },
+      "text": "Loggia entered from the living room"
+     }
+    },
+    "text": "Switch off: Loggia entered from the living room"
+   },
+   "type": "change",
+   "words": "Switches the criterion \"Loggia entered from the living room\" off in the Design Brief.",
+   "words_codes": [
+    {
+     "code": "change.words.criterion.off",
+     "params": {
+      "name": {
+       "code": "problem.line",
+       "params": {
+        "line": "loggia-entry"
+       },
+       "text": "Loggia entered from the living room"
+      }
+     },
+     "text": "Switches the criterion \"Loggia entered from the living room\" off in the Design Brief."
+    }
+   ]
+  },
+  {
+   "after": "on",
+   "after_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "on"
+    },
+    "text": "on"
+   },
+   "at": null,
+   "before": "off",
+   "before_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "off"
+    },
+    "text": "off"
+   },
+   "command": {
+    "add": true,
+    "do": "criterion",
+    "id": "apartment-living-area",
+    "on": true
+   },
+   "effect": "It measures the living area inside the walls; a loggia counts with half its area, and that half may come on top of the maximum, up to 6 m². The areas of the apartment mix are outline areas, about 7 to 8 % larger. The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.note.living",
+     "params": {},
+     "text": "It measures the living area inside the walls; a loggia counts with half its area, and that half may come on top of the maximum, up to 6 m². The areas of the apartment mix are outline areas, about 7 to 8 % larger."
+    },
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 24,
+   "name": "Apartment living area",
+   "name_code": {
+    "code": "problem.line",
+    "params": {
+     "line": "apartment-living-area"
+    },
+    "text": "Apartment living area"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Switch on: Apartment living area",
+   "title_code": {
+    "code": "change.title.on",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "apartment-living-area"
+      },
+      "text": "Apartment living area"
+     }
+    },
+    "text": "Switch on: Apartment living area"
+   },
+   "type": "change",
+   "words": "Adds the criterion \"Apartment living area\" to the Design Brief, switched on.",
+   "words_codes": [
+    {
+     "code": "change.words.criterion.add",
+     "params": {
+      "name": {
+       "code": "problem.line",
+       "params": {
+        "line": "apartment-living-area"
+       },
+       "text": "Apartment living area"
+      }
+     },
+     "text": "Adds the criterion \"Apartment living area\" to the Design Brief, switched on."
+    }
+   ]
+  },
+  {
+   "after": "on",
+   "after_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "on"
+    },
+    "text": "on"
+   },
+   "at": null,
+   "before": "off",
+   "before_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "off"
+    },
+    "text": "off"
+   },
+   "command": {
+    "add": true,
+    "do": "criterion",
+    "id": "loggia-largest-area",
+    "on": true
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 25,
+   "name": "Largest loggia",
+   "name_code": {
+    "code": "problem.line",
+    "params": {
+     "line": "loggia-largest-area"
+    },
+    "text": "Largest loggia"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Switch on: Largest loggia",
+   "title_code": {
+    "code": "change.title.on",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "loggia-largest-area"
+      },
+      "text": "Largest loggia"
+     }
+    },
+    "text": "Switch on: Largest loggia"
+   },
+   "type": "change",
+   "words": "Adds the criterion \"Largest loggia\" to the Design Brief, switched on.",
+   "words_codes": [
+    {
+     "code": "change.words.criterion.add",
+     "params": {
+      "name": {
+       "code": "problem.line",
+       "params": {
+        "line": "loggia-largest-area"
+       },
+       "text": "Largest loggia"
+      }
+     },
+     "text": "Adds the criterion \"Largest loggia\" to the Design Brief, switched on."
+    }
+   ]
+  },
+  {
+   "after": "2.0",
+   "after_code": {
+    "code": null,
+    "params": {},
+    "text": "2.0"
+   },
+   "at": null,
+   "before": "2.5",
+   "before_code": {
+    "code": null,
+    "params": {},
+    "text": "2.5"
+   },
+   "command": {
+    "do": "criterion",
+    "id": "max-elongation",
+    "index": 0,
+    "value": "2.0"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 26,
+   "name": "No elongated habitable rooms",
+   "name_code": {
+    "code": "problem.line",
+    "params": {
+     "line": "max-elongation"
+    },
+    "text": "No elongated habitable rooms"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "source": {
+    "document": "demo_rules.pdf",
+    "rule": "3.2",
+    "words": "Habitable rooms at most 2.0 times as long as wide",
+    "words_codes": []
+   },
+   "state": "open",
+   "title": "No elongated habitable rooms: 2.5 to 2.0",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "max-elongation"
+      },
+      "text": "No elongated habitable rooms"
+     },
+     "new": "2.0",
+     "old": 2.5
+    },
+    "text": "No elongated habitable rooms: 2.5 to 2.0"
+   },
+   "type": "change",
+   "words": "Sets the number of the criterion \"No elongated habitable rooms\" from 2.5 to 2.0 in the Design Brief.",
+   "words_codes": [
+    {
+     "code": "change.words.criterion.value",
+     "params": {
+      "name": {
+       "code": "problem.line",
+       "params": {
+        "line": "max-elongation"
+       },
+       "text": "No elongated habitable rooms"
+      },
+      "new": "2.0",
+      "old": 2.5
+     },
+     "text": "Sets the number of the criterion \"No elongated habitable rooms\" from 2.5 to 2.0 in the Design Brief."
+    }
+   ]
+  },
+  {
+   "after": "1.875 m",
+   "after_code": {
+    "code": null,
+    "params": {},
+    "text": "1.875 m"
+   },
+   "at": null,
+   "before": "1.25 m",
+   "before_code": {
+    "code": null,
+    "params": {},
+    "text": "1.25 m"
+   },
+   "command": {
+    "do": "criterion",
+    "id": "window-habitable",
+    "index": 0,
+    "value": "1.875 m"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 27,
+   "name": "Window in every habitable room",
+   "name_code": {
+    "code": "problem.line",
+    "params": {
+     "line": "window-habitable"
+    },
+    "text": "Window in every habitable room"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Window in every habitable room: 1.25 m to 1.875 m",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "window-habitable"
+      },
+      "text": "Window in every habitable room"
+     },
+     "new": "1.875 m",
+     "old": "1.25 m"
+    },
+    "text": "Window in every habitable room: 1.25 m to 1.875 m"
+   },
+   "type": "change",
+   "words": "Sets the number of the criterion \"Window in every habitable room\" from 1.25 m to 1.875 m in the Design Brief.",
+   "words_codes": [
+    {
+     "code": "change.words.criterion.value",
+     "params": {
+      "name": {
+       "code": "problem.line",
+       "params": {
+        "line": "window-habitable"
+       },
+       "text": "Window in every habitable room"
+      },
+      "new": "1.875 m",
+      "old": "1.25 m"
+     },
+     "text": "Sets the number of the criterion \"Window in every habitable room\" from 1.25 m to 1.875 m in the Design Brief."
+    }
+   ]
+  },
+  {
+   "after": "42.5 m²",
+   "after_code": {
+    "code": null,
+    "params": {},
+    "text": "42.5 m²"
+   },
+   "at": null,
+   "before": "40 m²",
+   "before_code": {
+    "code": null,
+    "params": {},
+    "text": "40 m²"
+   },
+   "command": {
+    "add": true,
+    "do": "criterion",
+    "id": "apartment-living-area",
+    "index": 1,
+    "value": "42.5 m²"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 28,
+   "name": "Apartment living area",
+   "name_code": {
+    "code": "problem.line",
+    "params": {
+     "line": "apartment-living-area"
+    },
+    "text": "Apartment living area"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Apartment living area: 40 m² to 42.5 m²",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "apartment-living-area"
+      },
+      "text": "Apartment living area"
+     },
+     "new": "42.5 m²",
+     "old": "40 m²"
+    },
+    "text": "Apartment living area: 40 m² to 42.5 m²"
+   },
+   "type": "change",
+   "words": "Sets the number of the criterion \"Apartment living area\" from 40 m² to 42.5 m² in the Design Brief. The Design Brief gets the criterion with it, switched off until its own card is applied.",
+   "words_codes": [
+    {
+     "code": "change.words.criterion.value",
+     "params": {
+      "name": {
+       "code": "problem.line",
+       "params": {
+        "line": "apartment-living-area"
+       },
+       "text": "Apartment living area"
+      },
+      "new": "42.5 m²",
+      "old": "40 m²"
+     },
+     "text": "Sets the number of the criterion \"Apartment living area\" from 40 m² to 42.5 m² in the Design Brief."
+    },
+    {
+     "code": "change.words.criterion.with_it",
+     "params": {},
+     "text": "The Design Brief gets the criterion with it, switched off until its own card is applied."
+    }
+   ]
+  },
+  {
+   "after": "14 m²",
+   "after_code": {
+    "code": null,
+    "params": {},
+    "text": "14 m²"
+   },
+   "at": null,
+   "before": "9.04 m²",
+   "before_code": {
+    "code": null,
+    "params": {},
+    "text": "9.04 m²"
+   },
+   "command": {
+    "apartment": "all",
+    "column": "min_area",
+    "do": "room_type",
+    "row": "type-bedroom",
+    "value": "14"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 29,
+   "name": "Bedroom, minimum area",
+   "name_code": {
+    "code": "change.name.cell",
+    "params": {
+     "column": "minimum area",
+     "row": "Bedroom"
+    },
+    "text": "Bedroom, minimum area"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Bedroom, minimum area: 9.04 m² to 14 m²",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "change.name.cell",
+      "params": {
+       "column": "minimum area",
+       "row": "Bedroom"
+      },
+      "text": "Bedroom, minimum area"
+     },
+     "new": "14 m²",
+     "old": "9.04 m²"
+    },
+    "text": "Bedroom, minimum area: 9.04 m² to 14 m²"
+   },
+   "type": "change",
+   "words": "Sets the cell Min. area (m²) of Bedroom in the table Room types of the Design Brief from 9.04 m² to 14 m².",
+   "words_codes": [
+    {
+     "code": "change.words.cell",
+     "params": {
+      "heading": "Min. area (m²)",
+      "new": "14 m²",
+      "old": "9.04 m²",
+      "row": "Bedroom"
+     },
+     "text": "Sets the cell Min. area (m²) of Bedroom in the table Room types of the Design Brief from 9.04 m² to 14 m²."
+    }
+   ]
+  },
+  {
+   "after": "1",
+   "after_code": {
+    "code": null,
+    "params": {},
+    "text": "1"
+   },
+   "at": null,
+   "before": "0-1",
+   "before_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "0-1"
+    },
+    "text": "0-1"
+   },
+   "command": {
+    "apartment": "4r",
+    "column": "count",
+    "do": "room_type",
+    "row": "type-wc",
+    "value": "1"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 30,
+   "name": "WC, number in 4 room apartments",
+   "name_code": {
+    "code": "change.name.cell.apt",
+    "params": {
+     "column": "number",
+     "n": 4,
+     "row": "WC"
+    },
+    "text": "WC, number in 4 room apartments"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "WC, number in 4 room apartments: 0-1 to 1",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "change.name.cell.apt",
+      "params": {
+       "column": "number",
+       "n": 4,
+       "row": "WC"
+      },
+      "text": "WC, number in 4 room apartments"
+     },
+     "new": 1,
+     "old": {
+      "code": "change.value.word",
+      "params": {
+       "v": "0-1"
+      },
+      "text": "0-1"
+     }
+    },
+    "text": "WC, number in 4 room apartments: 0-1 to 1"
+   },
+   "type": "change",
+   "words": "Sets the cell 4 rooms of WC in the table Room types of the Design Brief from 0-1 to 1.",
+   "words_codes": [
+    {
+     "code": "change.words.cell",
+     "params": {
+      "heading": "4 rooms",
+      "new": 1,
+      "old": {
+       "code": "change.value.word",
+       "params": {
+        "v": "0-1"
+       },
+       "text": "0-1"
+      },
+      "row": "WC"
+     },
+     "text": "Sets the cell 4 rooms of WC in the table Room types of the Design Brief from 0-1 to 1."
+    }
+   ]
+  },
+  {
+   "after": "1",
+   "after_code": {
+    "code": null,
+    "params": {},
+    "text": "1"
+   },
+   "at": null,
+   "before": "any",
+   "before_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "any"
+    },
+    "text": "any"
+   },
+   "command": {
+    "apartment": "all",
+    "column": "count",
+    "do": "room_type",
+    "row": "loggia",
+    "value": "1"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 31,
+   "name": "Loggia, number in every apartment",
+   "name_code": {
+    "code": "change.name.cell.every",
+    "params": {
+     "column": "number",
+     "row": "Loggia"
+    },
+    "text": "Loggia, number in every apartment"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Loggia, number in every apartment: any to 1",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "change.name.cell.every",
+      "params": {
+       "column": "number",
+       "row": "Loggia"
+      },
+      "text": "Loggia, number in every apartment"
+     },
+     "new": 1,
+     "old": {
+      "code": "change.value.word",
+      "params": {
+       "v": "any"
+      },
+      "text": "any"
+     }
+    },
+    "text": "Loggia, number in every apartment: any to 1"
+   },
+   "type": "change",
+   "words": "Sets the cell 1 room to 5 rooms of Loggia in the table Room types of the Design Brief from any to 1.",
+   "words_codes": [
+    {
+     "code": "change.words.cell",
+     "params": {
+      "heading": "1 room to 5 rooms",
+      "new": 1,
+      "old": {
+       "code": "change.value.word",
+       "params": {
+        "v": "any"
+       },
+       "text": "any"
+      },
+      "row": "Loggia"
+     },
+     "text": "Sets the cell 1 room to 5 rooms of Loggia in the table Room types of the Design Brief from any to 1."
+    }
+   ]
+  },
+  {
+   "after": "yes",
+   "after_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "yes"
+    },
+    "text": "yes"
+   },
+   "at": null,
+   "before": "no",
+   "before_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "no"
+    },
+    "text": "no"
+   },
+   "command": {
+    "apartment": "all",
+    "column": "allowed",
+    "do": "room_type",
+    "row": "storage-room",
+    "value": "[x]"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 32,
+   "name": "Storage room, may be drawn",
+   "name_code": {
+    "code": "change.name.cell",
+    "params": {
+     "column": "may be drawn",
+     "row": "Storage room"
+    },
+    "text": "Storage room, may be drawn"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Storage room, may be drawn: no to yes",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "change.name.cell",
+      "params": {
+       "column": "may be drawn",
+       "row": "Storage room"
+      },
+      "text": "Storage room, may be drawn"
+     },
+     "new": {
+      "code": "change.value.word",
+      "params": {
+       "v": "yes"
+      },
+      "text": "yes"
+     },
+     "old": {
+      "code": "change.value.word",
+      "params": {
+       "v": "no"
+      },
+      "text": "no"
+     }
+    },
+    "text": "Storage room, may be drawn: no to yes"
+   },
+   "type": "change",
+   "words": "Sets the cell Allowed of Storage room in the table Room types of the Design Brief from no to yes.",
+   "words_codes": [
+    {
+     "code": "change.words.cell",
+     "params": {
+      "heading": "Allowed",
+      "new": {
+       "code": "change.value.word",
+       "params": {
+        "v": "yes"
+       },
+       "text": "yes"
+      },
+      "old": {
+       "code": "change.value.word",
+       "params": {
+        "v": "no"
+       },
+       "text": "no"
+      },
+      "row": "Storage room"
+     },
+     "text": "Sets the cell Allowed of Storage room in the table Room types of the Design Brief from no to yes."
+    }
+   ]
+  },
+  {
+   "after": "2.5 m",
+   "after_code": {
+    "code": null,
+    "params": {},
+    "text": "2.5 m"
+   },
+   "at": null,
+   "before": "2.35 m",
+   "before_code": {
+    "code": null,
+    "params": {},
+    "text": "2.35 m"
+   },
+   "command": {
+    "apartment": "4r",
+    "column": "min_width",
+    "do": "room_type",
+    "row": "type-childrens-room",
+    "value": "2.5"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 33,
+   "name": "Children's room, minimum width in 4 room apartments",
+   "name_code": {
+    "code": "change.name.cell.apt",
+    "params": {
+     "column": "minimum width",
+     "n": 4,
+     "row": "Children's room"
+    },
+    "text": "Children's room, minimum width in 4 room apartments"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Children's room, minimum width in 4 room apartments: 2.35 m to 2.5 m",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "change.name.cell.apt",
+      "params": {
+       "column": "minimum width",
+       "n": 4,
+       "row": "Children's room"
+      },
+      "text": "Children's room, minimum width in 4 room apartments"
+     },
+     "new": "2.5 m",
+     "old": "2.35 m"
+    },
+    "text": "Children's room, minimum width in 4 room apartments: 2.35 m to 2.5 m"
+   },
+   "type": "change",
+   "words": "Sets the cell Min. width, 4 rooms (m) of Children's room in the table Room types of the Design Brief from 2.35 m to 2.5 m.",
+   "words_codes": [
+    {
+     "code": "change.words.cell",
+     "params": {
+      "heading": "Min. width, 4 rooms (m)",
+      "new": "2.5 m",
+      "old": "2.35 m",
+      "row": "Children's room"
+     },
+     "text": "Sets the cell Min. width, 4 rooms (m) of Children's room in the table Room types of the Design Brief from 2.35 m to 2.5 m."
+    }
+   ]
+  },
+  {
+   "after": "6.25 m²",
+   "after_code": {
+    "code": null,
+    "params": {},
+    "text": "6.25 m²"
+   },
+   "at": null,
+   "before": "not set",
+   "before_code": {
+    "code": "change.value.word",
+    "params": {
+     "v": "not set"
+    },
+    "text": "not set"
+   },
+   "command": {
+    "apartment": "all",
+    "column": "max_area",
+    "do": "room_type",
+    "row": "loggia",
+    "value": "6.25"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 34,
+   "name": "Loggia, maximum area",
+   "name_code": {
+    "code": "change.name.cell",
+    "params": {
+     "column": "maximum area",
+     "row": "Loggia"
+    },
+    "text": "Loggia, maximum area"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Loggia, maximum area: not set to 6.25 m²",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "change.name.cell",
+      "params": {
+       "column": "maximum area",
+       "row": "Loggia"
+      },
+      "text": "Loggia, maximum area"
+     },
+     "new": "6.25 m²",
+     "old": {
+      "code": "change.value.word",
+      "params": {
+       "v": "not set"
+      },
+      "text": "not set"
+     }
+    },
+    "text": "Loggia, maximum area: not set to 6.25 m²"
+   },
+   "type": "change",
+   "words": "Sets the cell Max. area (m²) of Loggia in the table Room types of the Design Brief from not set to 6.25 m².",
+   "words_codes": [
+    {
+     "code": "change.words.cell",
+     "params": {
+      "heading": "Max. area (m²)",
+      "new": "6.25 m²",
+      "old": {
+       "code": "change.value.word",
+       "params": {
+        "v": "not set"
+       },
+       "text": "not set"
+      },
+      "row": "Loggia"
+     },
+     "text": "Sets the cell Max. area (m²) of Loggia in the table Room types of the Design Brief from not set to 6.25 m²."
+    }
+   ]
+  },
+  {
+   "after": "0-2",
+   "after_code": {
+    "code": "change.value.range",
+    "params": {
+     "hi": 2,
+     "lo": 0
+    },
+    "text": "0-2"
+   },
+   "at": null,
+   "before": "-, 0-1",
+   "before_code": {
+    "code": "change.value.list",
+    "params": {
+     "v": [
+      "-",
+      "0-1"
+     ]
+    },
+    "text": "-, 0-1"
+   },
+   "command": {
+    "apartment": "all",
+    "column": "count",
+    "do": "room_type",
+    "row": "type-wc",
+    "value": "0-2"
+   },
+   "effect": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.criteria",
+     "params": {},
+     "text": "The criteria change at once: the archive is checked against them again and Apartments may go out of date. No interior changes until a run."
+    }
+   ],
+   "id": 35,
+   "name": "WC, number in every apartment",
+   "name_code": {
+    "code": "change.name.cell.every",
+    "params": {
+     "column": "number",
+     "row": "WC"
+    },
+    "text": "WC, number in every apartment"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "WC, number in every apartment: -, 0-1 to 0-2",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "change.name.cell.every",
+      "params": {
+       "column": "number",
+       "row": "WC"
+      },
+      "text": "WC, number in every apartment"
+     },
+     "new": {
+      "code": "change.value.range",
+      "params": {
+       "hi": 2,
+       "lo": 0
+      },
+      "text": "0-2"
+     },
+     "old": {
+      "code": "change.value.list",
+      "params": {
+       "v": [
+        "-",
+        "0-1"
+       ]
+      },
+      "text": "-, 0-1"
+     }
+    },
+    "text": "WC, number in every apartment: -, 0-1 to 0-2"
+   },
+   "type": "change",
+   "words": "Sets the cell 1 room to 5 rooms of WC in the table Room types of the Design Brief from -, 0-1 to 0-2.",
+   "words_codes": [
+    {
+     "code": "change.words.cell",
+     "params": {
+      "heading": "1 room to 5 rooms",
+      "new": {
+       "code": "change.value.range",
+       "params": {
+        "hi": 2,
+        "lo": 0
+       },
+       "text": "0-2"
+      },
+      "old": {
+       "code": "change.value.list",
+       "params": {
+        "v": [
+         "-",
+         "0-1"
+        ]
+       },
+       "text": "-, 0-1"
+      },
+      "row": "WC"
+     },
+     "text": "Sets the cell 1 room to 5 rooms of WC in the table Room types of the Design Brief from -, 0-1 to 0-2."
+    }
+   ]
+  },
+  {
+   "after": "38 / 40 / 42 m²",
+   "after_code": {
+    "code": null,
+    "params": {},
+    "text": "38 / 40 / 42 m²"
+   },
+   "at": null,
+   "before": "27 / 33 / 40 m²",
+   "before_code": {
+    "code": null,
+    "params": {},
+    "text": "27 / 33 / 40 m²"
+   },
+   "command": {
+    "do": "mix_area",
+    "max": 42,
+    "min": 38,
+    "target": 40,
+    "type": "1r"
+   },
+   "effect": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is.",
+   "effect_codes": [
+    {
+     "code": "change.effect.building.new",
+     "params": {
+      "next": "B3",
+      "now": "B2"
+     },
+     "text": "Starts building B3, a copy of B2: Floor, Apartments and Walls are empty until they run for it. The design on B2 stays as it is."
+    }
+   ],
+   "id": 36,
+   "name": "1 room apartments, area (min / target / max)",
+   "name_code": {
+    "code": "change.name.mix.three",
+    "params": {
+     "n": 1
+    },
+    "text": "1 room apartments, area (min / target / max)"
+   },
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "1 room apartments, area: 27 / 33 / 40 m² to 38 / 40 / 42 m²",
+   "title_code": {
+    "code": "change.title.set",
+    "params": {
+     "name": {
+      "code": "change.name.mix",
+      "params": {
+       "n": 1
+      },
+      "text": "1 room apartments, area"
+     },
+     "new": "38 / 40 / 42 m²",
+     "old": "27 / 33 / 40 m²"
+    },
+    "text": "1 room apartments, area: 27 / 33 / 40 m² to 38 / 40 / 42 m²"
+   },
+   "type": "change",
+   "words": "Sets the areas of 1r in the Programme's apartment mix (minimum / target / maximum): 27 / 33 / 40 m² to 38 / 40 / 42 m².",
+   "words_codes": [
+    {
+     "code": "change.words.mix",
+     "params": {
+      "new": "38 / 40 / 42 m²",
+      "old": "27 / 33 / 40 m²",
+      "type": "1r"
+     },
+     "text": "Sets the areas of 1r in the Programme's apartment mix (minimum / target / maximum): 27 / 33 / 40 m² to 38 / 40 / 42 m²."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "apartments": [
+     "F1-02",
+     "F1-03"
+    ],
+    "do": "lock",
+    "locked": true
+   },
+   "effect": "Every step keeps a locked apartment as it is.",
+   "effect_codes": [
+    {
+     "code": "change.effect.locked",
+     "params": {},
+     "text": "Every step keeps a locked apartment as it is."
+    }
+   ],
+   "id": 37,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Lock F1-02 and F1-03",
+   "title_code": {
+    "code": "change.title.lock",
+    "params": {
+     "ids": [
+      "F1-02",
+      "F1-03"
+     ]
+    },
+    "text": "Lock F1-02 and F1-03"
+   },
+   "type": "change",
+   "words": "Locks F1-02 and F1-03, as L on the plan does.",
+   "words_codes": [
+    {
+     "code": "change.words.lock",
+     "params": {
+      "ids": [
+       "F1-02",
+       "F1-03"
+      ]
+     },
+     "text": "Locks F1-02 and F1-03, as L on the plan does."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "apartments": [
+     "F1-01"
+    ],
+    "do": "lock",
+    "locked": false
+   },
+   "effect": "A run of Apartments that redoes the unlocked ones may place them anew.",
+   "effect_codes": [
+    {
+     "code": "change.effect.unlocked",
+     "params": {},
+     "text": "A run of Apartments that redoes the unlocked ones may place them anew."
+    }
+   ],
+   "id": 38,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Unlock F1-01",
+   "title_code": {
+    "code": "change.title.unlock",
+    "params": {
+     "ids": [
+      "F1-01"
+     ]
+    },
+    "text": "Unlock F1-01"
+   },
+   "type": "change",
+   "words": "Unlocks F1-01, as L on the plan does.",
+   "words_codes": [
+    {
+     "code": "change.words.unlock",
+     "params": {
+      "ids": [
+       "F1-01"
+      ]
+     },
+     "text": "Unlocks F1-01, as L on the plan does."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "apartments": [
+     "F1-01",
+     "F1-02",
+     "F1-03",
+     "F1-04",
+     "F1-05",
+     "F1-06",
+     "F1-07",
+     "F1-08"
+    ],
+    "do": "lock",
+    "locked": true
+   },
+   "effect": "Every step keeps a locked apartment as it is.",
+   "effect_codes": [
+    {
+     "code": "change.effect.locked",
+     "params": {},
+     "text": "Every step keeps a locked apartment as it is."
+    }
+   ],
+   "id": 39,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Lock 8 apartments",
+   "title_code": {
+    "code": "change.title.lock.n",
+    "params": {
+     "n": 8
+    },
+    "text": "Lock 8 apartments"
+   },
+   "type": "change",
+   "words": "Locks 8 apartments, as L on the plan does.",
+   "words_codes": [
+    {
+     "code": "change.words.lock.n",
+     "params": {
+      "n": 8
+     },
+     "text": "Locks 8 apartments, as L on the plan does."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "building",
+    "storeys": 4
+   },
+   "effect": "Changes building B2, which is not fixed yet: Floor runs for it with the next Run.",
+   "effect_codes": [
+    {
+     "code": "change.effect.building.same",
+     "params": {
+      "now": "B2"
+     },
+     "text": "Changes building B2, which is not fixed yet: Floor runs for it with the next Run."
+    }
+   ],
+   "id": 40,
+   "outcome": null,
+   "outcome_code": null,
+   "state": "open",
+   "title": "Set the storeys to 4",
+   "title_code": {
+    "code": "change.title.building.storeys",
+    "params": {
+     "n": 4
+    },
+    "text": "Set the storeys to 4"
+   },
+   "type": "change",
+   "words": "Sets the Programme of the Design Brief: storeys 3 to 4.",
+   "words_codes": [
+    {
+     "code": "change.words.building",
+     "params": {
+      "what": {
+       "code": "change.part.storeys",
+       "params": {
+        "new": 4,
+        "old": 3
+       },
+       "text": "storeys 3 to 4"
+      }
+     },
+     "text": "Sets the Programme of the Design Brief: storeys 3 to 4."
+    }
+   ]
+  }
+ ],
+ "checks": {
+  "met": {
+   "failures": [],
+   "failures_codes": [],
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker",
+     "verdict": "met",
+     "why": "R1: pass",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "R1: pass"
+     },
+     "why_codes": [
+      {
+       "code": "check.status",
+       "params": {
+        "rules": "R1",
+        "st": [
+         "pass"
+        ]
+       },
+       "text": "R1: pass"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "apartment-living-area",
+     "verdict": "met",
+     "why": "living area 54.25 m² (the loggia's 4.5 m² counted with half) within 35 to 57.25 m² (55 m² and the loggia's counted 2.25 m²)",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "living area 54.25 m² (the loggia's 4.5 m² counted with half) within 35 to 57.25 m² (55 m² and the loggia's counted 2.25 m²)"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.living.half",
+       "params": {
+        "a": 54.25,
+        "allow": 2.25,
+        "base": 55,
+        "lo": 35,
+        "out": 4.5,
+        "top": 57.25
+       },
+       "text": "living area 54.25 m² (the loggia's 4.5 m² counted with half) within 35 to 57.25 m² (55 m² and the loggia's counted 2.25 m²)"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "no-walk-through-bedroom",
+     "verdict": "met",
+     "why": "no room is reached only through a bedroom or children's room",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "no room is reached only through a bedroom or children's room"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.walk",
+       "params": {},
+       "text": "no room is reached only through a bedroom or children's room"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "sanitary-rooms-off-the-hall",
+     "verdict": "met",
+     "why": "every bathroom and WC is entered from the hall only",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "every bathroom and WC is entered from the hall only"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.sanitary",
+       "params": {},
+       "text": "every bathroom and WC is entered from the hall only"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "loggia-off-living-room-or-studio",
+     "verdict": "met",
+     "why": "every loggia is entered from the living room or the studio",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "every loggia is entered from the living room or the studio"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.loggia",
+       "params": {},
+       "text": "every loggia is entered from the living room or the studio"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "loggia-largest-area",
+     "verdict": "met",
+     "why": "loggia of 4.5 m², at most 5 m² for 2 rooms",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "loggia of 4.5 m², at most 5 m² for 2 rooms"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.loggia_max",
+       "params": {
+        "a": 4.5,
+        "n": 2,
+        "top": 5
+       },
+       "text": "loggia of 4.5 m², at most 5 m² for 2 rooms"
+      }
+     ]
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "a-line-of-the-project",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it",
+     "why_code": {
+      "code": "check.why.unknown_line",
+      "params": {},
+      "text": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+     },
+     "why_codes": [
+      {
+       "code": "check.why.unknown_line",
+       "params": {},
+       "text": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+      }
+     ]
+    }
+   ],
+   "target": true,
+   "valid": true
+  },
+  "none": {
+   "failures": [],
+   "failures_codes": [],
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker",
+     "verdict": "met",
+     "why": "R1: pass",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "R1: pass"
+     },
+     "why_codes": [
+      {
+       "code": "check.status",
+       "params": {
+        "rules": "R1",
+        "st": [
+         "pass"
+        ]
+       },
+       "text": "R1: pass"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "apartment-living-area",
+     "verdict": "not measured",
+     "why": "no measurements are stored for this plan, so the line has not been measured",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "no measurements are stored for this plan, so the line has not been measured"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.no_facts",
+       "params": {},
+       "text": "no measurements are stored for this plan, so the line has not been measured"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "no-walk-through-bedroom",
+     "verdict": "not measured",
+     "why": "no measurements are stored for this plan, so the line has not been measured",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "no measurements are stored for this plan, so the line has not been measured"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.no_facts",
+       "params": {},
+       "text": "no measurements are stored for this plan, so the line has not been measured"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "sanitary-rooms-off-the-hall",
+     "verdict": "not measured",
+     "why": "no measurements are stored for this plan, so the line has not been measured",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "no measurements are stored for this plan, so the line has not been measured"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.no_facts",
+       "params": {},
+       "text": "no measurements are stored for this plan, so the line has not been measured"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "loggia-off-living-room-or-studio",
+     "verdict": "not measured",
+     "why": "no measurements are stored for this plan, so the line has not been measured",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "no measurements are stored for this plan, so the line has not been measured"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.no_facts",
+       "params": {},
+       "text": "no measurements are stored for this plan, so the line has not been measured"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "loggia-largest-area",
+     "verdict": "not measured",
+     "why": "no measurements are stored for this plan, so the line has not been measured",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "no measurements are stored for this plan, so the line has not been measured"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.no_facts",
+       "params": {},
+       "text": "no measurements are stored for this plan, so the line has not been measured"
+      }
+     ]
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "a-line-of-the-project",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it",
+     "why_code": {
+      "code": "check.why.unknown_line",
+      "params": {},
+      "text": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+     },
+     "why_codes": [
+      {
+       "code": "check.why.unknown_line",
+       "params": {},
+       "text": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+      }
+     ]
+    }
+   ],
+   "target": true,
+   "valid": true
+  },
+  "not": {
+   "failures": [],
+   "failures_codes": [],
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker",
+     "verdict": "met",
+     "why": "R1: pass",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "R1: pass"
+     },
+     "why_codes": [
+      {
+       "code": "check.status",
+       "params": {
+        "rules": "R1",
+        "st": [
+         "pass"
+        ]
+       },
+       "text": "R1: pass"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "apartment-living-area",
+     "verdict": "not met",
+     "why": "living area 94.52 m² (the loggia's 7.03 m² counted with half) is above 78.52 m² for 3 rooms (75 m² and the loggia's counted 3.52 m²)",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "living area 94.52 m² (the loggia's 7.03 m² counted with half) is above 78.52 m² for 3 rooms (75 m² and the loggia's counted 3.52 m²)"
+     },
+     "why_codes": [
+      {
+       "code": "check.fail.living.above.half.top",
+       "params": {
+        "a": 94.52,
+        "allow": 3.52,
+        "base": 75,
+        "n": 3,
+        "out": 7.03,
+        "top": 78.52
+       },
+       "text": "living area 94.52 m² (the loggia's 7.03 m² counted with half) is above 78.52 m² for 3 rooms (75 m² and the loggia's counted 3.52 m²)"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "no-walk-through-bedroom",
+     "verdict": "not met",
+     "why": "Bathroom 'c' reached only through Bedroom 'b'",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "Bathroom 'c' reached only through Bedroom 'b'"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.walk.1",
+       "params": {
+        "a": "Bathroom",
+        "c": "c",
+        "v": "b",
+        "via": "Bedroom"
+       },
+       "text": "Bathroom 'c' reached only through Bedroom 'b'"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "sanitary-rooms-off-the-hall",
+     "verdict": "not met",
+     "why": "Bathroom 'c' is entered from Bedroom 'b'",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "Bathroom 'c' is entered from Bedroom 'b'"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.entered.1",
+       "params": {
+        "a": "Bathroom",
+        "b": "Bedroom",
+        "c": "c",
+        "d": "b"
+       },
+       "text": "Bathroom 'c' is entered from Bedroom 'b'"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "loggia-off-living-room-or-studio",
+     "verdict": "not met",
+     "why": "Loggia 'g' is entered from Bedroom",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "Loggia 'g' is entered from Bedroom"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.loggia.entered",
+       "params": {
+        "c": "g",
+        "rooms": [
+         "Bedroom"
+        ]
+       },
+       "text": "Loggia 'g' is entered from Bedroom"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "loggia-largest-area",
+     "verdict": "not met",
+     "why": "Loggia 'g' has 7.03 m², above 6.25 m² for 3 rooms",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "Loggia 'g' has 7.03 m², above 6.25 m² for 3 rooms"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.loggia_max.over",
+       "params": {
+        "a": 7.03,
+        "c": "g",
+        "n": 3,
+        "top": 6.25
+       },
+       "text": "Loggia 'g' has 7.03 m², above 6.25 m² for 3 rooms"
+      }
+     ]
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "a-line-of-the-project",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it",
+     "why_code": {
+      "code": "check.why.unknown_line",
+      "params": {},
+      "text": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+     },
+     "why_codes": [
+      {
+       "code": "check.why.unknown_line",
+       "params": {},
+       "text": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+      }
+     ]
+    }
+   ],
+   "target": true,
+   "valid": true
+  },
+  "one": {
+   "failures": [],
+   "failures_codes": [],
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker",
+     "verdict": "met",
+     "why": "R1: pass",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "R1: pass"
+     },
+     "why_codes": [
+      {
+       "code": "check.status",
+       "params": {
+        "rules": "R1",
+        "st": [
+         "pass"
+        ]
+       },
+       "text": "R1: pass"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "apartment-living-area",
+     "verdict": "met",
+     "why": "living area 37 m² within 35 to 40 m²",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "living area 37 m² within 35 to 40 m²"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.living",
+       "params": {
+        "a": 37,
+        "lo": 35,
+        "top": 40
+       },
+       "text": "living area 37 m² within 35 to 40 m²"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "no-walk-through-bedroom",
+     "verdict": "met",
+     "why": "no room is reached only through a bedroom or children's room",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "no room is reached only through a bedroom or children's room"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.walk",
+       "params": {},
+       "text": "no room is reached only through a bedroom or children's room"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "sanitary-rooms-off-the-hall",
+     "verdict": "met",
+     "why": "an apartment of 1 room: the line holds from 2 rooms on",
+     "why_code": {
+      "code": null,
+      "params": {},
+      "text": "an apartment of 1 room: the line holds from 2 rooms on"
+     },
+     "why_codes": [
+      {
+       "code": "check.own.sanitary.from",
+       "params": {
+        "k": 2,
+        "n": 1
+       },
+       "text": "an apartment of 1 room: the line holds from 2 rooms on"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "loggia-off-living-room-or-studio",
+     "verdict": "met",
+     "why": "the plan has no loggia",
+     "why_code": {
+      "code": "check.why.no_zone",
+      "params": {
+       "zone": "loggia"
+      },
+      "text": "the plan has no loggia"
+     },
+     "why_codes": [
+      {
+       "code": "check.why.no_zone",
+       "params": {
+        "zone": "loggia"
+       },
+       "text": "the plan has no loggia"
+      }
+     ]
+    },
+    {
+     "by": "studio",
+     "covered": false,
+     "file": "criteria",
+     "how": "studio",
+     "id": "loggia-largest-area",
+     "verdict": "met",
+     "why": "the plan has no loggia",
+     "why_code": {
+      "code": "check.why.no_zone",
+      "params": {
+       "zone": "loggia"
+      },
+      "text": "the plan has no loggia"
+     },
+     "why_codes": [
+      {
+       "code": "check.why.no_zone",
+       "params": {
+        "zone": "loggia"
+       },
+       "text": "the plan has no loggia"
+      }
+     ]
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "a-line-of-the-project",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it",
+     "why_code": {
+      "code": "check.why.unknown_line",
+      "params": {},
+      "text": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+     },
+     "why_codes": [
+      {
+       "code": "check.why.unknown_line",
+       "params": {},
+       "text": "no tool knows this line (a line the project added or reworded under a new id); the design agent judges it"
+      }
+     ]
+    }
+   ],
+   "target": true,
+   "valid": true
+  },
+  "stored": {
+   "failures": [],
+   "lines": [
+    {
+     "covered": true,
+     "file": "criteria",
+     "how": "tool",
+     "id": "programme-rooms",
+     "tool": "the plan checker",
+     "verdict": "met",
+     "why": "R1: pass"
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "apartment-living-area",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); judge it yourself"
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "no-walk-through-bedroom",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); judge it yourself"
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "sanitary-rooms-off-the-hall",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); judge it yourself"
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "loggia-off-living-room-or-studio",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); judge it yourself"
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "loggia-largest-area",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); judge it yourself"
+    },
+    {
+     "covered": false,
+     "file": "criteria",
+     "how": "judgement",
+     "id": "a-line-of-the-project",
+     "verdict": null,
+     "why": "no tool knows this line (a line the project added or reworded under a new id); judge it yourself"
+    }
+   ],
+   "target": true,
+   "valid": true
+  }
+ },
+ "counts": [
+  {
+   "cards": [
+    1
+   ],
+   "count": {
+    "words": "Interiors in use: 13 of 13 comply now, 11 of 13 would after this change.",
+    "words_codes": [
+     {
+      "code": "change.count.one",
+      "params": {
+       "after": 11,
+       "before": 13,
+       "k": 13
+      },
+      "text": "Interiors in use: 13 of 13 comply now, 11 of 13 would after this change."
+     }
+    ]
+   },
+   "id": 1,
+   "title": "demo_rules.pdf",
+   "type": "change_group"
+  },
+  {
+   "cards": [
+    1
+   ],
+   "count": {
+    "words": "Interiors in use: 1 of 1 comply now, 0 of 1 would after all 16 changes. 12 more are not measured. Archive: 1 of 1,804 interiors would comply.",
+    "words_codes": [
+     {
+      "code": "change.count.all",
+      "params": {
+       "after": 0,
+       "before": 1,
+       "k": 1,
+       "n": 16
+      },
+      "text": "Interiors in use: 1 of 1 comply now, 0 of 1 would after all 16 changes."
+     },
+     {
+      "code": "change.count.unknown",
+      "params": {
+       "n": 12
+      },
+      "text": "12 more are not measured."
+     },
+     {
+      "code": "change.count.archive",
+      "params": {
+       "complies": 1,
+       "total": 1804
+      },
+      "text": "Archive: 1 of 1,804 interiors would comply."
+     }
+    ]
+   },
+   "id": 1,
+   "title": "demo_rules.pdf",
+   "type": "change_group"
+  },
+  {
+   "cards": [
+    1
+   ],
+   "count": {
+    "words": "Interiors in use: 22 of 22 comply now. What they would after all 13 changes is counted by the next run: the change asks for a new measurement of every interior.",
+    "words_codes": [
+     {
+      "code": "change.count.next.all",
+      "params": {
+       "before": 22,
+       "k": 22,
+       "n": 13
+      },
+      "text": "Interiors in use: 22 of 22 comply now. What they would after all 13 changes is counted by the next run: the change asks for a new measurement of every interior."
+     }
+    ]
+   },
+   "id": 1,
+   "title": "demo_rules.pdf",
+   "type": "change_group"
+  },
+  {
+   "cards": [
+    1
+   ],
+   "count": {
+    "words": "Interiors in use: 2 of 2 comply now. What they would after this change is counted by the next run: the change asks for a new measurement of every interior.",
+    "words_codes": [
+     {
+      "code": "change.count.next.one",
+      "params": {
+       "before": 2,
+       "k": 2
+      },
+      "text": "Interiors in use: 2 of 2 comply now. What they would after this change is counted by the next run: the change asks for a new measurement of every interior."
+     }
+    ]
+   },
+   "id": 1,
+   "title": "demo_rules.pdf",
+   "type": "change_group"
+  },
+  {
+   "cards": [
+    1
+   ],
+   "count": {
+    "words": "Interiors in use: 2 of 2 comply now, 2 of 2 would after this change. 1 more is not measured. The archive has no stored measurements to count.",
+    "words_codes": [
+     {
+      "code": "change.count.one",
+      "params": {
+       "after": 2,
+       "before": 2,
+       "k": 2
+      },
+      "text": "Interiors in use: 2 of 2 comply now, 2 of 2 would after this change."
+     },
+     {
+      "code": "change.count.unknown",
+      "params": {
+       "n": 1
+      },
+      "text": "1 more is not measured."
+     },
+     {
+      "code": "change.count.archive.none",
+      "params": {},
+      "text": "The archive has no stored measurements to count."
+     }
+    ]
+   },
+   "id": 1,
+   "title": "demo_rules.pdf",
+   "type": "change_group"
+  },
+  {
+   "cards": [
+    1
+   ],
+   "count": {
+    "words": "No interior is in use yet, so nothing is counted for the design.",
+    "words_codes": [
+     {
+      "code": "change.count.none",
+      "params": {},
+      "text": "No interior is in use yet, so nothing is counted for the design."
+     }
+    ]
+   },
+   "id": 1,
+   "title": "demo_rules.pdf",
+   "type": "change_group"
+  },
+  {
+   "cards": [
+    1
+   ],
+   "count": {
+    "words": "The 7 interiors in use have no stored measurements, so their compliance cannot be counted.",
+    "words_codes": [
+     {
+      "code": "change.count.no_facts",
+      "params": {
+       "n": 7
+      },
+      "text": "The 7 interiors in use have no stored measurements, so their compliance cannot be counted."
+     }
+    ]
+   },
+   "id": 1,
+   "title": "demo_rules.pdf",
+   "type": "change_group"
+  },
+  {
+   "cards": [
+    1
+   ],
+   "count": {
+    "words": "What it means for the interiors in use could not be counted (KeyError: 'x').",
+    "words_codes": [
+     {
+      "code": "change.count.failed",
+      "params": {
+       "why": "KeyError: 'x'"
+      },
+      "text": "What it means for the interiors in use could not be counted (KeyError: 'x')."
+     }
+    ]
+   },
+   "id": 1,
+   "title": "demo_rules.pdf",
+   "type": "change_group"
+  },
+  {
+   "cards": [
+    1
+   ],
+   "count": {
+    "words": "No interior is in use yet, so nothing is counted for the design. The archive could not be counted (OSError).",
+    "words_codes": [
+     {
+      "code": "change.count.none",
+      "params": {},
+      "text": "No interior is in use yet, so nothing is counted for the design."
+     },
+     {
+      "code": "change.count.archive.failed",
+      "params": {
+       "why": "OSError"
+      },
+      "text": "The archive could not be counted (OSError)."
+     }
+    ]
+   },
+   "id": 1,
+   "title": "demo_rules.pdf",
+   "type": "change_group"
+  }
+ ],
+ "done": [
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 100,
+   "outcome": "Started: Floor, Apartments and Walls. The Run bar shows how far it is.",
+   "outcome_code": {
+    "code": "change.done.started",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Started: Floor, Apartments and Walls. The Run bar shows how far it is."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 101,
+   "outcome": "Building B3 started, a copy of B2, with the change. Floor, Apartments and Walls are empty until they run for it.",
+   "outcome_code": {
+    "code": "change.done.building.new",
+    "params": {
+     "now": "B3",
+     "was": "B2"
+    },
+    "text": "Building B3 started, a copy of B2, with the change. Floor, Apartments and Walls are empty until they run for it."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 102,
+   "outcome": "Building B3 has the change. Floor runs for it with the next Run.",
+   "outcome_code": {
+    "code": "change.done.building.has",
+    "params": {
+     "now": "B3"
+    },
+    "text": "Building B3 has the change. Floor runs for it with the next Run."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 103,
+   "outcome": "S3 (G1-12) is the floor plan in use. Apartments and Walls are empty until they run for it.",
+   "outcome_code": {
+    "code": "change.done.plan.now",
+    "params": {
+     "id": "G1-12",
+     "now": "S3"
+    },
+    "text": "S3 (G1-12) is the floor plan in use. Apartments and Walls are empty until they run for it."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 104,
+   "outcome": "S2 is the floor plan in use again, with what was made for it.",
+   "outcome_code": {
+    "code": "change.done.plan.again",
+    "params": {
+     "now": "S2"
+    },
+    "text": "S2 is the floor plan in use again, with what was made for it."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 105,
+   "outcome": "J4/F1-02/B is in use for F1-02. Walls is out of date.",
+   "outcome_code": {
+    "code": "change.done.option",
+    "params": {
+     "apt": "F1-02",
+     "design": "J4/F1-02/B"
+    },
+    "text": "J4/F1-02/B is in use for F1-02. Walls is out of date."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 106,
+   "outcome": "Walls' tolerance is 10 %. Nothing ran: Run makes Walls with it.",
+   "outcome_code": {
+    "code": "change.done.walls",
+    "params": {
+     "t": 10
+    },
+    "text": "Walls' tolerance is 10 %. Nothing ran: Run makes Walls with it."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 107,
+   "outcome": "The Apartments card has the new settings. Nothing ran: Run makes Apartments with them.",
+   "outcome_code": {
+    "code": "change.done.apartments",
+    "params": {},
+    "text": "The Apartments card has the new settings. Nothing ran: Run makes Apartments with them."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 108,
+   "outcome": "The criterion is on in the Design Brief.",
+   "outcome_code": {
+    "code": "change.done.criterion.on",
+    "params": {},
+    "text": "The criterion is on in the Design Brief."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 109,
+   "outcome": "The criterion is off in the Design Brief.",
+   "outcome_code": {
+    "code": "change.done.criterion.off",
+    "params": {},
+    "text": "The criterion is off in the Design Brief."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 110,
+   "outcome": "The criterion's number is 1.875 m in the Design Brief.",
+   "outcome_code": {
+    "code": "change.done.criterion.number",
+    "params": {
+     "v": "1.875 m"
+    },
+    "text": "The criterion's number is 1.875 m in the Design Brief."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 111,
+   "outcome": "The table Room types allows this type.",
+   "outcome_code": {
+    "code": "change.done.cell.allowed",
+    "params": {},
+    "text": "The table Room types allows this type."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 112,
+   "outcome": "The table Room types no longer allows this type.",
+   "outcome_code": {
+    "code": "change.done.cell.not_allowed",
+    "params": {},
+    "text": "The table Room types no longer allows this type."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 113,
+   "outcome": "The table Room types has 3.75 in this cell.",
+   "outcome_code": {
+    "code": "change.done.cell",
+    "params": {
+     "v": 3.75
+    },
+    "text": "The table Room types has 3.75 in this cell."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 114,
+   "outcome": "1r has 38 / 40 / 42 m². Building B2 started, a copy of B1: Floor, Apartments and Walls are empty until they run for it.",
+   "outcome_code": {
+    "code": "change.done.areas.new",
+    "params": {
+     "max": 42,
+     "min": 38,
+     "now": "B2",
+     "target": 40,
+     "type": "1r",
+     "was": "B1"
+    },
+    "text": "1r has 38 / 40 / 42 m². Building B2 started, a copy of B1: Floor, Apartments and Walls are empty until they run for it."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 115,
+   "outcome": "2r has 52 / 57 / 61 m². Floor runs for building B2 with the next Run.",
+   "outcome_code": {
+    "code": "change.done.areas.next",
+    "params": {
+     "max": 61,
+     "min": 52,
+     "now": "B2",
+     "target": 57,
+     "type": "2r"
+    },
+    "text": "2r has 52 / 57 / 61 m². Floor runs for building B2 with the next Run."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 116,
+   "outcome": "F1-02 was locked already.",
+   "outcome_code": {
+    "code": "change.done.locked.already.one",
+    "params": {
+     "ids": [
+      "F1-02"
+     ]
+    },
+    "text": "F1-02 was locked already."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 117,
+   "outcome": "F1-02 and F1-03 were unlocked already.",
+   "outcome_code": {
+    "code": "change.done.unlocked.already.many",
+    "params": {
+     "ids": [
+      "F1-02",
+      "F1-03"
+     ]
+    },
+    "text": "F1-02 and F1-03 were unlocked already."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 118,
+   "outcome": "Locked: F1-02, F1-03 and F1-04. Ctrl+Z undoes it.",
+   "outcome_code": {
+    "code": "change.done.locked",
+    "params": {
+     "ids": [
+      "F1-02",
+      "F1-03",
+      "F1-04"
+     ]
+    },
+    "text": "Locked: F1-02, F1-03 and F1-04. Ctrl+Z undoes it."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 119,
+   "outcome": "Unlocked: F1-02. Ctrl+Z undoes it.",
+   "outcome_code": {
+    "code": "change.done.unlocked",
+    "params": {
+     "ids": [
+      "F1-02"
+     ]
+    },
+    "text": "Unlocked: F1-02. Ctrl+Z undoes it."
+   },
+   "state": "applied",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  }
+ ],
+ "failed": [
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 200,
+   "outcome": "no floor plan is in use yet, so Walls cannot run again",
+   "outcome_code": {
+    "code": "change.no.run.no_plan",
+    "params": {
+     "step": "Walls"
+    },
+    "text": "no floor plan is in use yet, so Walls cannot run again"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 201,
+   "outcome": "building B2 has these values already, so there is nothing to change",
+   "outcome_code": {
+    "code": "change.no.building.same",
+    "params": {
+     "b": "B2"
+    },
+    "text": "building B2 has these values already, so there is nothing to change"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 202,
+   "outcome": "mix must give the share of every type of the building, exactly 1r, 2r",
+   "outcome_code": {
+    "code": "change.no.building.types",
+    "params": {
+     "types": [
+      "1r",
+      "2r"
+     ]
+    },
+    "text": "mix must give the share of every type of the building, exactly 1r, 2r"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 203,
+   "outcome": "rank must be a whole number from 1 to 1 (the generated floor plans listed), got 40",
+   "outcome_code": {
+    "code": "change.no.plan.rank",
+    "params": {
+     "n": 1,
+     "rank": 40
+    },
+    "text": "rank must be a whole number from 1 to 1 (the generated floor plans listed), got 40"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 204,
+   "outcome": "S1 is the floor plan in use",
+   "outcome_code": {
+    "code": "change.no.plan.in_use",
+    "params": {
+     "id": "S1"
+    },
+    "text": "S1 is the floor plan in use"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 205,
+   "outcome": "no floor plan is in use yet, so no apartment has an interior to put in use",
+   "outcome_code": {
+    "code": "change.no.option.no_plan",
+    "params": {},
+    "text": "no floor plan is in use yet, so no apartment has an interior to put in use"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 206,
+   "outcome": "'F9-01' is not an apartment of subdivision S1",
+   "outcome_code": {
+    "code": "change.no.option.gone",
+    "params": {
+     "apt": "F9-01",
+     "sid": "S1"
+    },
+    "text": "'F9-01' is not an apartment of subdivision S1"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 207,
+   "outcome": "J2/F1-02/A is the interior in use of F1-02",
+   "outcome_code": {
+    "code": "change.no.option.in_use",
+    "params": {
+     "apt": "F1-02",
+     "design": "J2/F1-02/A"
+    },
+    "text": "J2/F1-02/A is the interior in use of F1-02"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 208,
+   "outcome": "J3/F1-02/C cannot be put in use: the outline of F1-02 has changed since J3 drew it",
+   "outcome_code": {
+    "code": "change.no.option.why",
+    "params": {
+     "design": "J3/F1-02/C",
+     "why": {
+      "code": "perf.why.outline_changed",
+      "params": {
+       "apt": "F1-02",
+       "job": "J3"
+      },
+      "text": "the outline of F1-02 has changed since J3 drew it"
+     }
+    },
+    "text": "J3/F1-02/C cannot be put in use: the outline of F1-02 has changed since J3 drew it"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 209,
+   "outcome": "Walls' tolerance is 5 % already",
+   "outcome_code": {
+    "code": "change.no.walls.same",
+    "params": {
+     "t": 5
+    },
+    "text": "Walls' tolerance is 5 % already"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 210,
+   "outcome": "Apartments has these settings already, so there is nothing to change",
+   "outcome_code": {
+    "code": "change.no.apartments.same",
+    "params": {},
+    "text": "Apartments has these settings already, so there is nothing to change"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 211,
+   "outcome": "at least one source must stay on",
+   "outcome_code": {
+    "code": "change.no.source",
+    "params": {},
+    "text": "at least one source must stay on"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 212,
+   "outcome": "no line 'no-line' in brief/criteria.md",
+   "outcome_code": {
+    "code": "change.no.criterion.gone",
+    "params": {
+     "id": "no-line"
+    },
+    "text": "no line 'no-line' in brief/criteria.md"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 213,
+   "outcome": "\"No elongated habitable rooms\" is on already",
+   "outcome_code": {
+    "code": "change.no.criterion.on",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "max-elongation"
+      },
+      "text": "No elongated habitable rooms"
+     }
+    },
+    "text": "\"No elongated habitable rooms\" is on already"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 214,
+   "outcome": "\"Short hall\" is off already",
+   "outcome_code": {
+    "code": "change.no.criterion.off",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "short-hall"
+      },
+      "text": "Short hall"
+     }
+    },
+    "text": "\"Short hall\" is off already"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 215,
+   "outcome": "\"No elongated habitable rooms\" stands at 2.5 already",
+   "outcome_code": {
+    "code": "change.no.criterion.stands",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "max-elongation"
+      },
+      "text": "No elongated habitable rooms"
+     },
+     "old": 2.5
+    },
+    "text": "\"No elongated habitable rooms\" stands at 2.5 already"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 216,
+   "outcome": "\"Rooms in one piece\" has no number to set",
+   "outcome_code": {
+    "code": "change.no.criterion.no_number",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "room-one-piece"
+      },
+      "text": "Rooms in one piece"
+     }
+    },
+    "text": "\"Rooms in one piece\" has no number to set"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 217,
+   "outcome": "\"Maximum corners per room\" cannot stand at 3: the checks cannot read the changed number (the tools cannot use the number '3': a room has at least 4 corners); it is no longer checked at the old number",
+   "outcome_code": {
+    "code": "change.no.criterion.cannot",
+    "params": {
+     "name": {
+      "code": "problem.line",
+      "params": {
+       "line": "max-corners"
+      },
+      "text": "Maximum corners per room"
+     },
+     "new": 3,
+     "why": "the checks cannot read the changed number (the tools cannot use the number '3': a room has at least 4 corners); it is no longer checked at the old number"
+    },
+    "text": "\"Maximum corners per room\" cannot stand at 3: the checks cannot read the changed number (the tools cannot use the number '3': a room has at least 4 corners); it is no longer checked at the old number"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 218,
+   "outcome": "the cell Min. area (m²) of Bedroom holds 9.04 already",
+   "outcome_code": {
+    "code": "change.no.cell.same",
+    "params": {
+     "heading": "Min. area (m²)",
+     "new": 9.04,
+     "row": "Bedroom"
+    },
+    "text": "the cell Min. area (m²) of Bedroom holds 9.04 already"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 219,
+   "outcome": "Bedroom has 9.04 for every apartment size already",
+   "outcome_code": {
+    "code": "change.no.cell.same_all",
+    "params": {
+     "new": 9.04,
+     "row": "Bedroom"
+    },
+    "text": "Bedroom has 9.04 for every apartment size already"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 220,
+   "outcome": "1r has these areas already",
+   "outcome_code": {
+    "code": "change.no.mix.same",
+    "params": {
+     "type": "1r"
+    },
+    "text": "1r has these areas already"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 221,
+   "outcome": "no floor plan is in use yet, so there is no apartment to lock",
+   "outcome_code": {
+    "code": "change.no.lock.no_plan",
+    "params": {},
+    "text": "no floor plan is in use yet, so there is no apartment to lock"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 222,
+   "outcome": "not an apartment of subdivision S1: F9-01, F9-02",
+   "outcome_code": {
+    "code": "change.no.lock.gone",
+    "params": {
+     "ids": [
+      "F9-01",
+      "F9-02"
+     ],
+     "sid": "S1"
+    },
+    "text": "not an apartment of subdivision S1: F9-01, F9-02"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 223,
+   "outcome": "F1-01 is locked already",
+   "outcome_code": {
+    "code": "change.no.lock.locked.one",
+    "params": {
+     "ids": [
+      "F1-01"
+     ]
+    },
+    "text": "F1-01 is locked already"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 224,
+   "outcome": "F1-02 and F1-03 are unlocked already",
+   "outcome_code": {
+    "code": "change.no.lock.unlocked.many",
+    "params": {
+     "ids": [
+      "F1-02",
+      "F1-03"
+     ]
+    },
+    "text": "F1-02 and F1-03 are unlocked already"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 225,
+   "outcome": "the Options panel lists no generated floor plan now; a run from Floor generates them",
+   "outcome_code": {
+    "code": "change.no.plan.none",
+    "params": {},
+    "text": "the Options panel lists no generated floor plan now; a run from Floor generates them"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 226,
+   "outcome": "the Run button would run Floor, Apartments and Walls now, not Apartments and Walls alone: the steps have changed since this card was made",
+   "outcome_code": {
+    "code": "change.no.run_would",
+    "params": {
+     "only": [
+      "Apartments",
+      "Walls"
+     ],
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "the Run button would run Floor, Apartments and Walls now, not Apartments and Walls alone: the steps have changed since this card was made"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 227,
+   "outcome": "the change could not be checked: KeyError('x')",
+   "outcome_code": {
+    "code": "change.no.not_checked",
+    "params": {
+     "why": "KeyError('x')"
+    },
+    "text": "the change could not be checked: KeyError('x')"
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 228,
+   "outcome": "It could not be applied.",
+   "outcome_code": {
+    "code": "change.no.failed",
+    "params": {},
+    "text": "It could not be applied."
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  },
+  {
+   "at": null,
+   "command": {
+    "do": "run",
+    "from": "floor"
+   },
+   "effect": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History.",
+   "effect_codes": [
+    {
+     "code": "change.effect.run.floor",
+     "params": {},
+     "text": "New floor plans are generated and the best one is taken; Apartments and Walls run for it. The design in use stays in History."
+    }
+   ],
+   "id": 300,
+   "outcome": "The page did not say what happened (it was closed or reloaded meanwhile): look at the project before you try again.",
+   "outcome_code": {
+    "code": "change.no.page_gone",
+    "params": {},
+    "text": "The page did not say what happened (it was closed or reloaded meanwhile): look at the project before you try again."
+   },
+   "state": "failed",
+   "title": "Run Floor, Apartments and Walls again",
+   "title_code": {
+    "code": "change.title.run.from",
+    "params": {
+     "steps": [
+      "Floor",
+      "Apartments",
+      "Walls"
+     ]
+    },
+    "text": "Run Floor, Apartments and Walls again"
+   },
+   "type": "change",
+   "words": "Presses the Run button with \"Run again from Floor\".",
+   "words_codes": [
+    {
+     "code": "change.words.run.from",
+     "params": {
+      "step": "Floor"
+     },
+     "text": "Presses the Run button with \"Run again from Floor\"."
+    }
+   ]
+  }
+ ],
+ "shaft_tag": {
+  "code": "shafts.own",
+  "params": {
+   "n": 2
+  },
+  "text": "needs 2"
+ },
+ "table": {
+  "all": {},
+  "apartments": {},
+  "document": "demo_rules.pdf",
+  "id": 1,
+  "rules": [
+   {
+    "checkable": true,
+    "criterion": "programme-rooms",
+    "failing": [],
+    "limit": "1",
+    "limit_codes": [
+     {
+      "code": "comply.setting.programme",
+      "params": {
+       "a": 1
+      },
+      "text": "exactly 1 kitchen"
+     }
+    ],
+    "name": "Rooms of the apartment type",
+    "rule": "1",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "max-hall-width",
+    "failing": [],
+    "limit": "1.725 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.hall_width",
+      "params": {
+       "a": 1.725
+      },
+      "text": "at most 1.725 m"
+     }
+    ],
+    "name": "Maximum hall width",
+    "rule": "2",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "short-hall",
+    "failing": [],
+    "limit": "2 m²",
+    "limit_codes": [
+     {
+      "code": "comply.setting.hall_per_door",
+      "params": {
+       "a": 2
+      },
+      "text": "at most 2 m² per door or opening"
+     }
+    ],
+    "name": "Short hall",
+    "rule": "3",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "max-corners",
+    "failing": [],
+    "limit": "8",
+    "limit_codes": [
+     {
+      "code": "comply.setting.corners",
+      "params": {
+       "a": 8
+      },
+      "text": "at most 8"
+     }
+    ],
+    "name": "Maximum corners per room",
+    "rule": "4",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "max-elongation",
+    "failing": [],
+    "limit": "2.5",
+    "limit_codes": [
+     {
+      "code": "comply.setting.elongation",
+      "params": {
+       "a": 2.5
+      },
+      "text": "at most 2.5 times as long as wide"
+     }
+    ],
+    "name": "No elongated habitable rooms",
+    "rule": "5",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "no-wall-jog",
+    "failing": [],
+    "limit": "0.625 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.wall_jog",
+      "params": {
+       "a": 0.625
+      },
+      "text": "of only 0.625 m"
+     }
+    ],
+    "name": "No wall jogs",
+    "rule": "6",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "window-habitable",
+    "failing": [],
+    "limit": "1.25 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.window",
+      "params": {
+       "a": 1.25
+      },
+      "text": "at least 1.25 m of outside wall"
+     }
+    ],
+    "name": "Window in every habitable room",
+    "rule": "7",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "open-kitchen-contact",
+    "failing": [],
+    "limit": "2.5 m, 1.25 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.open_kitchen",
+      "params": {
+       "a": 2.5,
+       "b": 1.25
+      },
+      "text": "open from 2.5 m on, passable from 1.25 m on"
+     }
+    ],
+    "name": "Open kitchen",
+    "rule": "8",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "reach-through-circulation",
+    "failing": [],
+    "limit": "1.25 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.reach",
+      "params": {
+       "a": 1.25
+      },
+      "text": "opening to an open kitchen at least 1.25 m wide"
+     }
+    ],
+    "name": "Rooms reached through circulation",
+    "rule": "9",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "entrance-into-hall",
+    "failing": [],
+    "limit": "2",
+    "limit_codes": [
+     {
+      "code": "comply.setting.from_rooms",
+      "params": {
+       "a": 2
+      },
+      "text": "from 2 rooms on"
+     }
+    ],
+    "name": "Entrance into a hall",
+    "rule": "10",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "sleeping-rooms-off-the-hall",
+    "failing": [],
+    "limit": "0",
+    "limit_codes": [
+     {
+      "code": "comply.setting.sleeping.all",
+      "params": {},
+      "text": "without exception"
+     }
+    ],
+    "name": "Bedrooms off the hall",
+    "rule": "11",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "entrance-on-door-wall",
+    "failing": [],
+    "limit": "1.25 m, 1.0 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.entrance",
+      "params": {
+       "a": 1.25,
+       "b": "1.0"
+      },
+      "text": "opening exactly 1.25 m, door leaf 1.0 m"
+     }
+    ],
+    "name": "Entrance position and width",
+    "rule": "12",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "interior-door-form",
+    "failing": [],
+    "limit": "1.25 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.door",
+      "params": {
+       "a": 1.25
+      },
+      "text": "exactly 1.25 m wide"
+     }
+    ],
+    "name": "Interior door width and position",
+    "rule": "13",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "one-door-per-room",
+    "failing": [],
+    "limit": "1",
+    "limit_codes": [
+     {
+      "code": "comply.setting.one_way_in",
+      "params": {
+       "a": 1
+      },
+      "text": "exactly 1 way in"
+     }
+    ],
+    "name": "Doors per room",
+    "rule": "14",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "opening-width",
+    "failing": [],
+    "limit": "1.25 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.width",
+      "params": {
+       "a": 1.25
+      },
+      "text": "at least 1.25 m"
+     }
+    ],
+    "name": "Opening width",
+    "rule": "15",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "wall-beside-opening",
+    "failing": [],
+    "limit": "0.625 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.wall_beside",
+      "params": {
+       "a": 0.625
+      },
+      "text": "at least 0.625 m long"
+     }
+    ],
+    "name": "Wall beside an opening",
+    "rule": "16",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "free-wall-passage",
+    "failing": [],
+    "limit": "1.1 m",
+    "limit_codes": [
+     {
+      "code": "comply.setting.width",
+      "params": {
+       "a": 1.1
+      },
+      "text": "at least 1.1 m"
+     }
+    ],
+    "name": "Passage beside a free-standing wall",
+    "rule": "17",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "furniture-quality-threshold",
+    "failing": [],
+    "limit": "90",
+    "limit_codes": [
+     {
+      "code": "comply.setting.score",
+      "params": {
+       "a": 90
+      },
+      "text": "at least 90 points"
+     }
+    ],
+    "name": "Furniture score",
+    "rule": "18",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "apartment-living-area",
+    "failing": [],
+    "limit": "35 m², 40 m², 55 m², 75 m², 90 m², 105 m²",
+    "limit_codes": [
+     {
+      "code": "comply.setting.living",
+      "params": {
+       "a": 35,
+       "b": 40,
+       "c": 55,
+       "d": 75,
+       "e": 90,
+       "f": 105
+      },
+      "text": "at least 35 m², at most 40 / 55 / 75 / 90 / 105 m² with 1 to 5 rooms"
+     }
+    ],
+    "name": "Apartment living area",
+    "rule": "19",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "sanitary-rooms-off-the-hall",
+    "failing": [],
+    "limit": "2",
+    "limit_codes": [
+     {
+      "code": "comply.setting.from_rooms",
+      "params": {
+       "a": 2
+      },
+      "text": "from 2 rooms on"
+     }
+    ],
+    "name": "Bathrooms off the hall",
+    "rule": "20",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "loggia-largest-area",
+    "failing": [],
+    "limit": "5 m², 6.25 m²",
+    "limit_codes": [
+     {
+      "code": "comply.setting.loggia",
+      "params": {
+       "a": 5,
+       "b": 6.25
+      },
+      "text": "at most 5 m² with 1 or 2 rooms, 6.25 m² from 3 rooms on"
+     }
+    ],
+    "name": "Largest loggia",
+    "rule": "21",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "apartment-living-area",
+    "failing": [],
+    "limit": "42.5 m²",
+    "limit_codes": [
+     {
+      "code": "comply.setting.living.max",
+      "params": {
+       "a": 42.5,
+       "n": 1
+      },
+      "text": "at most 42.5 m² with 1 room"
+     }
+    ],
+    "limit_number": 2,
+    "name": "Apartment living area",
+    "rule": "22",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "sleeping-rooms-off-the-hall",
+    "failing": [],
+    "limit": "1",
+    "limit_codes": [
+     {
+      "code": "comply.setting.sleeping",
+      "params": {
+       "a": 1
+      },
+      "text": "at most 1 exception"
+     }
+    ],
+    "name": "Bedrooms off the hall",
+    "rule": "23",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "apartment-living-area",
+    "failing": [],
+    "limit": "42.5 m²",
+    "limit_codes": [],
+    "name": "Apartment living area",
+    "rule": "24",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   },
+   {
+    "checkable": true,
+    "criterion": "programme-rooms",
+    "failing": [],
+    "limit": null,
+    "limit_codes": [],
+    "name": "Loggia",
+    "rule": "25",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null,
+    "zone": {
+     "id": "loggia",
+     "name": "Loggia"
+    }
+   },
+   {
+    "checkable": true,
+    "criterion": "max-corners",
+    "failing": [],
+    "limit": "6",
+    "limit_codes": [],
+    "name": "Few corners",
+    "rule": "26",
+    "source": "s",
+    "source_codes": [],
+    "why": null,
+    "why_code": null
+   }
+  ],
+  "type": "compliance"
+ }
+}

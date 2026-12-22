@@ -84,3 +84,48 @@ def test_the_sentences_of_the_record_are_coded_in_both_languages():
     for code in ("fill.warn.fallback", "fill.msg.done.not_complying", "job.summary.fill.fallback", "plan.concept.fallback"):
         de = T.say(code, {"n": 2, "k": 2, "names": "F1-04"}, "de")
         assert "erfüll" in de and "regelkonform" not in de, code
+
+
+def _fallback(monkeypatch, searched, own_judged):
+    """`fill._fallback_step` for one apartment: `searched`, the nearest plan the search kept (or None), and
+    `own_judged`, what the interiors of its own shape that fail on their own shape come to when judged here.
+    Returns (the candidate placed or None, how often the own-shape failures were placed)."""
+    calls = []
+
+    class Pj:
+        @staticmethod
+        def apartment_brief(p, sid, apt):
+            return {"id": apt, "apartment_type": "3r"}
+
+    def judge(p, apt, brief, pls, files, zones, home, pool, out, *rest):
+        if own_judged is not None:
+            out["near"] = {"archive": own_judged}
+
+    monkeypatch.setattr(F, "_pj", lambda: Pj)
+    monkeypatch.setattr(C, "own_failing", lambda p, brief, own: calls.append(brief["id"]) or [_x("own")])
+    monkeypatch.setattr(C, "_judge", judge)
+    monkeypatch.setattr(C, "near_measured", lambda *a, **k: True)
+    monkeypatch.setattr(C, "near_candidate", lambda rec, brief: {"id": rec["placement"]["id"]})
+    cands = {"A": {"complying": [], "near": {"archive": searched} if searched else {}, "own_shape": {"own_fails": 1}}}
+    got = F._fallback_step(None, "S1", ["A"], cands, None, None, {}, None)
+    return (got.get("A") or {}).get("candidate"), len(calls)
+
+
+def _rec(name, lines, seq=1):
+    return {"placement": _x(name), "n": len(lines), "lines": lines, "keys": lines, "seq": seq, "furnished": True}
+
+
+def test_an_interior_of_the_own_shape_that_fails_by_less_takes_the_place_of_the_searchs_nearest(monkeypatch):
+    # 2026-12-21: the search kept a plan of another shape that lacks its loggia and storage room; the apartment's own
+    # interior fails on its own shape by the furniture alone, so it was left out of the search. It is the nearer one
+    fur = CO.FURNITURE_LINES[0]
+    assert _fallback(monkeypatch, _rec("lacks", [C.PROGRAMME_LINE]), _rec("own", [fur])) == ("own", 1)
+    assert _fallback(monkeypatch, _rec("two", ["hall-area", "min-room-width"]), _rec("own", [fur])) == ("own", 1)
+    # as before: nothing kept by the search, the own-shape failures are all there is
+    assert _fallback(monkeypatch, None, _rec("own", [fur])) == ("own", 1)
+    # the search's plan stays where the own one is no nearer (as far, or farther), and where none of them can be placed
+    assert _fallback(monkeypatch, _rec("lacks", [C.PROGRAMME_LINE]), _rec("own", [C.PROGRAMME_LINE])) == ("lacks", 1)
+    assert _fallback(monkeypatch, _rec("lacks", [C.PROGRAMME_LINE]), _rec("own", ["hall-area", "min-room-width"])) == ("lacks", 1)
+    assert _fallback(monkeypatch, _rec("lacks", [C.PROGRAMME_LINE]), None) == ("lacks", 1)
+    # a nearest plan that cannot be beaten (one line, the whole programme): the own-shape failures are not placed at all
+    assert _fallback(monkeypatch, _rec("table", [fur]), _rec("own", [fur])) == ("table", 0)

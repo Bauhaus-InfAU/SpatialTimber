@@ -56,7 +56,7 @@ def test_health_answers_like_every_app(fake_apps):
     assert st == 200 and ct.startswith("application/json")
     assert d["app"] == "studio" and d["gpu"] is True and set(d["engine"]) == {"stc", "apartment_mix", "furnisher"}
     assert d["ok"] is False and d["error"] == {"buildings": "not built yet"}
-    assert d["engine"]["apartment_mix"] and d["engine"]["furnisher"] == "furnisher-8130eaf"
+    assert d["engine"]["apartment_mix"] and d["engine"]["furnisher"] == "furnisher-8b81e91"
 
 
 def test_texts_hands_the_page_stc_tables_of_a_language(fake_apps):

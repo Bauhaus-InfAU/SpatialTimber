@@ -55,7 +55,7 @@ TYPES = [{"id": f"t{k}", "name": f"{k}r", "share": 20, "minArea": a, "targetArea
          for k, (a, b, c) in enumerate(((27, 33, 40), (40, 52, 60), (60, 70, 80), (80, 93, 100), (100, 100, 115)), 1)]
 BAV, BER = "bavaria-wfb-2023", "berlin-wfb-2026"
 BAV_NAME = "WFB 2023 (Bavaria), BayMBl. 2023 Nr. 206"
-STAMP = "0225216c2d679525"
+STAMP = "708aa994210702ae"
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -587,6 +587,22 @@ def test_the_measured_plans_under_the_bavarian_rules(design):
     assert rep["all"]["pass"] + rep["all"]["fail"] == 4 and rep["all"]["fail"] == 4 and rep["all"]["locked"] == []
     assert {f["apartment"]: f["rules"] for f in rep["all"]["failing"]} == {
         "F1-04": ["12.6", "12.9"], "F1-05": ["12.2", "12.6", "12.9"], "F1-06": ["12.2", "12.6", "12.9"], "F1-07": ["12.2", "12.8", "12.9"]}
+    # the record as the chat serves it (2026-12-21): every failing apartment's words with their codes beside them, so a
+    # German page says them; the record itself is as it was written
+    import stc.text as TX
+    served = {r["rule"]: r for r in CP.text_codes(rep)["rules"]}
+    assert all("words_codes" not in f for r in rep["rules"] for f in r["failing"])
+    de = {(rule, f["apartment"]): "; ".join(TX.say(m["code"], m["params"], "de") for m in f["words_codes"])
+          for rule in ("12.2", "12.6", "12.8", "12.9") for f in served[rule]["failing"]}
+    assert de[("12.2", "F1-05")] == "Wohnfläche 34,92 m², Mindestwert 35 m²"
+    assert de[("12.2", "F1-07")] == ("Wohnfläche 102,9 m² (Loggia mit 7,0312 m² zur Hälfte angerechnet), Höchstwert 93,52 m² für 4 Zimmer "
+                                     "(90 m² und 3,52 m² angerechnete Loggiafläche)")
+    assert de[("12.8", "F1-07")] == "WC fehlt (Tabelle Raumtypen, 4-Zimmer-Wohnung)"
+    assert de[("12.6", "F1-04")] == "Loggia: 0 vorhanden, die Tabelle verlangt 1 (3-Zimmer-Wohnung)"
+    assert {de[("12.9", a)] for a in ("F1-04", "F1-05", "F1-06", "F1-07")} == {"Grundriss ohne Abstellraum"}
+    # the always-on marks of the same plans under the project's own criteria: each reason with its words' codes
+    for f in CP.failing_in_use(p).values():
+        assert all(isinstance(x["words_codes"], list) and bool(x["words"]) == bool(x["words_codes"]) for x in f["reasons"])
     text = CP.text_of(rep)
     assert 'rule 12.6 -> programme-rooms "Loggia", checked at Loggia, number in every apartment 1; Loggia, minimum area 3.75 m²' in text
     assert "All 9 checked rules together: 0 of 4 interiors pass every one, 4 fail at least one." in text
@@ -641,6 +657,24 @@ def test_a_zone_rows_verdict_is_read_from_the_checks_own_words():
     both = CP.without_zones({"state": "fail", "words": "R1: fail: a WC is missing; zones: 0 loggia zone(s) where the table asks for 1 in a 4-room apartment", "rooms": []})
     assert both == {"state": "fail", "words": "R1: fail: a WC is missing", "rooms": []}
     assert CP.without_zones({"state": "pass", "words": None, "rooms": []})["state"] == "pass"
+
+
+def test_the_criteria_set_stc_keeps_is_what_the_cards_apply_writes(design):
+    """2026-12-20: stc judges the archive under the Bavarian set (`stc.archive.criteria_sets`). Its criteria are the
+    cards of the registry applied to a criteria text (`regulations.set_criteria_text`): the same text the checked cards
+    of the chat write into a project, and, for a project that holds the standard's criteria, the file stc keeps."""
+    from stc.archive import criteria_sets as CS
+    p = design["p"]
+    cards, probs = CC.check(p, RG.changes_of(RG.get(BAV), "criteria"), None, CC.MAX_HELD)
+    assert probs == []
+    before = CP.criteria_text(p)
+    applied = CP.edited(before, [CC._edit_of(c) for c in cards])
+    assert applied == RG.set_criteria_text(RG.get(BAV), before) != before
+    assert before == (DF.master_dir() / "criteria.md").read_text(encoding="utf-8")       # a new project: the standard's criteria
+    assert applied.encode("utf-8") == CS.criteria_path(BAV).read_bytes()
+    files = CP.files_of(p, applied)
+    t = next(s for s in CS.table() if s["id"] == BAV)
+    assert CO.zones_key(CO.zones_in_force(files)) == t["zones_key"] and len(DF.ticked(files, "criteria")) == t["criteria"]
 
 
 def test_a_plan_with_loggia_and_storage_room_under_the_full_bavarian_set(design, measured):

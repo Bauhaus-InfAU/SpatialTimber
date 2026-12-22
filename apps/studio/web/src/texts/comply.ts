@@ -28,8 +28,15 @@ const MISSED_DE: Record<Missed, (name: string) => string> = {
   none: (n) => `${n} fehlt`, few: (n) => `zu wenige: ${n}`, many: (n) => `zu viele: ${n}`,
 };
 
+/** Why a run left an apartment empty, in the server's English with its count of one in the singular: the server's words
+ *  stay "1 interiors of this shape, none complies" (they are stored and matched by their pattern), a page says "1
+ *  interior of this shape, it does not comply". */
+export const oneInterior = (en: string): string =>
+  en.replace(/(?<=^|; )1 interiors of this shape( in the archive)?, none complies/, (_m, where: string | undefined) => `1 interior of this shape${where ?? ""}, it does not comply`)
+    .replace(/(?<=^|; )1 more do not comply on their own shape and were not tried/, "1 more does not comply on its own shape and was not tried");
+
 export const COMPLY = texts({
-  noInterior: ["no interior in use", "kein Grundriss verwendet"],
+  noInterior: ["no interior in use", "kein Grundriss eingesetzt"],
   notMeasured: ["not measured", "nicht gemessen"],
   notChecked: ["not checked", "nicht geprüft"],
   room: ["Room", "Raum"],
@@ -50,6 +57,9 @@ export const COMPLY = texts({
     (document: string, rule: string | null, failing: number, measured: number) =>
       `Regelprüfung: ${document} · ${rule !== null ? `Regel ${rule}` : "alle Regeln"} · ${!measured ? "nichts gemessen" : `${failing} von ${measured} ${plural(measured, "Wohnung", "Wohnungen")} ${plural(failing, "erfüllt", "erfüllen")} sie nicht`}`,
   ],
+  /** the 3D view's paint of the table shown (studio/complyMarks.ts `complyPaint`): its title and the two ends */
+  paintTitle: [(document: string) => `Compliance: ${document}`, (document: string) => `Regelprüfung: ${document}`],
+  passes: ["passes", "erfüllt"],
   tagTitle: [
     (apt: string, room: string | null) => `${apt}${room ? ` · ${room}` : ""}: click selects ${room ? "the room" : "the apartment"} for the chat, Shift adds`,
     (apt: string, room: string | null) => `${apt}${room ? ` · ${room}` : ""}: Klick wählt ${room ? "den Raum" : "die Wohnung"} für den Chat, Umschalt fügt hinzu`,
@@ -60,13 +70,13 @@ export const COMPLY = texts({
   failLayer: ["Does not comply", "Kriterien nicht erfüllt"],
   failLayerTitle: [
     "The apartments whose interior in use does not comply with the criteria, on the plan",
-    "Die Wohnungen, deren verwendeter Grundriss die Kriterien nicht erfüllt, im Grundriss",
+    "Die Wohnungen, deren eingesetzter Grundriss die Kriterien nicht erfüllt, im Grundriss",
   ],
   layer: ["Compliance", "Regelprüfung"],
   layerTitle: ["Where the design fails the rules of the compliance check shown, on the plan", "Wo der Entwurf die Regeln der angezeigten Regelprüfung nicht erfüllt, im Grundriss"],
   offStale: [
     "Made before the last change of the criteria or the interiors in use. Ask to check again.",
-    "Vor der letzten Änderung der Kriterien oder der verwendeten Grundrisse erstellt. Bitte erneut prüfen lassen.",
+    "Vor der letzten Änderung der Kriterien oder der eingesetzten Grundrisse erstellt. Bitte erneut prüfen lassen.",
   ],
   offNewer: ["A newer check stands below: that one can be shown.", "Weiter unten steht eine neuere Prüfung: Diese lässt sich anzeigen."],
   offNoRule: ["None of the rules was checked, so there is nothing to show.", "Keine der Regeln wurde geprüft, daher gibt es nichts anzuzeigen."],

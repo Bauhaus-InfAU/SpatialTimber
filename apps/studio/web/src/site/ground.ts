@@ -8,10 +8,13 @@ import { sceneToPlan } from "./plan";
 import type { P2, XZ } from "./plan";
 import { crownPath } from "./trees";
 import type { TreeForm } from "./look3d";
+import type { Code } from "../texts/server";
 
 type Poly = number[][];          // rings, each a flat list x0, y0, x1, y1, ... (decimetres)
 export type GroundData = {
   x: number; z: number; r: number; unit: "dm"; origin: [number, number]; licence: string;
+  /** the credit's sentences with their codes ("; " between them), and the message's (a server before them: absent) */
+  licence_codes?: Code[]; message_codes?: Code[];
   bld: Poly[]; parE: number[][]; parL: [string, number, number, number, number][]; strN: [string, number, number, number][];
   sb_fahrbahn: Poly[]; sb_gehweg: Poly[]; sb_radweg: Poly[]; sb_parkflaeche: Poly[]; sb_gruenflaeche: Poly[]; sb_gleiskoerper: Poly[];
   /** H333 (IN97): the trees [x, y, crown diameter] (dm, Baumkataster), the benches [x, y] and the playgrounds (OSM); an

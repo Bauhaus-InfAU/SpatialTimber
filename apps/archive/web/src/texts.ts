@@ -20,6 +20,8 @@ export const T = texts({
   startOverAsk: ["Back to the opening view. Your ranges, picks and drawn outline are cleared.", "Zurück zur Ausgangsansicht. Ihre Bereiche, die gewählten Grundrisse und der gezeichnete Umriss werden gelöscht."],
   reading: ["Reading the archive", "Das Archiv wird gelesen"],
   readingSub: ["1,762 measured interiors", "1762 gemessene Grundrisse"],
+  measuring: ["Measuring the archive", "Das Archiv wird gemessen"],
+  measuringSub: [(done: string) => `again, with the current furniture set · ${done} · the page opens by itself`, (done: string) => `neu, mit dem aktuellen Möbelsatz · ${done} · die Seite öffnet sich von selbst`],
   archive: ["The archive", "Das Archiv"],
   selectedInterior: ["Selected interior", "Gewählter Grundriss"],
   selectedMatch: ["Selected match", "Gewählter Treffer"],
@@ -51,15 +53,28 @@ export const T = texts({
   loadingPlan: ["Loading the plan…", "Der Grundriss wird geladen…"],
   performance: ["Performance", "Kennwerte"],
   against: [(n: number, type: string) => `Against all ${n} ${type}. Pick one to colour the plans.`, (n: number, type: string) => `Verglichen mit allen ${n} Wohnungen (${type.replace(/ /g, "\u00a0")}). Wählen Sie einen Kennwert, um die Grundrisse einzufärben.`],
+  againstSet: [(n: number, type: string, set: string) => `Against the ${n} ${type} that meet the criteria set “${set}”. Pick one to colour the plans.`, (n: number, type: string, set: string) => `Verglichen mit den ${n} Wohnungen (${type.replace(/ /g, "\u00a0")}), die den Kriteriensatz „${set}“ erfüllen. Wählen Sie einen Kennwert, um die Grundrisse einzufärben.`],
   barsNote: ["Longer bars are better on every line. Point at a measure to see it on the plans; click to keep it and drag on its ramp for a range: the plot and the plans keep only what lies in it.", "Längere Balken sind in jeder Zeile besser. Zeigen Sie auf einen Kennwert, um ihn in den Grundrissen zu sehen; ein Klick hält ihn fest, Ziehen auf seiner Skala setzt einen Bereich: Diagramm und Grundrisse behalten nur, was darin liegt."],
   yourRanges: ["Your ranges", "Ihre Bereiche"],
   noRanges: ["No ranges", "Keine Bereiche"],
   ranges: [(n: number) => `${n} ${plural(n, "range", "ranges")}`, (n: number) => `${n} ${plural(n, "Bereich", "Bereiche")}`],
   plotHint: ["drag a rail: range · point at a name: move or remove · right-click: more", "Achse ziehen: Bereich · auf Namen zeigen: verschieben, entfernen · Rechtsklick: mehr"],
   thePlot: ["The plot", "Das Diagramm"],
+  plotFold: ["Hide the plot (its ranges stay on)", "Diagramm ausblenden (seine Bereiche bleiben aktiv)"],
+  plotUnfold: ["Show the plot", "Diagramm einblenden"],
+  plotOpen: ["Plot", "Diagramm"],
+  ofAll: [(a: string, b: string) => `${a} of ${b}`, (a: string, b: string) => `${a} von ${b}`],
   plotSub: [(ranges: string, a: string, b: string) => `${ranges} · ${a} of ${b} in range`, (ranges: string, a: string, b: string) => `${ranges} · ${a} von ${b} im Bereich`],
   startFrom: ["Start from", "Ausgehend von"],
   show: ["Show", "Zeigen"],
+  meetsTitle: ["Criteria met", "Erfüllte Kriterien"],
+  allPlans: ["All plans", "Alle Grundrisse"],
+  notJudged: [(n: string, set: string) => `${n} plans not yet judged under ${set}`, (n: string, set: string) => `${n} Grundrisse noch nicht geprüft: ${set}`],
+  meetsList: [(sets: string) => `Meets: ${sets}`, (sets: string) => `Erfüllt: ${sets}`],
+  meetsNone: ["Meets none of the archive's criteria sets", "Erfüllt keinen der Kriteriensätze des Archivs"],
+  measuredUnder: [(set: string, standard: string) => `Measured under ${set}: ${standard} does not know one of this plan's zones.`, (set: string, standard: string) => `Gemessen nach ${set}: ${standard} kennt eine Zone dieses Grundrisses nicht.`],
+  judging: ["Checking the archive against its criteria", "Das Archiv wird nach seinen Kriterien geprüft"],
+  judgingSub: [(n: string) => `${n} plans not yet judged · the page opens by itself`, (n: string) => `${n} Grundrisse noch nicht geprüft · die Seite öffnet sich von selbst`],
   archiveInteriors: ["Archive interiors", "Grundrisse des Archivs"],
   studioBuildings: ["Studio buildings", "Gebäude aus dem Design Studio"],
   clearRanges: ["Clear all ranges", "Alle Bereiche löschen"],
@@ -167,6 +182,11 @@ export function useSay(): (m: ServerText | string | null | undefined) => string 
 export function stcName(id: string, l: Lang): string | null {
   const n = serverNames?.[l];
   return n?.criterion?.[id] ?? n?.rule?.[id] ?? null;
+}
+/** A criteria set's name from stc (`criteriaset`, or `criteriaset_long` for sentences), in language `l`; the id while
+ *  the names load. */
+export function setName(id: string, l: Lang, long = false): string {
+  return serverNames?.[l]?.[long ? "criteriaset_long" : "criteriaset"]?.[id] ?? id;
 }
 /** Load the server's sentences and stc's names (once), and draw again when they arrive. */
 export function useServerTexts(): void {

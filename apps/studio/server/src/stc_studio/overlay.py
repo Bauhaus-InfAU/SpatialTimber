@@ -1223,13 +1223,15 @@ def access_of(d: Design) -> dict | None:
 
 
 def legend_words(title: str, line: str, apts: list[dict], issues: list) -> str:
+    """The legend chip's words with their code (`perf.legend.*`). `title` in the code's values is the row's English
+    title; a page that shows another language puts the row's own name in its place (it names a row by its line)."""
     if line == CHECK:
         n = sum(1 for a in apts if a["value"] is False)
-        return f"{title}: {n} not valid" if n else f"{title}: all valid"
-    bad = sorted({i["apartment"] for i in issues})
-    if not bad:
-        return f"{title}: no issues"
-    return f"{title}: {len(bad)} apartment{'s' if len(bad) != 1 else ''}"
+        return T.coded(f"{title}: {n} not valid", "perf.legend.not_valid", title=title, n=n) if n else T.coded(f"{title}: all valid", "perf.legend.all_valid", title=title)
+    n = len({i["apartment"] for i in issues})
+    if not n:
+        return T.coded(f"{title}: no issues", "perf.legend.no_issues", title=title)
+    return T.coded(f"{title}: {n} apartment{'s' if n != 1 else ''}", "perf.legend.issues", title=title, n=n)
 
 
 def overlay(p, sid: str, line: str, scope, preview: dict | None = None, draft: str | None = None, queue: bool = True) -> dict:
@@ -1283,6 +1285,7 @@ def overlay(p, sid: str, line: str, scope, preview: dict | None = None, draft: s
            "legend": legend_words(title, line, out_apts, issues),
            "computing": sum(1 for ap in aps if ap["state"] == "computing" or ap.get("computing")) + (stamp_id is None and queue),
            "stale": sum(1 for ap in aps if ap["stale"]), "tools": stamp_id}
+    T.beside(out, "legend")
     if line in ACCESS:
         # the ways from the entrance of every design the row counts, as the Archive draws them
         counted = {e["apartment"] for e in out_apts if e["state"] == "ok"}

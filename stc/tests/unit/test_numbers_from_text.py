@@ -28,7 +28,7 @@ REPO = Path(__file__).resolve().parents[2]
 OLD = Path(__file__).resolve().parents[1] / "integration" / "floorplan_fakes" / "design_old_form"
 G = 0.625
 # today's effective rule set id (before H187) of the files every studio project holds: pinned
-TODAY_ID = "base-2026-10-22+2421abe968a67ddbffaf50011322484702125f7ee1fc3d15e30fbbc48494d540@furnisher-8130eaf"  # H206: the set in force names itself (before: without @furnisher-8130eaf)
+TODAY_ID = "base-2026-10-22+2421abe968a67ddbffaf50011322484702125f7ee1fc3d15e30fbbc48494d540@furnisher-8b81e91"  # H206: the set in force names itself (before: without the set's name)
 
 
 def old_files() -> dict:
@@ -91,10 +91,10 @@ def test_the_master_differs_from_today_only_by_what_the_architect_removed():
     # (H206 to H208: add {"in": "gate", "rule": "D1a", "version": 3}, drop ["D1a"])
     assert TL.ticks_overlay(master) == want
     rs = TL.effective_ruleset(master)
-    assert rs["ruleset"] == "base-2026-10-22+" + RS.overlay_sha256(want) + "@furnisher-8130eaf" != TODAY_ID
+    assert rs["ruleset"] == "base-2026-10-22+" + RS.overlay_sha256(want) + "@furnisher-8b81e91" != TODAY_ID
     assert {"parse", "DOOR"} <= set(rs["valid"]) and "F60" not in {r["rule"] for r in rs["rules"]}
     # the same old files without the furniture line give the master's id before H194 (the four lines of H194 not in them)
-    assert TL.effective_ruleset(without(old_files(), "furniture-min-score"))["ruleset"] ==         "base-2026-10-22+f2118fbf471492b3b9473c4fab14435402c610f2cf34fa3ba047f044b5390e7f@furnisher-8130eaf"
+    assert TL.effective_ruleset(without(old_files(), "furniture-min-score"))["ruleset"] ==         "base-2026-10-22+f2118fbf471492b3b9473c4fab14435402c610f2cf34fa3ba047f044b5390e7f@furnisher-8b81e91"
     assert TL.grid_in_force(master) and TL.grid_in_force(old_files())
     assert not TL.grid_in_force(with_tick(old_files(), "layout-on-grid", False))
 

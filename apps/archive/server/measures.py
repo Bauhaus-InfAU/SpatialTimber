@@ -29,6 +29,9 @@ from stc.archive.interiors import (CELL, DARK_M, DAY, DETAIL_VERSION, G, _measur
                                    routes, shafts_of, shared_side, summary_of)
 
 EXTRA = I.ROW_KEYS_EXTRA
+# The judging safety net writes to the archive's facts store, so only the server run as itself does it (server.main sets
+# this); the tests and any import never judge
+JUDGE = False
 
 
 class Measures:
@@ -45,14 +48,40 @@ class Measures:
         self.activity: dict | None = None             # while building: {busy, text, progress, since}
 
     def start(self) -> None:
-        """Build the rows in the background if they are missing or stale (one process, with the furniture kept here)."""
-        if self.state == "ready":
+        """Build the rows in the background if they are missing or stale (one process, with the furniture kept here),
+        and first judge the archive under every criteria set if a set has no judgement kept for the archive as it is."""
+        judged = self._judged() if JUDGE else True
+        if self.state == "ready" and judged:
             return
-        if self.state == "missing":
+        if self.state == "missing" or not judged:
             self.state = "building"
-        threading.Thread(target=self._build, daemon=True).start()
+        threading.Thread(target=self._build, args=(judged,), daemon=True).start()
 
-    def _build(self) -> None:
+    @staticmethod
+    def _judged() -> bool:
+        from stc.archive import criteria_sets as CS
+        try:
+            return all(s["judged"] for s in CS.for_rows(I.archive_home(), cache=I.facts_path(), facts="none")["sets"])
+        except Exception as e:  # noqa: BLE001  (the rows are built as they are)
+            print("measures: reading the criteria sets failed:", e, file=sys.stderr)
+            return True
+
+    def _judge(self) -> None:
+        """The safety net after a tools or furniture change (the studio's carry-over runs it first): facts and judgement
+        of every criteria set, what is missing only (`criteria_sets.build`, resumable; seconds when only judging)."""
+        from stc.archive import criteria_sets as CS
+        self.activity = {"busy": True, "text": "Checking the archive against its criteria", "text_de": "Das Archiv wird nach seinen Kriterien geprüft",
+                         "progress": None, "since": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+        CS.build(I.archive_home(), cache=I.facts_path(), procs=max(1, min(8, (os.cpu_count() or 2) // 2)),
+                 progress=lambda *a: print("criteria:", *a, flush=True))
+        self.archive.load()       # the store changed: the rows' sets as judged now
+
+    def _build(self, judged: bool = True) -> None:
+        if not judged:
+            try:
+                self._judge()
+            except Exception as e:  # noqa: BLE001  (the rows are built as they are: their plans count as not judged)
+                print("measures: judging the criteria sets failed:", e, file=sys.stderr)
         self.activity = {"busy": True, "text": "Measuring the archive", "text_de": "Das Archiv wird gemessen", "progress": 0.0,
                          "since": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
 
@@ -72,7 +101,8 @@ class Measures:
         s = self.summary.get(iid)
         if not s or "error" in s:
             return {k: None for k in EXTRA}
-        return {k: v for k, v in s.items() if k not in ("id", "ckey")}
+        # the criteria sets are the archive's own (data.py, as judged now), never those of an older rows file
+        return {k: v for k, v in s.items() if k not in ("id", "ckey", *I.CRITERIA_KEYS)}
 
     def detail(self, iid: str) -> dict | None:
         rec = self.archive.records.get(iid)

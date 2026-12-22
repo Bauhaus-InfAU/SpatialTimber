@@ -142,8 +142,11 @@ def test_the_failures_name_the_plans_rooms_with_the_checks_values(answers):
     assert set(fu["rooms"]) == set(plan["legend"]) - {"h"} and fu["complete"] is False
     # H206: under the set in force the small bedroom takes the double bed of 1.60 m (fallback double-bed-160, 2 points off);
     # under pinned its Bed found no place too ({"d": ["Bed"]} beside the three below)
-    assert {ch: x["missing_steps"] for ch, x in fu["rooms"].items() if x["complete"] is False} == {"l": ["Sofa"], "c": ["Bed"], "w": ["Sinc"]}
+    # 2026-12-20: under furnisher-8b81e91 the living room, whose Sofa found no place under furnisher-8130eaf, takes a
+    # fallback of its own
+    assert {ch: x["missing_steps"] for ch, x in fu["rooms"].items() if x["complete"] is False} == {"c": ["Bed"], "w": ["Sinc"]}
     assert fu["rooms"]["d"]["fallback"]["id"] == "double-bed-160"
+    assert (fu["rooms"]["l"]["fallback"]["id"], fu["rooms"]["l"]["fallback"]["penalty"]) == ("living-smallest", 15)
     # D1a 2 reads the score (H206 to H208, D1a 3: "apartment.furn2.gate_score"; H211 took it out again)
     assert fu["score"] < 90 and "apartment.furn2.score" in by(c, "D1a")[0]["failed"]
     assert "gate_score" not in fu and "dining_table_missing" not in fu

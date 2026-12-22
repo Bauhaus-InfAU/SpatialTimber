@@ -385,13 +385,15 @@ export type SheetPlan = {
   accepted?: boolean;
   /** drawn for the apartment's current outline (AP20); false: viewable here, never drawn on the canvas or accepted */
   fits?: boolean | null;
-  /** why it cannot be accepted now */
+  /** why it cannot be accepted now (`why_code`: its code, for the language shown) */
   why?: string | null;
+  why_code?: Code;
   /** it has its measures (only such a design can be added to the archive) */
   measured?: boolean;
   /** where it came from (archive jobs, AP22) and the same in words */
   source?: SourceView | null;
   source_line?: string | null;
+  source_line_code?: Code;
   /** the conditions of its candidate: met, not met, judged by the agent */
   conditions?: ConditionRow[];
   /** D3 round 3 (GL-A): the criteria lines it does not meet, heaviest first; [] all met, null never checked */
@@ -431,6 +433,8 @@ export type JobSheet = {
   };
   inputs: {
     summary: string;
+    /** the codes of the sentences of `summary`, where the studio wrote it */
+    summary_codes?: readonly Code[] | null;
     instructions?: string | null;
     apartments?: { id: string; start: string }[];
     comments?: { id: string; text: string; place?: string | null }[];
@@ -449,10 +453,12 @@ export type JobSheet = {
   };
   report: {
     asked?: string | null;
-    done?: { apartment: string | null; what: string; plans?: string[] }[];
+    asked_code?: Code;
+    done?: { apartment: string | null; what: string; what_codes?: readonly Code[] | null; plans?: string[] }[];
     worked?: string[];
     did_not_work?: { what: string; why: string }[];
     summary?: string | null;
+    summary_codes?: readonly Code[] | null;
   };
   /** per plan "<apt>/<k>": the four tabs of today's design sheet */
   details?: Record<string, PlanDetails>;
@@ -463,7 +469,9 @@ export type JobSheet = {
 // ── designs and accept ───────────────────────────────────────────────────────────────────────────────────────────────
 /** Why an interior in use does not comply (2026-12-20, the server's `comply.failing_in_use`): one entry for each room a
  *  failed criteria line names, or for the line itself (`room` null); numbers where the check gives them. */
-export type FailReason = { criterion: string; title?: string | null; title_code?: Code; room?: string | null; name?: string | null; measured?: number | null; limit?: number | null; unit?: string | null; words?: string | null };
+export type FailReason = { criterion: string; title?: string | null; title_code?: Code; room?: string | null; name?: string | null; measured?: number | null; limit?: number | null; unit?: string | null; words?: string | null;
+  /** the codes of `words`, part by part (`comply.words_codes`; a server before them: absent) */
+  words_codes?: Code[] | null };
 export type AptFails = { design: string; reasons: FailReason[] };
 export type AptDesigns = {
   accepted: string | null;
@@ -527,8 +535,9 @@ export type DesignRow = {
   accepted_before?: { at?: string | null; until?: string | null }[];
   /** drawn for the current outline; false: listed and viewable in its sheet, never applied */
   fits?: boolean | null;
-  /** why it cannot be applied now */
+  /** why it cannot be applied now (`why_code`: its code, for the language shown) */
   why?: string | null;
+  why_code?: Code;
   /** it has its measures (only such a design can be added to the archive) */
   measured?: boolean;
   /** where it came from (archive jobs, AP22) */
@@ -785,6 +794,7 @@ export type PerfIssue = {
   rooms?: RoomRef[];
   /** "Kitchen: 5.9 m², at least 6 m²" in the edit card's words; without the apartment id (the page writes "F1-05 · " before it) */
   words: string;
+  words_code?: Code;
   /** the number the issues are sorted by (worst first), null without one */
   value: number | null;
   kind: PerfIssueKind;
@@ -840,7 +850,7 @@ export type PerfPerApartmentOverlayFields = {
  *  the unit has the line's finding (the left bar of a yes/no line); `miss` it misses the row's target read per unit (the
  *  same number), null without a target. */
 /** `words`: the unit's own words where its value alone says little (Shafts: "WC 3.1 m to S2"; IN95, H329). */
-export type PerfUnitValue = { apartment: string; design: string | null; room: RoomRef | null; value: number; yes: boolean; miss: boolean | null; words?: string | null };
+export type PerfUnitValue = { apartment: string; design: string | null; room: RoomRef | null; value: number; yes: boolean; miss: boolean | null; words?: string | null; words_code?: Code };
 /** What a line counts (PERFORMANCE.md 8.1): the unit's words, the kind of its values, where a number line's range starts,
  *  whole numbers or a share, the unit of the values, the worse end, the finding (`above` or `below` with its words), a
  *  yes/no line's two answers, how a unit is read against the row's target, the per-unit target on the values' axis (a
@@ -862,7 +872,7 @@ export type PerfUnits = {
   /** the strip's fixed axis (IN95, H329; Shafts: 0 to 3), else the values' own span */
   axis?: [number, number] | null;
   /** the axis cut into named bands, good first (Shafts: within reach up to 1, with a long pipe up to 2, beyond reach) */
-  bands?: { upto: number | null; words: string }[] | null;
+  bands?: { upto: number | null; words: string; words_code?: Code }[] | null;
   values: PerfUnitValue[];
 };
 
@@ -956,6 +966,8 @@ export type PerfOverlayApartment = {
   value: number | boolean | null;
   /** the value in a few words for the apartment's tag: "42 %", "2", "valid", "87" */
   words: string | null;
+  /** its code, where the words are more than a number (Shafts: "needs 2", the fewest shafts the apartment needs when it shares none) */
+  words_code?: Code;
   mark: PerfOverlayMark;
   preview: boolean;
   draft: boolean;
@@ -1030,6 +1042,8 @@ export type PerfOverlayAnswer = {
   issues: PerfIssue[];
   /** the legend chip's words: "Separation of day and sleeping zones: 2 apartments", "Check: 2 not valid" */
   legend: string;
+  /** its code (`perf.legend.*`, `shafts.legend*`); `params.title` is the row's English title */
+  legend_code?: Code;
   computing: number;
   stale: number;
   tools: string | null;

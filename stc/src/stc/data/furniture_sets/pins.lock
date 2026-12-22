@@ -3,6 +3,7 @@
  "sets": {
   "furnisher-8a08d0f": {"library_sha256": "98b924a06b63f12572e02c55cfd126a6b9250b2f0a8617290d1adab2bfa7fd0d", "dist": {"furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs": "570f8fe3d345371836a90a655e5e503d482b0c3ae0ebf0ac1d910d2241e83d39"}},
   "furnisher-8130eaf": {"library_sha256": "98b924a06b63f12572e02c55cfd126a6b9250b2f0a8617290d1adab2bfa7fd0d", "dist": {"furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs": "67ddb1e8b7b59d072576a06b0c5095eea2dea7df51e0f9df3b24d7a5b8019097"}},
+  "furnisher-8b81e91": {"library_sha256": "763f22cafac8ae2ee530670fe88f2408e2ddf3c02bdc11b500bc5d91906e7067", "dist": {"furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs": "2093db09ad848c7b144753d84cc67d764523c50a619445eafb910b698c852f02"}},
   "loose-a": {"library_sha256": "6db8027571b0b6032f799d8336aaa4780ab686270d47ee7f34e7c5a099a39f41", "dist": {"furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs": "55032393f6e0a93cdf5a6e2bce865be61d50e84a7a4aca9247710e75e5313011"}},
   "loose-b": {"library_sha256": "1026ff4ff5f16fb89e9dfe3454abfd48bc6254fa792c7af3c28cc695432b3ca1", "dist": {"furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs": "f1ec69b7ef96ad91cac61c559368e8b3fbd94e02b2cdf3c07c4bc7137f9d557a"}},
   "loose-c": {"library_sha256": "66637d11eb8e571fc940cbd45b41186be1f398f220ee1357795968d706710d45", "dist": {"furnisher-for-rhino/engine-cli/dist/furnisher-cli.cjs": "c1a82ec7f3592846e2f40762b5d4fc43502e847a637f4e86f4c38575764c429f"}}

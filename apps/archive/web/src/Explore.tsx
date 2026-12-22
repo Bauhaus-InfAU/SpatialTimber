@@ -6,9 +6,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ContextMenu, ErrorNote, Icon, PlanPager, aptType, num, rampColour, textsIn, useContextMenu, useLang, useNumbers, useTexts } from "@spatialtimber/ui";
 import type { Lang } from "@spatialtimber/ui";
-import { T, caption, count, madeNote } from "./texts";
+import { T, caption, count, madeNote, setName, useServerTexts } from "./texts";
 import { api } from "./api";
-import type { Furniture, MeasureDetail, Plan, Row } from "./api";
+import type { CriteriaSet, Furniture, MeasureDetail, Plan, Row } from "./api";
 import { ParallelPlot, defaultAxes, inRange, measureRange } from "./ParallelPlot";
 import type { Measure, Ranges } from "./ParallelPlot";
 import type { RoomGroup } from "@spatialtimber/ui";
@@ -43,7 +43,10 @@ const usePlans = () => {
 };
 const pending = new Set<string>();
 
-export function useExplore(rows: Row[]) {
+/** The criteria set the page opens on: every claim of How it works holds for it (orchestrator, 2026-12-20). */
+export const OPEN_SET = "standard";
+
+export function useExplore(rows: Row[], sets: CriteriaSet[] = []) {
   const [ranges, setRanges] = useState<Ranges>(STARTS[0].ranges);
   const [pickedId, setPicked] = useState<string | null>(null);
   // none at first: the plans in their rooms' colours; `measure` is what the plans show: the one
@@ -53,12 +56,16 @@ export function useExplore(rows: Row[]) {
   const measure = preview ?? pinned;
   const [shown, setShown] = useState(48);
   const [pool, setPool] = useState({ archive: true, studio: true });
+  // the criteria set a plan must meet (null: all plans); a plan not judged under it is in neither side, and counted
+  const [crit, setCrit] = useState<string | null>(OPEN_SET);
   // the plot's axes in the visitor's order; until the visitor changes them, as many of the defaults as fit the plot's width
   const [chosen, setAxes] = useState<string[] | null>(null);
   const [plotW, setPlotW] = useState(0);
   const fit = useMemo(() => defaultAxes(plotW), [plotW]);
   const axes = chosen ?? fit;
-  const pooled = useMemo(() => rows.filter((r) => (r.studio ? pool.studio : pool.archive)), [rows, pool]);
+  const inPool = useMemo(() => rows.filter((r) => (r.studio ? pool.studio : pool.archive)), [rows, pool]);
+  const pooled = useMemo(() => (crit === null ? inPool : inPool.filter((r) => r.meets?.includes(crit))), [inPool, crit]);
+  const notJudged = useMemo(() => (crit === null ? 0 : inPool.filter((r) => !r.judged?.includes(crit)).length), [inPool, crit]);
   const inr = useMemo(() => pooled.filter((r) => inRange(r, ranges, axes)).sort((a, b) => (b.furn ?? 0) - (a.furn ?? 0) || a.area - b.area), [pooled, ranges, axes]);
   const picked = rows.find((r) => r.id === pickedId) ?? inr[0] ?? null;
   const { plans, want } = usePlans();
@@ -66,15 +73,15 @@ export function useExplore(rows: Row[]) {
   const [details, setDetails] = useState<Record<string, MeasureDetail | null>>({});
   const [hl, setHl] = useState<RoomGroup | null>(null);   // the room type pointed at in the waffle or the legend
   // anything a visitor changed since the opening state (Start over asks first then)
-  const dirty = ranges !== STARTS[0].ranges || pickedId !== null || pinned !== null || chosen !== null || !pool.archive || !pool.studio;
+  const dirty = ranges !== STARTS[0].ranges || pickedId !== null || pinned !== null || chosen !== null || !pool.archive || !pool.studio || crit !== OPEN_SET;
   useEffect(() => {
     const id = picked?.id;
     if (!id || id in details) return;
     api.measures(id).then((d) => setDetails((m) => ({ ...m, [id]: d }))).catch(() => setDetails((m) => ({ ...m, [id]: null })));
   }, [picked?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setShown(48); }, [ranges, pool]);
+  useEffect(() => { setShown(48); }, [ranges, pool, crit]);
   useEffect(() => { want(inr.slice(0, shown).map((r) => r.id)); if (picked) want([picked.id]); }, [inr, shown, picked]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { ranges, setRanges, picked, setPicked, measure, pinned, setMeasure, setPreview, inr, plans, shown, setShown, pool, setPool, pooled, axes, setAxes, setPlotW, details, hl, setHl, dirty };
+  return { ranges, setRanges, picked, setPicked, measure, pinned, setMeasure, setPreview, inr, plans, shown, setShown, pool, setPool, pooled, crit, setCrit, sets, notJudged, axes, setAxes, setPlotW, details, hl, setHl, dirty };
 }
 export type ExploreState = ReturnType<typeof useExplore>;
 
@@ -93,6 +100,7 @@ export function ExploreLeft({ x }: { x: ExploreState }) {
         {x.inr.length > x.shown ? <button className="st-btn st-btn--secondary st-btn--sm st-ar-more" onClick={() => x.setShown(x.shown + 48)}>{t.showMore(Math.min(48, x.inr.length - x.shown))}</button> : null}
       </div>
       {!x.inr.length ? <p className="st-ar-note">{t.noneInRanges}</p> : null}
+      {x.crit !== null && x.notJudged ? <p className="st-ar-note">{t.notJudged(count(x.notJudged, lang), setName(x.crit, lang, true))}</p> : null}
       <div className="st-ar-fill" />
       <p className="st-ar-note">{t.exploreNote}</p>
     </div>
@@ -108,17 +116,23 @@ export function perfSummary(kept: string | null | undefined, row: Row, l: Lang):
 export function ExploreRight({ rows, x }: { rows: Row[]; x: ExploreState }) {
   const p = x.picked, plan = p ? x.plans[p.id] : undefined;
   const t = useTexts(T), lang = useLang(), { num } = useNumbers();
+  useServerTexts();   // stc's names of the criteria sets
+  // the comparison speaks of the same plans as the list: those of the chosen criteria set, all plans under "All plans"
+  const crit = x.crit;
+  const cmp = useMemo(() => (crit === null ? rows : rows.filter((r) => r.meets?.includes(crit))), [rows, crit]);
   if (!p) return <p className="st-ar-note">{t.noneInRange}</p>;
   return (
     <div className="st-ar-right">
       {p.made ? <p className="st-ar-note">{madeNote(p.made, lang)}</p> : null}
+      {p.judged?.length ? <p className="st-ar-note">{p.meets?.length ? t.meetsList(p.meets.map((s) => setName(s, lang)).join(", ")) : t.meetsNone}</p> : null}
+      {p.under ? <p className="st-ar-note">{t.measuredUnder(setName(p.under, lang), setName(OPEN_SET, lang))}</p> : null}
       <Section fold look="label" title={t.areaGoes} note={t.oneSquare} summary={`${num(p.area)} m²`}>
         {plan ? <RoomWaffle plan={plan} highlight={x.hl} onHighlight={x.setHl} /> : <p className="st-ar-note">{t.loadingPlan}</p>}
       </Section>
       <div className="st-ar-rule" />
-      <Section fold look="label" title={t.performance} note={t.against(rows.filter((r) => r.type === p.type).length, aptType(p.type, lang))} summary={perfSummary(x.pinned, p, lang)}>
-        <Performance row={p} rows={rows} measure={x.pinned} onMeasure={x.setMeasure} onPreview={x.setPreview} plan={plan} detail={x.details[p.id]}
-          rangeOf={(m) => measureRange(m, p, rows, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes, lang)} />
+      <Section fold look="label" title={t.performance} note={crit === null ? t.against(cmp.filter((r) => r.type === p.type).length, aptType(p.type, lang)) : t.againstSet(cmp.filter((r) => r.type === p.type).length, aptType(p.type, lang), setName(crit, lang))} summary={perfSummary(x.pinned, p, lang)}>
+        <Performance row={p} rows={cmp} measure={x.pinned} onMeasure={x.setMeasure} onPreview={x.setPreview} plan={plan} detail={x.details[p.id]}
+          rangeOf={(m) => measureRange(m, p, cmp, x.ranges, (r) => { x.setPicked(p.id); x.setRanges(r); }, x.axes, x.setAxes, lang)} />
       </Section>
       <div className="st-ar-fill" />
       <p className="st-ar-note">{t.barsNote}</p>
@@ -155,6 +169,7 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   const fill = plan ? measureFill(plan, x.measure, p) : undefined;
   const stage = useRef<HTMLDivElement>(null);
   const [plotH, setPlotH] = usePlotHeight();
+  const [plotOpen, setPlotOpen] = usePlotOpen();
   const grip = useRef<{ y: number; h: number } | null>(null);
   const gripDown = (e: React.PointerEvent) => { grip.current = { y: e.clientY, h: plotH }; (e.target as Element).setPointerCapture(e.pointerId); };
   const gripMove = (e: React.PointerEvent) => {
@@ -165,6 +180,7 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
   };
   const gripUp = () => { grip.current = null; };
   const ctx = useContextMenu<"plot">();
+  useServerTexts();   // stc's names of the criteria sets in the menu
   const t = useTexts(T);
   const plotBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -179,29 +195,37 @@ export function ExploreStage({ rows, x }: { rows: Row[]; x: ExploreState }) {
     else if (id === "clear") x.setRanges({});
     else if (id === "pool:archive") x.setPool({ ...x.pool, archive: !x.pool.archive });
     else if (id === "pool:studio") x.setPool({ ...x.pool, studio: !x.pool.studio });
+    else if (id === "crit:all") x.setCrit(null);
+    else if (id.startsWith("crit:")) x.setCrit(id.slice(5));
   };
   return (
     <div className="st-ar-explore" ref={stage}>
-      <div className="st-ar-plot" ref={plotBox} onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
+      <div className="st-ar-plot" ref={plotBox} data-folded={!plotOpen} onContextMenu={(e) => ctx.openAt(e, "plot", stage.current)}>
+        {/* folded (Martin, 2026-12-20, variant A): the bar alone, its ranges still on (ui: .st-ar-plot[data-folded="true"]) */}
         <div className="st-ar-plotbar">
           <button type="button" className="st-ar-rangepill" aria-haspopup="menu" onClick={(e) => ctx.openAt(e, "plot", stage.current)}>
             <Icon name="more" /><b>{start ? t[start.label] : n ? t.yourRanges : t.noRanges}</b><span>{t.ranges(n)}</span>
           </button>
-          <PlotHint text={t.plotHint} />
+          {plotOpen ? <PlotHint text={t.plotHint} /> : <span className="st-ar-hint">{t.ofAll(count(x.inr.length, lang), count(x.pooled.length, lang))}</span>}
+          {plotOpen
+            ? <button type="button" className="st-side-fold" onClick={() => setPlotOpen(false)} aria-label={t.plotFold} title={t.plotFold} aria-expanded={true}><Icon name="chevronUp" /></button>
+            : <button type="button" className="st-shapes-btn" onClick={() => setPlotOpen(true)} aria-label={t.plotUnfold} title={t.plotUnfold} aria-expanded={false}>{t.plotOpen}<Icon name="chevron" /></button>}
         </div>
-        <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} />
+        {plotOpen ? <ParallelPlot rows={x.pooled} ranges={x.ranges} onRanges={x.setRanges} picked={p} onPick={(r) => x.setPicked(r.id)} measure={x.measure} axes={x.axes} onAxes={x.setAxes} height={plotH} /> : null}
       </div>
       {ctx.menu ? <ContextMenu look="list" x={ctx.menu.x} y={ctx.menu.y} title={t.thePlot} sub={t.plotSub(t.ranges(n), count(x.inr.length, lang), count(x.pooled.length, lang))} onPick={pick} onClose={ctx.close}
         entries={[{ title: t.startFrom }, ...STARTS.map((q, i) => ({ id: `start:${i}`, label: t[q.label], checked: q === start })), "-",
+          ...(x.sets.length ? [{ title: t.meetsTitle }, ...x.sets.map((s) => ({ id: `crit:${s.id}`, label: setName(s.id, lang), checked: x.crit === s.id })),
+            { id: "crit:all", label: t.allPlans, checked: x.crit === null }, "-" as const] : []),
           { title: t.show }, { id: "pool:archive", label: t.archiveInteriors, checked: x.pool.archive, disabled: x.pool.archive && !x.pool.studio },
           { id: "pool:studio", label: t.studioBuildings, checked: x.pool.studio, disabled: x.pool.studio && !x.pool.archive }, "-",
           { id: "clear", label: t.clearRanges, danger: true, disabled: !n }]} /> : null}
       <div className="st-ar-below" style={{ position: "relative" }}>
-        <div className="st-bottom-grip" style={{ top: -11 }} onPointerDown={gripDown} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={gripUp}
-          onDoubleClick={() => setPlotH(PLOT_H)} title={t.grip} />
+        {plotOpen ? <div className="st-bottom-grip" style={{ top: -11 }} onPointerDown={gripDown} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={gripUp}
+          onDoubleClick={() => setPlotH(PLOT_H)} title={t.grip} /> : null}
         <div className="st-ar-view">
           {plan ? (
-            <ZoomCanvas zoomAt="bottom-right" legend={<PlanLegend plan={shown} measure={x.measure} detail={p ? x.details[p.id] : null} highlight={x.hl} onHighlight={x.setHl} />} bounds={bounds} fitKey={`${p?.id}:${plotH}`} level={(_z, s) => (detailLevel(1 / s) === 3 ? t.levelDetail : t.levelFurniture)} pad={95}>
+            <ZoomCanvas zoomAt="bottom-right" legend={<PlanLegend plan={shown} measure={x.measure} detail={p ? x.details[p.id] : null} highlight={x.hl} onHighlight={x.setHl} />} bounds={bounds} fitKey={`${p?.id}:${plotOpen ? plotH : 0}`} level={(_z, s) => (detailLevel(1 / s) === 3 ? t.levelDetail : t.levelFurniture)} pad={95}>
               {(_v, k) => <PlanDetail plan={shown!} k={k} fill={fill} highlight={x.hl} under={x.measure === "day" ? <DaylightUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "eff" ? <EfficiencyUnder plan={shown!} detail={x.details[p!.id]} k={k} /> : x.measure === "win" ? <WindowsUnder plan={shown!} k={k} /> : undefined} score={(id) => { const r = plan.rooms.find((q) => q.id === id); return x.measure === "furn" && r?.score != null ? num(r.score, 0, lang) : undefined; }}><FurnitureLayer furniture={fu} look={x.measure ? "analysis" : undefined} /><MeasureOverlay plan={shown!} detail={x.details[p!.id]} measure={x.measure} k={k} /></PlanDetail>}
             </ZoomCanvas>
           ) : <div className="st-stage-fill st-canvas" />}
@@ -217,6 +241,12 @@ const PLOT_H = 300, PLOT_MIN = 200, PLOT_KEY = "spatialtimber.archive.plot.heigh
 function usePlotHeight(): [number, (h: number) => void] {
   const [h, setH] = useState(() => { const v = Number(localStorage.getItem(PLOT_KEY)); return v >= PLOT_MIN ? v : PLOT_H; });
   return [h, (v) => { setH(v); localStorage.setItem(PLOT_KEY, String(v)); }];
+}
+
+/** Whether the plot is shown or folded to its bar (its ranges stay on either way). Shown on every load and after Start
+ *  over (Martin, 2026-12-20), so not kept in the browser. */
+function usePlotOpen(): [boolean, (v: boolean) => void] {
+  return useState(true);
 }
 
 export function LoadError({ error, retry }: { error: string; retry: () => void }) {

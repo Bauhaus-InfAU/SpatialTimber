@@ -192,7 +192,9 @@ def test_the_flags_beside_the_check_in_the_sheet_the_list_and_the_edit_bar(env):
 
     # the window across the wall between the two apartments (written as the route writes it)
     PJ.write_json(p / "windows" / "B1.json", {"format": WN.FORMAT, "building": "B1", "next": 2, "windows": [win], "history": []})
-    want = {"part": "windows", "words": f"the wall between {left} and {right} ends in W1", "tone": "bad"}
+    said = f"the wall between {left} and {right} ends in W1"
+    want = {"part": "windows", "words": said, "tone": "bad",
+            "words_code": {"text": said, "code": "flag.wall_between", "params": {"a": left, "b": right, "win": "W1"}}}
     sheet = ok("job_sheet", {"folder": str(p), "job": jid})["result"]["plans"]
     (row,) = [x for x in sheet if x.get("id") == pid] or sheet[:1]
     assert want in row["plan_flags"], row["plan_flags"]
@@ -210,7 +212,9 @@ def test_the_flags_beside_the_check_in_the_sheet_the_list_and_the_edit_bar(env):
     from stc_studio import designs as DS
     d = DS.drawing_m2(pl["brief"], pl["layout"])
     inp = WN.floor_input(p, "S1", 1, {left: {k: d[k] for k in ("rooms", "room_lines", "free_walls") if k in d}})
-    assert row["plan_flags"] == [{"part": "windows", "words": f["words"], "tone": f["tone"]} for f in F.flags(inp) if left in f["apartments"]]
+    assert [{k: f[k] for k in ("part", "words", "tone")} for f in row["plan_flags"]] == \
+        [{"part": "windows", "words": f["words"], "tone": f["tone"]} for f in F.flags(inp) if left in f["apartments"]]
+    assert all(f["words_code"]["text"] == f["words"] for f in row["plan_flags"]), "each with its code"
 
     # the edit bar: the draft of the apartment being edited says the same
     body = {"folder": str(p), "subdivision": "S1", "apartment": left}

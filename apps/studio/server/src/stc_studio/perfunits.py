@@ -26,6 +26,7 @@ import math
 G = 0.625
 SLEEP = ("Bedroom", "Children")
 CHECK = "check"
+JOGS = "wall-jogs"
 
 # the names the studio shows a line by where they differ from the brief's title (AP62; the page's studio/perfView.ts
 # SHOWN_TITLES): the panel's row, the canvas's legend chip, the design sheet's measures; the id and the values unchanged
@@ -95,6 +96,8 @@ def spec_of(line: str, unit: str | None = None) -> dict:
     out["percent"] = bool(s.get("percent"))
     out["value_unit"] = s.get("value_unit", "")
     out["codes"] = _codes(out)
+    if line == JOGS and out["value_unit"] == "places":      # the places of this line are jogs, not places to sleep
+        out["codes"]["value_unit"]["code"] = "perf.jogs.unit"
     return out
 
 

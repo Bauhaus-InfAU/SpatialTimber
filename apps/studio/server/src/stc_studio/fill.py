@@ -321,6 +321,8 @@ def state(p, sid: str) -> dict:
     if out["state"] in WORKING:
         out.update(state="failed", **T.beside({"error": T.coded("the server stopped while this run worked; start the fill again",
                                                                  "fill.error.server_stopped")}, "error"))
+    from . import words as WD
+    out["message_codes"] = [m if not isinstance(m, dict) or m.get("code") else T.message_of(WD.fill_warning(m.get("text"))) for m in out["message_codes"] or []]
     return out
 
 
@@ -787,6 +789,8 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         n_kept = sum(1 for a in redo if a in accepted and a not in replaced)       # 2026-12-20: the nearest one again
         redo_warn.insert(0, f"{len(redo)} interior{'s' if len(redo) > 1 else ''} no longer complied with the criteria: {n_new} replaced, "
                             f"{len(emptied)} left empty" + (f", {n_kept} kept as the nearest there is" if n_kept else ""))
+    from . import words as WD
+    gen_warn, redo_warn = [WD.fill_warning(w) for w in gen_warn], [WD.fill_warning(w) for w in redo_warn]
     run_failing: dict = {}
     run_facts: dict = {}
     for apt in ins:                     # an interior counted once per line: the apartments of one group share their judging
@@ -831,9 +835,10 @@ def _fallback_step(p: Path, sid: str, ins: list, cands: dict, files, zones, own:
     """2026-12-20, the fallback: an apartment in scope for which no interior complies is not left empty. It gets the
     nearest of the interiors judged for it that do not comply (`candidates.note_near`: the fewest criteria lines not
     met, between equals the first in the search's order, never one with the wrong rooms for the type), as its one
-    candidate, marked `complies: False`, `broken` (the lines) and `fallback`; where nothing of its shape was judged
-    because every interior of the shape fails on its own shape (H239), those are placed and judged now
-    (`candidates.own_failing`), and one of them that complies here is a candidate like any other. An apartment that has
+    candidate, marked `complies: False`, `broken` (the lines) and `fallback`; the interiors of its shape that the
+    search left out because they fail on their own shape (H239) are placed and judged now (`candidates.own_failing`),
+    where the search kept no nearest plan or one that can still be beaten: one of them that complies here is a
+    candidate like any other, and one that is nearer than the search's nearest (`candidates.near_rank`) takes its place. An apartment that has
     a complying candidate, or a layout of the layout generator, is not touched. The nearest plan gets full facts
     (`candidates.near_measured`), so the checks of the interior in use can say what it fails. Changes `cands` in place;
     returns {apartment: {candidate, lines}} of the apartments that got one. Never fails the run."""
@@ -847,7 +852,10 @@ def _fallback_step(p: Path, sid: str, ins: list, cands: dict, files, zones, own:
         try:
             brief = _pj().apartment_brief(p, sid, apt)
             near = C.nearest(c.get("near"), keep)
-            if near is None and "archive" in keep and ((c.get("own_shape") or {}).get("own_fails") or 0) > 0:
+            # 2026-12-21: also where the search kept a nearest plan that can still be beaten (anything farther than one
+            # line with the whole programme): an interior of the apartment's own shape that fails by less is nearer
+            beatable = near is None or C.near_rank(near["n"], near["lines"]) > (1, False)
+            if beatable and "archive" in keep and ((c.get("own_shape") or {}).get("own_fails") or 0) > 0:
                 first = c.get("shared_with") or apt
                 if first not in tried:
                     part = {"complying": [], "judged": 0, "failing": {}, "not_checked": 0,
@@ -862,7 +870,10 @@ def _fallback_step(p: Path, sid: str, ins: list, cands: dict, files, zones, own:
                 if part["complying"]:       # one complies here after all: candidates like any other
                     c["complying"] = [C.on_brief(x, brief) for x in part["complying"]]
                     continue
-                near = C.nearest(part.get("near"), keep)
+                own_near = C.nearest(part.get("near"), keep)
+                if own_near is not None and (near is None or C.near_rank(own_near["n"], own_near["lines"])
+                                             < C.near_rank(near["n"], near["lines"])):
+                    near = own_near
             if near is None:
                 continue
             C.near_measured(p, brief, near, files, zones, pool)
@@ -1474,7 +1485,17 @@ def _fill_read(query, body):
         p, sid, _b = _body(body)
     except (FillError, ValueError) as e:
         return 400, T.error(e)
-    return 200, read(p, sid)
+    return 200, _with_codes(read(p, sid))
+
+
+def _with_codes(doc: dict) -> dict:
+    """A run's log as it is served: a warning without a code (a log written earlier) named by its pattern; a copy."""
+    ws, cs = doc.get("warnings"), doc.get("warnings_codes")
+    if not isinstance(ws, list) or not ws:
+        return doc
+    from . import words as WD
+    cs = cs if isinstance(cs, list) and len(cs) == len(ws) else [None] * len(ws)
+    return dict(doc, warnings_codes=[c if isinstance(c, dict) and c.get("code") else T.message_of(WD.fill_warning(w)) for w, c in zip(ws, cs)])
 
 
 def _since(b) -> int:

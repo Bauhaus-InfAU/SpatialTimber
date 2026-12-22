@@ -1,16 +1,19 @@
 // Builds engines/furnisher/furnisher-engine.browser.mjs, the browser half of the hub's runtime copy of the Furnisher engine
-// at 0f0601a (setup/repos.lock.json "browser_pin"; decision H14: the hub carries the engines, testers need no source repos), and
+// at 4ddf551 (setup/repos.lock.json "browser_pin": branch furnisher-app-interface with living-room-fallbacks merged in, so the app
+// interface with the living room fallbacks of the furniture set furnisher-8b81e91; decision H14: the hub carries the engines,
+// testers need no source repos), and
 // records it in engines/furnisher/manifest.json. Apps import it from there; no app keeps its own engine copy
 // (2026-12-11). This tool is not part of any app's build: run it only to regenerate the runtime copy. It bundles the engine's own app interface
 // (furnisher-for-rhino/engine-cli/src/core.ts: furnish, defaultRules, checkPlacement, levelWeights) unchanged, from a `git archive` of the clone (the clone is only read).
-// Checked against the studio: tools/check_browser_engine.mjs (52 of 52 apartments equal in scores, pieces and geometry).
+// Checked: tools/check_browser_engine.mjs (against the studio's answers; --cli against the CLI of the set on the same requests).
 // Run (hub root, after . setup\env.ps1): node apps/furnisher/tools/build_browser_engine.mjs
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), ".."), HUB = resolve(APP, "../..");
-const CLONE = resolve(HUB, "repos/SpatialTImber_Furnisher"), COMMIT = "0f0601aa0dae4b907dfc37f61b2cd98227704c15";
+// the clone (read only); FURNISHER_CLONE names another, as from a worktree of the hub that has no repos/
+const CLONE = resolve(process.env.FURNISHER_CLONE || resolve(HUB, "repos/SpatialTImber_Furnisher")), COMMIT = "4ddf551c0da757278c5af3b68bb5336e96f10c43";
 const W = resolve(APP, ".state/engine-src");
 // The source of COMMIT is extracted again when COMMIT changes; the packages of an earlier extraction are kept while the
 // engine's package-lock.json is the same (no new download). --fresh starts over, packages included.
@@ -24,7 +27,8 @@ if (had !== COMMIT || !keepPackages) {
     else rmSync(resolve(W, p), { recursive: true, force: true });
   }
   mkdirSync(W, { recursive: true });
-  execFileSync("git", ["-C", CLONE, "archive", "-o", resolve(W, "src.tar"), COMMIT, "furnisher-engine", "furnisher-for-rhino/engine-cli/src"]);
+  // LF as in the repository (core.autocrlf off): the bundle is the same on every machine
+  execFileSync("git", ["-C", CLONE, "-c", "core.autocrlf=false", "archive", "-o", resolve(W, "src.tar"), COMMIT, "furnisher-engine", "furnisher-for-rhino/engine-cli/src"]);
   execFileSync("tar", ["-xf", "src.tar"], { cwd: W });
   if (!keepPackages) execFileSync("npm", ["ci", "--no-audit", "--no-fund", "--ignore-scripts"], { cwd: resolve(W, "furnisher-engine"), stdio: "inherit", shell: true });
   writeFileSync(resolve(W, "COMMIT"), COMMIT);
@@ -55,7 +59,7 @@ const MAN = resolve(HUB, "engines/furnisher/manifest.json"), man = JSON.parse(re
 man.files["furnisher-engine.browser.mjs"] = { sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length };
 man.browser = { file: "furnisher-engine.browser.mjs", types: "furnisher-engine.browser.d.mts", exports: "furnish(request, rules?), defaults(), checkPlacement(input), levelWeights(roomName, stepCount)", commit: COMMIT,
   built_from: `git archive of ${COMMIT} (furnisher-engine, furnisher-for-rhino/engine-cli/src), unedited, bundled with esbuild for the browser by apps/furnisher/tools/build_browser_engine.mjs`,
-  note: `not the same commit as the CLI: furnisher-cli.cjs is from ${man.source.commit.slice(0, 7)} (furniture set ${man.set}, unchanged, the studio's); this browser build is from ${COMMIT.slice(0, 7)} (setup/repos.lock.json browser_pin), which only adds to it: without rules it answers as the CLI`,
-  checked: "apps/furnisher/tools/check_browser_engine.mjs: equal to the studio's answers on the 52 archive apartments" };
+  note: `not the same commit as the CLI: furnisher-cli.cjs is from ${man.source.commit.slice(0, 7)} (furniture set ${man.set}, unchanged, the studio's); this browser build is from ${COMMIT.slice(0, 7)} (setup/repos.lock.json browser_pin), branch furnisher-app-interface with living-room-fallbacks merged in, which only adds the app interface to it: without rules it answers as the CLI`,
+  checked: "apps/furnisher/tools/check_browser_engine.mjs: equal to the studio's answers on the 52 archive apartments; --cli: equal to the CLI on the 25 plans of the living room proposal (20 of them furnished by a living room fallback)" };
 writeFileSync(MAN, JSON.stringify(man, null, 2) + "\n");
 console.log("built engines/furnisher/furnisher-engine.browser.mjs and recorded it in manifest.json");

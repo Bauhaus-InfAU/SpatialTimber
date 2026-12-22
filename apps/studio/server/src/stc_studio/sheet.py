@@ -19,7 +19,8 @@ page has one sheet for all jobs.
   today's brief marked);
 - `report`: the job report (`report.json`, or the runner's minimal report);
 - `details` (design, archive and edit, per plan): today's design sheet tabs (`design`, `review`, `compare`, `measures`,
-  `lines`, `rooms`), built with the current studio's `measure_rows`, `measure_room_names` and `_plain_name`.
+  `lines`, `rooms`), built with the current studio's `measure_rows` (each value and detail with its code beside it:
+  `value_code`, `detail_code`), `measure_room_names` and `_plain_name`.
 
 The architect's own edits (kind `edit`, STEP2.md section 2): the head says "By hand" without cost; the result is
 the plan as for a design job (Accept), checked by the tools without review; `inputs.edit` gives the design it started
@@ -199,7 +200,63 @@ def agent_line(label: str | None, effort: str | None) -> str | None:
     return T.soft(f"{label}, effort {effort}", "sheet.agent_line", label=label, effort=effort) if effort else label
 
 
-def _plan_details(p, d: Path, pid: str) -> dict:
+NO_FACTS = "no measurements are stored for this plan, so the line has not been measured"
+
+
+class OwnChecks:
+    """The Design Studio's own checks on a job's sheet (`stc.floorplan.extra_checks`: the living area, the largest
+    loggia, walk-through bedrooms, ...). The checker does not know these lines (its table is part of the tools' stamp), so
+    a plan's stored check file leaves them to the designing agent; the studio judges them from the stored facts wherever
+    it says whether an interior complies (`compliance.Judge`, the compliance table). The sheet does the same, as it is
+    served: `lines_of(pid, chk)` gives a copy of the check whose lines of these ids carry the studio's verdict and its
+    words, with `by: "studio"` beside them, so a page can say that this verdict is not the checker's. Judged under the
+    job's own files (the numbers the line had then) on the facts already stored: nothing is measured, nothing is written,
+    and `valid`, `target` and the FAIL lines stay the checker's. A plan without stored facts: the verdict "not measured"."""
+
+    def __init__(self, p, d: Path):
+        self.p, self.d, self._jd = p, Path(d), None
+
+    def _judge(self):
+        if self._jd is None:
+            from stc.floorplan import compliance as CO
+            from . import candidates as C
+            files = DF.load(self.d / "agent" / "design")
+            self._jd = (CO.Judge(files), C._inputs_key(files, C.zones_of()))
+        return self._jd
+
+    def _facts(self, pid: str, plan) -> dict | None:
+        """The stored facts of the plan with its zones as the job's files judge them (as `Judge.judge` reads them)."""
+        from . import candidates as C
+        jd, ik = self._judge()
+        brief = J.plan_brief(self.p, pid)
+        f = C.stored_facts(self.p, brief, plan, ik) if isinstance(brief, dict) and isinstance(plan, dict) else None
+        if f is None or f.get("zones_key") == jd.zkey:
+            return f
+        return jd._rezone(f) if f.get("zones_key") == jd.store_zkey else None
+
+    def lines_of(self, pid: str, chk, plan):
+        from stc.floorplan import extra_checks as EX
+        if not isinstance(chk, dict) or not any(isinstance(x, dict) and x.get("file") == "criteria" and EX.known(x.get("id")) for x in chk.get("lines") or []):
+            return chk
+        try:
+            jd, _ik = self._judge()
+            lines = {x["id"]: x for x, _rd in jd.lines if EX.known(x.get("id")) and x["id"] not in jd.lost}
+            facts = self._facts(pid, plan)
+        except Exception:   # noqa: BLE001  (the sheet must not fail on it: the lines then read as the check file has them)
+            return chk
+        out = []
+        for ln in chk["lines"]:
+            x = lines.get(ln.get("id")) if isinstance(ln, dict) and ln.get("file") == "criteria" and ln.get("verdict") is None else None
+            if x is None:           # another line, or one whose words the check no longer stands for
+                out.append(ln)
+                continue
+            v = EX.judge(x, facts) if facts is not None else {"met": None, "why": NO_FACTS}
+            word = {True: "met", False: "not met"}.get(v.get("met"), "not measured" if facts is None else "no verdict")
+            out.append(dict(ln, verdict=word, why=v.get("why"), how="studio", by="studio"))
+        return dict(chk, lines=out)
+
+
+def _plan_details(p, d: Path, pid: str, own: OwnChecks | None = None) -> dict:
     jid, apt, k = J.parse_proposal(pid)
     res = d / "result" / "plans" / apt
     files = DF.load(d / "agent" / "design")
@@ -208,14 +265,41 @@ def _plan_details(p, d: Path, pid: str) -> dict:
     # with a note for the page's small type
     measures, note = MN.measures_now(p, pid, files, Q.load(res / f"{k}.measures.json"))
     drawing = DS.proposal_drawing(p, pid)
-    names = SD.measure_room_names(plan, measures, (drawing or {}).get("rooms") or [])
+    names = SD.measure_room_names(plan, measures, (drawing or {}).get("rooms") or [], (Q.load(res / f"{k}.values.json") or {}).get("letters"))
     lines = {f"{f}:{x['id']}": (PU.SHOWN_TITLES.get(x["id"]) if f == "measures" else None) or SD._plain_name(x["text"])
              for f in DF.FILES for x in files.get(f) or [] if x.get("id")}
     rows = [dict(r, name=PU.SHOWN_TITLES[r["id"]]) if r.get("id") in PU.SHOWN_TITLES else r for r in SD.measure_rows(files, measures, names)]
-    return {"proposal": pid, "design": Q.load(res / f"{k}.design.json"), "review": Q.load(res / f"{k}.review.json"),
+    design = Q.load(res / f"{k}.design.json")
+    said = design if isinstance(design, dict) else {}
+    # the report's words the studio wrote itself (a plan a run placed): its concept and its strategy (the job's summary)
+    codes = {"concept": WD.codes_of(WD.concept(said.get("concept"))), "strategy": WD.codes_of(WD.summary(said.get("strategy")))}
+    return {"proposal": pid, "design": design, "design_codes": codes, "review": Q.load(res / f"{k}.review.json"),
             "compare": Q.load(res / f"{k}.compare.json"), "measures": rows, "measures_note": note,
             "measures_problems": {x: (measures or {}).get(x) for x in ("brief_fit", "plan_problems", "parse_errors") if (measures or {}).get(x)},
-            "check": Q.load(res / f"{k}.check.json"), "lines": lines, "rooms": names}
+            "check": _check_codes((own or OwnChecks(p, d)).lines_of(pid, Q.load(res / f"{k}.check.json"), plan)), "lines": lines, "rooms": names}
+
+
+def _studio_words(what: str):
+    """What a job's report says was done for an apartment: a plan's concept (a run of Apartments) or an edit's summary."""
+    got = WD.concept(what)
+    return got if isinstance(got, T.Coded) else WD.summary(what)
+
+
+def _check_codes(chk):
+    """A plan's check file with `why_code` beside the `why` of every line (the checker's own words, named by their
+    pattern, `stc.text.checkwords`: why a line does not apply, why it could not be judged) and `why_codes`, the same
+    words part by part as "; " joins them (`checkwords.why_codes`: a rule's status line with the words after it, a
+    zone line's rows, a goal's measures; every part has a code or the one message has none), and `failures_codes`, the
+    FAIL lines in plain sentences without a rule's id or a variable of the checker (`stc.text.failures`: per failure its
+    parts, `text` the English a page shows): a copy, the file stays as it is, the checker's English, which the designing
+    agent reads."""
+    if not isinstance(chk, dict) or not isinstance(chk.get("lines"), list):
+        return chk
+    from stc.text import checkwords as CW
+    from stc.text import failures as FA
+    return dict(chk, failures_codes=FA.failure_codes(chk.get("failures")), lines=[dict(ln, why_code=CW.line_why_code(ln.get("why")), why_codes=CW.why_codes(ln.get("why")), why=CW.shown(ln.get("why")))
+                            if isinstance(ln, dict) else ln
+                            for ln in chk["lines"]])
 
 
 def edit_inputs(d: Path) -> dict | None:
@@ -501,6 +585,7 @@ def job_sheet(p, jid: str) -> dict:
         walls_job = job.get("walls") is True        # step 3: a plan of a walls option is judged against its option
         letters = J.plan_letters(p, jid) if state == "done" else {}
         ctools, cproblem = _criteria_tools(p) if letters else ([], None)
+        own = OwnChecks(p, d)       # the studio's own checks of the lines the checker does not know, read once for the job
         for apt, ks in letters.items():
             key_now = DS.current_outline_key(p, sid, apt) if sid else None
             for k in ks:
@@ -516,7 +601,7 @@ def job_sheet(p, jid: str) -> dict:
                                   conditions=_conditions(d, apt, s.get("source"), Q.load(res / "plans" / apt / f"{k}.design.json")),
                                   project_checks=project_checks(p, pid, ctools, cproblem, bool(s.get("measured"))),
                                   plan_flags=flags_of(p, pid)))
-                details[pid] = _plan_details(p, d, pid)
+                details[pid] = _plan_details(p, d, pid, own)
         result["plans"] = plans
         result["attempts"] = attempts_of(d, details) if state in Q.FINAL else {}
         result["accept_all"] = bool(letters) and all(len(ks) == 1 for ks in letters.values())
@@ -595,6 +680,8 @@ def job_sheet(p, jid: str) -> dict:
         # what the studio itself wrote there (a fill, an edit by hand) with its codes; an agent's words stay as they are
         report["asked_code"] = T.message_of(WD.asked(report["asked"])) if isinstance(report.get("asked"), str) else None
         report["summary_codes"] = WD.codes_of(WD.summary(report["summary"])) if isinstance(report.get("summary"), str) else None
+        report["done"] = [dict(x, what_codes=WD.codes_of(_studio_words(x["what"]))) if isinstance(x, dict) and isinstance(x.get("what"), str) else x
+                          for x in report.get("done") or []]
     # the codes of the head's sentences beside them: the title, the lines, the runner's notes (named by their pattern)
     head["problems"] = [x if isinstance(x, T.Coded) else WD.note(x) for x in head["problems"]]
     T.beside_list(head, "problems")

@@ -431,6 +431,16 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const knowledge = useBrief(folder, !!opened, chat.running, p.say, "criteria");
   // a change of the brief (the criteria) reads the archive's readiness again (H341, IN108)
   useEffect(() => setCritStamp(knowledge.view?.stamp ?? ""), [knowledge.view?.stamp]);
+  // and reads the designs again: the server judges every interior in use by the criteria as they stand (the marks of
+  // the apartments that do not comply), so a changed criterion shows on the plan at once, not only after the next run
+  const critSeen = useRef<string | null>(null);
+  useEffect(() => {
+    const s = knowledge.view?.stamp ?? "";
+    if (!s) return;
+    if (critSeen.current !== null && critSeen.current !== s) void designs.reload();
+    critSeen.current = s;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [knowledge.view?.stamp]);
   // changes whenever a design is accepted, added or replaced: the Numbers are computed again for it
   const designsStamp = useMemo(() => JSON.stringify(Object.entries(designs.map).map(([a, d]) => [a, d.accepted, d.proposals?.length ?? 0, d.designs?.length ?? 0, d.lock?.locked ?? null, d.taken_out ?? null])), [designs.map]);
   // The architect's plan in the editor (EDITOR.md 3.6): the Numbers count it for its apartment, marked draft, after each check
@@ -1669,6 +1679,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const pageDrawn = () => new Promise<void>((r) => setTimeout(r, 200));     // the page has drawn what a call changed
   // what a card did is kept with the card and told to the agent: English, with the German beside it for a German page
   const appliedSaid = (f: (t: Texts<typeof CHAT>, l: Lang) => string) => applied(f(stepTextsIn(CHAT, "en"), "en"), f(stepTextsIn(CHAT, "de"), "de"));
+  const refusedSaid = (f: (t: Texts<typeof CHAT>) => string) => notApplied(f(stepTextsIn(CHAT, "en")), f(stepTextsIn(CHAT, "de")));
+  const refusedOr = (error: string | null, f: (t: Texts<typeof CHAT>) => string) => (error ? notApplied(error) : refusedSaid(f));
   const changeActions: ChangeActions = {
     // the Run button: "Run again from" a step, or as it stands (with "Stop after")
     run: (c) => {
@@ -1680,19 +1692,19 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     },
     // the Programme of the Design Brief: its steppers and the mix's shares
     building: async (c) => {
-      if (b.locked) return notApplied(tChat.chBuildingLocked);
+      if (b.locked) return refusedSaid((t) => t.chBuildingLocked);
       const was = opened?.buildingInUse ?? null;
-      if (c.storeys !== undefined && (c.storeys < LIMITS.floors[0] || c.storeys > LIMITS.floors[1])) return notApplied(tChat.chStoreysRange(LIMITS.floors[0], LIMITS.floors[1]));
-      if (c.per_core !== undefined && (c.per_core < LIMITS.perCore[0] || c.per_core > LIMITS.perCore[1])) return notApplied(tChat.chPerCoreRange(LIMITS.perCore[0], LIMITS.perCore[1]));
-      if (c.corridor !== undefined && (c.corridor < LIMITS.corridor[0] || c.corridor > LIMITS.corridor[1])) return notApplied(tChat.chCorridorRange(LIMITS.corridor[0], LIMITS.corridor[1]));
+      if (c.storeys !== undefined && (c.storeys < LIMITS.floors[0] || c.storeys > LIMITS.floors[1])) return refusedSaid((t) => t.chStoreysRange(LIMITS.floors[0], LIMITS.floors[1]));
+      if (c.per_core !== undefined && (c.per_core < LIMITS.perCore[0] || c.per_core > LIMITS.perCore[1])) return refusedSaid((t) => t.chPerCoreRange(LIMITS.perCore[0], LIMITS.perCore[1]));
+      if (c.corridor !== undefined && (c.corridor < LIMITS.corridor[0] || c.corridor > LIMITS.corridor[1])) return refusedSaid((t) => t.chCorridorRange(LIMITS.corridor[0], LIMITS.corridor[1]));
       const types = b.building.types;
-      if (c.mix && (c.mix.length !== types.length || !types.every((t) => c.mix!.some((m) => m.name === t.name)))) return notApplied(tChat.chMixTypes(types.map((t) => t.name)));
+      if (c.mix && (c.mix.length !== types.length || !types.every((t) => c.mix!.some((m) => m.name === t.name)))) return refusedSaid((x) => x.chMixTypes(types.map((t) => t.name)));
       const t0 = Date.now();
       if (c.mix) b.setTypes(types.map((t) => ({ ...t, share: c.mix!.find((m) => m.name === t.name)!.share })));
       const patch = { ...(c.storeys !== undefined ? { floors: c.storeys } : {}), ...(c.per_core !== undefined ? { apartmentsPerCore: c.per_core } : {}), ...(c.corridor !== undefined ? { corridorWidth: c.corridor } : {}) };
       if (Object.keys(patch).length) b.setProgram(patch);
       // the page saves a change of the building a moment later; saved now, so the card says what it started
-      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? tChat.chBuildingNotSaved);
+      if (!(await p.flushBuilding())) return refusedOr(p.lastError(t0), (t) => t.chBuildingNotSaved);
       await pageDrawn();
       const now = latest.current.opened?.buildingInUse ?? null;
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
@@ -1700,16 +1712,16 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     },
     // the Options panel's Apply on a floor plan: a generated one by its rank or key, one of the project by its id
     floor_plan: async (c) => {
-      if (optOff) return notApplied(tChat.chOptionsOff(optOff));
+      if (optOff) return refusedSaid((t) => t.chOptionsOff(optOff));
       let pick: OptPick;
       if ("rank" in c || c.kind === "option") {
         const r = "rank" in c ? genRows[c.rank - 1] : genRows.find((x) => x.id === c.id);
-        if (!r) return notApplied(genRows.length ? tChat.chNotAmong(genRows.length) : tChat.chNoGenerated);
-        if (r.inUse) return notApplied(tChat.chPlanInUse(r.label));
+        if (!r) return refusedSaid((t) => genRows.length ? t.chNotAmong(genRows.length) : t.chNoGenerated);
+        if (r.inUse) return refusedSaid((t) => t.chPlanInUse(r.label));
         pick = { kind: "option", index: r.index ?? 0, id: r.id, label: tOpt.floorPlanOf(r.label), subdivision: r.subdivision ?? null, row: `generated:${r.id}` };
       } else {
-        if (!opened?.subdivisions.some((s) => s.id === c.id)) return notApplied(tChat.chNoPlan(c.id));
-        if (opened.current === c.id) return notApplied(tChat.chIsPlanInUse(c.id));
+        if (!opened?.subdivisions.some((s) => s.id === c.id)) return refusedSaid((t) => t.chNoPlan(c.id));
+        if (opened.current === c.id) return refusedSaid((t) => t.chIsPlanInUse(c.id));
         pick = { kind: "subdivision", id: c.id, label: tOpt.floorPlanOf(c.id), row: `project:${c.id}` };
       }
       const was = opened?.current ?? null;
@@ -1717,25 +1729,25 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       await useOption(pick);
       await pageDrawn();
       const now = latest.current.opened?.current ?? null;
-      if (!now || now === was) return notApplied(p.lastError(t0) ?? tChat.chPlanNotTaken);
+      if (!now || now === was) return refusedOr(p.lastError(t0), (t) => t.chPlanNotTaken);
       return appliedSaid((t) => pick.kind === "option" && !pick.subdivision ? t.chPlanNow(now, pick.id) : t.chPlanAgain(now));
     },
     // the Options panel's Apply on an interior of an apartment
     option: async (c) => {
-      if (!aptIds.includes(c.apartment)) return notApplied(tChat.chAptNotIn(c.apartment));
+      if (!aptIds.includes(c.apartment)) return refusedSaid((t) => t.chAptNotIn(c.apartment));
       const d0 = designs.map[c.apartment];
-      if (d0?.accepted === c.design) return notApplied(tChat.chDesignInUse(c.design, c.apartment));
-      if (!d0?.designs?.some((r) => r.id === c.design)) return notApplied(tChat.chDesignNotListed(c.design, c.apartment));
+      if (d0?.accepted === c.design) return refusedSaid((t) => t.chDesignInUse(c.design, c.apartment));
+      if (!d0?.designs?.some((r) => r.id === c.design)) return refusedSaid((t) => t.chDesignNotListed(c.design, c.apartment));
       const t0 = Date.now();
       await useOption({ kind: "design", apartment: c.apartment, id: c.design, label: c.design, row: `design:${c.design}` });
       await designsRef.current.reload();
       await pageDrawn();
-      if (designsRef.current.map[c.apartment]?.accepted !== c.design) return notApplied(p.lastError(t0) ?? tChat.chDesignNotUsed(c.design));
+      if (designsRef.current.map[c.apartment]?.accepted !== c.design) return refusedOr(p.lastError(t0), (t) => t.chDesignNotUsed(c.design));
       return appliedSaid((t) => t.chDesignNow(c.design, c.apartment));
     },
     // the step cards' settings (Apartments' sources and numbers, Walls' tolerance)
     step_setting: async (c) => {
-      if (!pipe.loaded) return notApplied(tChat.chSettingsNotRead);
+      if (!pipe.loaded) return refusedSaid((t) => t.chSettingsNotRead);
       const next = settingsAfter(pipe.settings, c);
       if (typeof next === "string") return notApplied(next);
       const t0 = Date.now();
@@ -1750,25 +1762,25 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       const t0 = Date.now();
       const add = c.add ? { add: true } : {};
       const ok = await knowledge.edit("on" in c ? { op: "tick", file: "criteria", id: c.id, ticked: c.on, ...add } : { op: "bold", file: "criteria", id: c.id, index: c.index, value: c.value, ...add });
-      if (!ok) return notApplied(p.lastError(t0) ?? tChat.chBriefRefused);
+      if (!ok) return refusedOr(p.lastError(t0), (t) => t.chBriefRefused);
       return appliedSaid((t) => "on" in c ? t.chCriterionOn(c.on) : t.chCriterionNumber(c.value));
     },
     // one cell of the table Room types of the Design Brief
     room_type: async (c) => {
       const t0 = Date.now();
       const ok = await knowledge.edit({ op: "cell", file: "criteria", row: c.row, column: c.column, apartment: c.apartment, value: c.value });
-      if (!ok) return notApplied(p.lastError(t0) ?? tChat.chBriefRefused);
+      if (!ok) return refusedOr(p.lastError(t0), (t) => t.chBriefRefused);
       return appliedSaid((t) => c.column === "allowed" ? t.chRoomTypeAllowed(c.value === "[x]") : t.chRoomTypeCell(c.value));
     },
     // the Programme's apartment mix: the areas of one apartment type
     mix_area: async (c) => {
-      if (b.locked) return notApplied(tChat.chBuildingLocked);
+      if (b.locked) return refusedSaid((t) => t.chBuildingLocked);
       const types = b.building.types;
-      if (!types.some((t) => t.name === c.type)) return notApplied(tChat.chMixTypes(types.map((t) => t.name)));
+      if (!types.some((t) => t.name === c.type)) return refusedSaid((x) => x.chMixTypes(types.map((t) => t.name)));
       const was = opened?.buildingInUse ?? null;
       const t0 = Date.now();
       b.setTypes(types.map((t) => (t.name === c.type ? { ...t, minArea: c.min, targetArea: c.target, maxArea: c.max } : t)));
-      if (!(await p.flushBuilding())) return notApplied(p.lastError(t0) ?? tChat.chBuildingNotSaved);
+      if (!(await p.flushBuilding())) return refusedOr(p.lastError(t0), (t) => t.chBuildingNotSaved);
       await pageDrawn();
       const now = latest.current.opened?.buildingInUse ?? null;
       if (p.lastError(t0)) return notApplied(p.lastError(t0)!);
@@ -1777,11 +1789,11 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     // L on the plan
     lock: async (c) => {
       const gone = c.apartments.filter((a) => !aptIds.includes(a));
-      if (gone.length) return notApplied(tChat.chNotInPlan(gone));
+      if (gone.length) return refusedSaid((t) => t.chNotInPlan(gone));
       const todo = lockTargets(c.apartments, c.locked, marksOf(designs.map));
       if (!todo.length) return appliedSaid((t) => t.chLockedAlready(c.apartments, c.locked));
       const t0 = Date.now();
-      if (!(await aptActs.toggleLock(todo))) return notApplied(p.lastError(t0) ?? tChat.chLocksNotChanged);
+      if (!(await aptActs.toggleLock(todo))) return refusedOr(p.lastError(t0), (t) => t.chLocksNotChanged);
       return appliedSaid((t) => t.chLocked(todo, c.locked));
     },
   };

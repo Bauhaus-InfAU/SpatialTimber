@@ -18,6 +18,7 @@ import {
   designLabel,
   headline,
   idsWords,
+  naSentence,
   notAsBriefed,
   outlineLine,
   panelView,
@@ -27,8 +28,11 @@ import {
   stripEntries,
   stripSpec,
   titleOf,
+  stateWords,
 } from "../src/studio/perfView";
 import { targetOf } from "../src/studio/perfMark";
+import { setLang } from "@spatialtimber/ui/lang";
+import { setServerTables } from "../src/texts/server";
 import { PERF_SHOWN } from "../src/studio/settings";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -76,6 +80,58 @@ test("the rule of 1.3: the Check and the 8 kept lines by default, 4 outline fact
   assert.equal(b.rows.length, 25);
 });
 
+test("why a line does not apply is said in the language shown, by the code the server sends beside it", () => {
+  const stc = (l: string) => JSON.parse(readFileSync(path.join(here, `../../../../stc/src/stc/text/${l}.json`), "utf8")) as { sentences: Record<string, string>; names: Record<string, Record<string, string>> };
+  const row = G.building.rows.find((r) => r.id === "north-only-rooms")!;
+  const e = row.per_apartment.find((x) => x.state === "not applicable")!;
+  assert.equal(e.why, "the brief lacks orientation");
+  // the server's code of the checker's sentence (`perf.text_codes`, stc.text.checkwords): the parts a brief lacks as a list
+  const coded = (parts: string[]): PerfRow => ({ ...row, per_apartment: row.per_apartment.map((x) => (x.state === "not applicable"
+    ? { ...x, why: `the brief lacks ${parts.join(", ")}`, why_code: { text: `the brief lacks ${parts.join(", ")}`, code: "check.why.brief_lacks", params: { what: parts } } } : x)) });
+  assert.equal(naSentence([coded(["orientation"])]), "1 line does not apply: Rooms facing only north (the brief lacks orientation)");
+  setServerTables({ lang: "de", sentences: stc("de").sentences, names: stc("de").names });
+  setLang("de");
+  try {
+    assert.equal(naSentence([coded(["orientation"])]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (in den Vorgaben fehlt: Ausrichtung)");
+    assert.equal(naSentence([coded(["orientation", "edges"])]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (in den Vorgaben fehlt: Ausrichtung, Wandarten)");
+    // an answer of a server before the code: the English as sent
+    assert.equal(naSentence([row]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (the brief lacks orientation)");
+  } finally {
+    setLang("en");
+  }
+});
+
+test("the other reasons why a line does not apply, in the language shown", () => {
+  const stc = (l: string) => JSON.parse(readFileSync(path.join(here, `../../../../stc/src/stc/text/${l}.json`), "utf8")) as { sentences: Record<string, string>; names: Record<string, Record<string, string>> };
+  const row = G.building.rows.find((r) => r.id === "north-only-rooms")!;
+  // the server's codes of the checker's sentences (`perf.text_codes`, stc.text.checkwords)
+  const sleeping = { text: "the plan has no bedroom or children's room", code: "check.why.no_sleeping", params: {} };
+  const loggia = { text: "the plan has no loggia", code: "check.why.no_zone", params: { zone: "loggia" } };
+  const facade = { text: "loggia 'g': the brief gives no edge kinds, so no facade is known", code: "check.why.zone_no_facade", params: { zone: "loggia", c: "g" } };
+  const bedl = { text: "BEDL: not applicable: the plan has no bedroom or no children's room", code: "check.why.na.bedl", params: { rules: "BEDL" } };
+  const kopen = { text: "KOPEN: not applicable: the plan has no separate kitchen (none, or every kitchen open)", code: "check.why.na.kopen", params: { rules: "KOPEN" } };
+  const none = { text: "ENTH: not applicable: the plan has no room it concerns", code: "check.why.na.no_room", params: { rules: "ENTH" } };
+  const words = (c: { text: string; code: string; params: Record<string, string> }) => stateWords({ state: "not applicable", why: c.text, why_code: c });
+  const coded = (c: typeof sleeping): PerfRow => ({ ...row, per_apartment: row.per_apartment.map((x) => (x.state === "not applicable" ? { ...x, why: c.text, why_code: c } : x)) });
+  for (const c of [sleeping, loggia, facade, bedl, kopen, none]) assert.equal(c.text, stc("en").sentences[c.code].replace(/\{(\w+)(:\w+)?\}/g, (_m, k: string) => (c.params as Record<string, string>)[k]), c.code);
+  assert.equal(words(sleeping), "does not apply (the plan has no bedroom or children's room)");
+  assert.equal(naSentence([coded(sleeping)]), "1 line does not apply: Rooms facing only north (the plan has no bedroom or children's room)");
+  setServerTables({ lang: "de", sentences: stc("de").sentences, names: stc("de").names });
+  setLang("de");
+  try {
+    assert.equal(words(sleeping), "nicht anwendbar (der Grundriss hat kein Schlaf- oder Kinderzimmer)");
+    assert.equal(words(loggia), "nicht anwendbar (Grundriss ohne Loggia)");
+    assert.equal(words({ ...loggia, text: "the plan has no storage room", params: { zone: "storage room" } }), "nicht anwendbar (Grundriss ohne Abstellraum)");
+    assert.equal(words(facade), "nicht anwendbar (Loggia „g“: keine Fassade bekannt, weil die Vorgaben keine Wandarten nennen)");
+    assert.equal(words(bedl), "nicht anwendbar (BEDL: nicht anwendbar, weil der Grundriss kein Schlafzimmer oder kein Kinderzimmer hat)");
+    assert.equal(words(kopen), "nicht anwendbar (KOPEN: nicht anwendbar, weil der Grundriss keine separate Küche hat (keine Küche oder nur offene Küchen))");
+    assert.equal(words(none), "nicht anwendbar (ENTH: nicht anwendbar, weil der Grundriss keinen Raum hat, den die Regel betrifft)");
+    assert.equal(naSentence([coded(sleeping)]), "1 Zeile nicht anwendbar: Nur nach Norden orientierte Räume (der Grundriss hat kein Schlaf- oder Kinderzimmer)");
+  } finally {
+    setLang("en");
+  }
+});
+
 test("the setting performance.shown moves a line between the default view and More; a line with a target always shows", () => {
   const b = G.building;
   const v = panelView(b, { shown: `${PERF_SHOWN}, interior-wall-length` });
@@ -104,21 +160,21 @@ test("the building: the headlines count units (PERFORMANCE.md 8.2) with the arch
   const v = panelView(G.building);
   const h = Object.fromEntries(v.rows.map((r) => [r.title, r.headline]));
   assert.equal(h.Check, "7 of 9 valid · F1-05, F1-07");
-  assert.equal(h.Furnishability, "3 of 40 rooms below 90 · worst F1-07 Living room 42.5");
-  assert.equal(h["Daylight"], "15 of 21 rooms with dark floor · most F2-06 Living room 15.6 m²");
-  assert.equal(h["Circulation share"], "highest F1-02 13.6 % · 9 apartments");
+  assert.equal(h.Furnishability, "3 of 40 rooms below 90 · worst F1-07 Living room: 42.5");
+  assert.equal(h["Daylight"], "15 of 21 rooms with dark floor · most F2-06 Living room: 15.6 m²");
+  assert.equal(h["Circulation share"], "highest F1-02: 13.6 % · 9 apartments");
   assert.equal(h["Separation of day and sleeping zones"], "2 of 11 sleeping rooms through the day zone · 3 do not apply");
   assert.equal(h["Walk-through rooms"], "5 of 47 rooms only through another room");
   assert.equal(h["Daylight in bathrooms and WCs"], "11 of 11 bathrooms and WCs without an outside wall");
-  assert.equal(h["Room proportions"], "all 21 rooms meet at most 2.5 · highest F2-06 Bedroom 2.4");
+  assert.equal(h["Room proportions"], "all 21 rooms meet at most 2.5 · highest F2-06 Bedroom: 2.4");
   // H105's fix of the measure (2fab15d8): F2-06 and F2-07 have a bedroom beside the living room too, as their issues say
   assert.equal(h["Sleeping rooms beside the day zone"], "5 of 11 sleeping rooms beside a day room");
   const beside = v.rows.find((r) => r.id === "sleeping-beside-day-zone")!;
   assert.deepEqual([...new Set(beside.units!.values.filter((x) => x.yes).map((x) => x.apartment))].sort(), [...new Set(beside.issues.map((i) => i.apartment))].sort(), "the units and the issues name the same apartments");
   const m = Object.fromEntries(v.more.map((r) => [r.title, r.headline]));
-  assert.equal(m["Privacy of the sleeping rooms"], "lowest F1-04 Bedroom 2 doors · 11 sleeping rooms · 3 do not apply");
-  assert.equal(m["Simple room shapes"], "11 of 47 rooms with more than 4 corners · most F2-03 Studio 8 corners");
-  assert.equal(m["Interior wall length"], "highest F2-06 0.33 m/m² · 9 apartments", "H105's fix: the open kitchens' sides left out");
+  assert.equal(m["Privacy of the sleeping rooms"], "lowest F1-04 Bedroom: 2 doors · 11 sleeping rooms · 3 do not apply");
+  assert.equal(m["Simple room shapes"], "11 of 47 rooms with more than 4 corners · most F2-03 Studio: 8 corners");
+  assert.equal(m["Interior wall length"], "highest F2-06: 0.33 m/m² · 9 apartments", "H105's fix: the open kitchens' sides left out");
   // none of the old sums: "564.8 m²", "47 rooms", "116.9 m", the mean 96.6
   const all = [...v.rows, ...v.more].map((r) => r.headline).join(" | ");
   // (47 is now the count of the rooms a line counts, "5 of 47 rooms", a denominator of units and no sum of a measure)
@@ -129,7 +185,7 @@ test("the building: the headlines count units (PERFORMANCE.md 8.2) with the arch
 test("a count of rooms and a value without a target, on values of their own: rooms in apartments, the worst and the spread", () => {
   const v = panelView(pinned(pinned(G.building, "sleeping-beside-day-zone", BESIDE, "F1-02"), "interior-wall-length", WALL, "F2-06"));
   assert.equal(v.rows.find((r) => r.id === "sleeping-beside-day-zone")!.headline, "3 rooms in 3 apartments · F1-02, F1-07, F2-01");
-  assert.equal(v.more.find((r) => r.id === "interior-wall-length")!.headline, "worst F2-06 0.36 m/m² · spread 0.23 to 0.36 m/m²");
+  assert.equal(v.more.find((r) => r.id === "interior-wall-length")!.headline, "worst F2-06: 0.36 m/m² · spread 0.23 to 0.36 m/m²");
 });
 
 test("the marks of the header: the Check counted, rings while only some apartments are counted (good 1, ok 1, bad 5 in the building)", () => {
@@ -177,13 +233,13 @@ test("several apartments of a selection: the counts with their denominators; all
   const v = panelView(G.several_with_one_undesigned);
   const h = Object.fromEntries(v.rows.map((r) => [r.title, r.headline]));
   assert.equal(h.Check, "2 of 3 valid · F1-05");
-  assert.equal(h.Furnishability, "1 of 11 rooms below 90 · worst F2-01 Bedroom 79");
+  assert.equal(h.Furnishability, "1 of 11 rooms below 90 · worst F2-01 Bedroom: 79");
   assert.equal(h["Separation of day and sleeping zones"], "2 of 2 sleeping rooms through the day zone · 1 does not apply");
   assert.equal(h["Walk-through rooms"], "4 of 13 rooms only through another room");
   assert.equal(h["Daylight in bathrooms and WCs"], "3 of 3 bathrooms and WCs without an outside wall");
   assert.ok(SYSTEMIC > 3);
   const m = Object.fromEntries(v.more.map((r) => [r.title, r.headline]));
-  assert.equal(m["Privacy of the sleeping rooms"], "lowest F1-02 Bedroom 3 doors · 2 sleeping rooms · 1 does not apply");
+  assert.equal(m["Privacy of the sleeping rooms"], "lowest F1-02 Bedroom: 3 doors · 2 sleeping rooms · 1 does not apply");
   // a row without units speaks of apartments, as before
   const nu = copy(G.several_with_one_undesigned);
   rowOf(nu, "walk-through-rooms").units = null;

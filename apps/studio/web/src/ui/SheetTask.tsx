@@ -116,7 +116,7 @@ export function TaskBlock({ sh, summary, fields, edit, wallsLine, used }: { sh: 
       <h3 className="sn-h">{edit ? t.yourEdit : t.task}</h3>
       {wallsLine && <p className="sn-job-walls">{wallsLine}</p>}
       {summary && <p className="sn-summary">{summary}</p>}
-      {instr && instr.v.trim() !== summary.trim() && (
+      {instr && instr.v.trim() !== (sh.inputs.summary ?? "").trim() && (
         <Field k={instr.k}>
           <Fold text={instr.v} />
         </Field>

@@ -1,0 +1,18 @@
+{
+ "format": "stc-set-change@1",
+ "id": "living-room-fallbacks",
+ "date": "2026-12-20",
+ "old": {
+  "set": "furnisher-8130eaf",
+  "stamp": "0225216c2d679525"
+ },
+ "new": {
+  "set": "furnisher-8b81e91",
+  "stamp": "708aa994210702ae"
+ },
+ "rule": "complete-without-clearance-warning",
+ "why": "The furniture set in force moved from furnisher-8130eaf to furnisher-8b81e91 (the Furnisher at 8b81e91: fallback rules for the living room, placed after the existing rules, and a rule that completes a room only with the clearance warning no longer stops the ladder). Between the two stamps the code differs in the name of the set in force alone (floorplan/tools.py); zones.py, evals/lightspace.py and the measure code are the same. So the facts of a plan are the same under both sets where the Furnisher's answer is: every furnished room complete, and no room that needed a fallback carries the clearance warning. Such a room got its answer from the regular pieces, the first way tried in both sets, or from a way of the old set that the new set tries in the same place.",
+ "proof": "By the code of the Furnisher's CLI at 8b81e91 (processRequest and buildRungs in furnisher-for-rhino/engine-cli/src/core.ts) and by measurement: 450 archive interiors whose furniture is complete with at least 90 points (2,329 rooms, 237 interiors with a fallback of the old set) get byte-identical answers from both CLIs; on a copy of an archive the carried facts of a sample were measured again under the new set and are equal.",
+ "not_carried": "A plan with a room left incomplete, a fallback room with the clearance warning, a plan without measures or without a furniture answer: dropped from the store and measured again (stc archive facts build).",
+ "use": "stc archive relabel --set-change living-room-fallbacks --check, then without --check, then stc archive facts build. The step refuses to run when the code in force gives the new set another stamp than this map names: a later change of the stamped files needs a new map with its own proof, or a full build."
+}

@@ -17,6 +17,7 @@ import { unitValueWords } from "./perfHist";
 import { numWords } from "./perfStrip";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { PERF, dot, roomSaid, specWord } from "../texts/performance";
+import { said } from "../texts/server";
 
 /** The strip's margins at both ends (a tick at the very edge would be cut), the rows ticks stack in, and the smallest
  *  distance (a share of the strip's width) of two ticks side by side in one row. */
@@ -125,7 +126,7 @@ export function stripOf(u: PerfUnits, gap = GAP): Strip {
   const rows = stackRows(place.map((p) => p.x), gap);
   const ticks = place.map((p, k) => ({ ...p, row: rows[k] }));
   const thr = tv !== null && !range && span > 1e-12 ? toX(fOf(tv)) : null;
-  const marks = (u.bands ?? []).filter((b) => num(b.upto) && span > 1e-12).map((b) => ({ x: toX(fOf(b.upto as number)), words: b.words }));
+  const marks = (u.bands ?? []).filter((b) => num(b.upto) && span > 1e-12).map((b) => ({ x: toX(fOf(b.upto as number)), words: bandWords(b) }));
   return { kind: "number", ticks, thr, marks, lo, hi, worse, rows: Math.max(0, ...rows) + 1 };
 }
 
@@ -170,11 +171,15 @@ export function indicesOf(u: Pick<PerfUnits, "values">, keys: readonly string[])
 
 const plural = (n: number, u: Pick<PerfUnits, "unit" | "units">) => `${n} ${(n === 1 ? specWord(u, "unit") : specWord(u, "units")) ?? ""}`;
 
+type Band = NonNullable<PerfUnits["bands"]>[number];
+/** A band's words in the language shown (by their code). */
+const bandWords = (b: Band): string => said(b.words, b.words_code);
+
 /** The band a value lies in (Shafts: "within reach", "with a long pipe", "beyond reach"), null without bands. */
 export function bandOf(u: Pick<PerfUnits, "bands">, v: number): string | null {
   const bs = u.bands ?? [];
-  for (const b of bs) if (b.upto === null || v <= b.upto + 1e-9) return b.words;
-  return bs.length ? bs[bs.length - 1].words : null;
+  for (const b of bs) if (b.upto === null || v <= b.upto + 1e-9) return bandWords(b);
+  return bs.length ? bandWords(bs[bs.length - 1]) : null;
 }
 
 /** A yes/no line's answer in words: the server's own (by its code), else yes or no. */
@@ -186,7 +191,7 @@ export function oneWords(x: PerfUnitValue, u: PerfUnits): string {
   const name = x.room ? `${x.apartment} · ${roomSaid(x.room.name)}` : x.apartment;
   if (u.kind === "yesno") return `${name} ${answer(u, !!x.yes)}`;
   const band = bandOf(u, x.value);
-  if (x.words) return `${name}: ${x.words}${band ? `, ${band}` : ""}`;
+  if (x.words) return `${name}: ${said(x.words, x.words_code)}${band ? `, ${band}` : ""}`;
   return `${name} ${band ?? unitValueWords(x.value, u)}`;
 }
 
@@ -230,21 +235,25 @@ export const tickTitle = (u: PerfUnits, i: number): string => (u.values[i] ? one
  *  the plan draws as the Archive does (ui/MeasureMarks.tsx). */
 export type PaintUnit = { apartment: string; room: string | null; t: number; miss: boolean; words?: string; value?: number; yes?: boolean };
 /** `ends`: the ramp's two ends in words, for the plan's legend: the poor one (oat) and the good one (clay). */
-export type Paint = { line: string; title: string; units: PaintUnit[]; ends?: { poor: string; good: string } };
+export type Paint = { line: string; title: string; units: PaintUnit[]; ends?: RampEnds };
+/** `one`: both ends say the same words, because every unit has the same value ("same") or values that differ less than
+ *  the words show ("about"): the legend then names the value once and draws no ramp. */
+export type RampEnds = { poor: string; good: string; one?: "same" | "about" };
 
 /** The two ends of a line's ramp in words: a yes/no line's two answers, a number line's worst and best value on its
  *  axis (Shafts: its last and first band); null without a unit. */
-export function endsOf(u: PerfUnits, s: Strip = stripOf(u)): { poor: string; good: string } | null {
+export function endsOf(u: PerfUnits, s: Strip = stripOf(u)): RampEnds | null {
   if (!s.ticks.length) return null;
   const T = textsIn(PERF);
   if (u.kind === "yesno") return { poor: specWord(u, "yes") ?? T.yes, good: specWord(u, "no") ?? T.no };
   const bs = u.bands ?? [];
-  if (bs.length > 1) return { poor: bs[bs.length - 1].words, good: bs[0].words };
+  if (bs.length > 1) return { poor: bandWords(bs[bs.length - 1]), good: bandWords(bs[0]) };
   if (s.lo === null || s.hi === null) return null;
   const [poor, good] = s.worse === "higher" ? [s.hi, s.lo] : [s.lo, s.hi];
   // a range target is placed by its distance from the range: its good end is "in the range"
   if (u.target?.better === "range") return { poor: T.farFromTarget, good: T.inTargetRange };
-  return { poor: unitValueWords(poor, u), good: unitValueWords(good, u) };
+  const ends = { poor: unitValueWords(poor, u), good: unitValueWords(good, u) };
+  return ends.poor === ends.good ? { ...ends, one: s.hi - s.lo <= 1e-9 ? "same" : "about" } : ends;
 }
 
 /** What the plan colours of a line: every unit with a value, along the strip's gradient. */

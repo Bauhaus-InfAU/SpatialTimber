@@ -181,3 +181,102 @@ def test_relabel_project_rewrites_kept_values_and_refuses_the_real_projects(tmp_
     assert got["values"]["stamp"] == {"id": ST["new"], "geom": GEOM["new"]} and got["values"]["computed_with"] == {"geom": GEOM["new"]}
     assert got["values"]["note"] == "kept " + GEOM["old"]       # only whole values are labels
     assert RL.relabel_project(p, force_real=True)["actions"] == []
+
+
+# ---- a change of the furniture set in force (`set_change`, `stc archive relabel --set-change`) -------------------------
+
+OLD_SET, NEW_SET = "furnisher-8130eaf", "furnisher-8b81e91"
+
+
+def _room(complete=True, fallback=None, warnings=()):
+    f2 = {"name": "Living room", "score": 100, "complete": complete, "missing_steps": [] if complete else ["Sofa"], "error": None,
+          "warnings": list(warnings)}
+    if fallback:
+        f2["fallback"] = {"id": fallback, "label": "x", "penalty": 2, "score_before": 100, "pieces": [["Bathtube160", "Bathtube"]]}
+    return {"furn2": f2}
+
+
+def _facts(i, rooms, stamp, complete=True):
+    return {"brief": {"grid_m": 0.625, "outline": {"rows": ["..", ".."]}, "id": f"b{i}"}, "plan": {"grid": ["ab", "a" + "bcdefgh"[i]]},
+            "stamp": stamp, "furniture_set": OLD_SET, "zones_key": "z1",
+            "meas": {"m": {"apartment": {"furn2": {"score": 95.0, "complete": complete, "error": None}}, "rooms": [{"name": "Corridor"}] + rooms}}}
+
+
+def test_the_rule_of_a_set_change_carries_only_answers_that_stay():
+    warn = '"Sinc": all placements interfere with clearance zones, using best available'
+    assert RL.carries(_facts(0, [_room()], "s"))                                            # the regular pieces, complete
+    assert RL.carries(_facts(0, [_room(), _room(fallback="bathtub-160")], "s"))             # a fallback of the old set, clean
+    assert RL.carries(_facts(0, [_room(warnings=[warn])], "s"))                             # the warning on the regular pieces: the first way in both sets
+    assert not RL.carries(_facts(0, [_room(fallback="bathtub-160", warnings=[warn])], "s"))  # a later rule may win now
+    assert not RL.carries(_facts(0, [_room(), _room(complete=False)], "s", complete=False))   # a new rule may complete it
+    assert not RL.carries(_facts(0, [], "s"))                                               # no furnished room
+    assert not RL.carries(dict(_facts(0, [_room()], "s"), meas=None))                       # not measured (the plan did not parse)
+    assert not RL.carries(dict(_facts(0, [_room()], "s"), furnished=False))                 # measured without the furniture program
+    f = _facts(0, [_room()], "s")
+    f["meas"]["m"]["apartment"]["furn2"]["error"] = "node is not on PATH"
+    assert not RL.carries(f)
+
+
+def _set_change_map(tmp_path, old_stamp, new_stamp):
+    p = tmp_path / "change.json"
+    p.write_text(json.dumps({"format": RL.SET_CHANGE_FORMAT, "id": "test-change", "rule": "complete-without-clearance-warning",
+                             "old": {"set": OLD_SET, "stamp": old_stamp}, "new": {"set": NEW_SET, "stamp": new_stamp}}), encoding="utf-8")
+    return str(p)
+
+
+def test_a_set_change_carries_the_facts_that_stay_and_drops_the_rest(tmp_path):
+    from stc.floorplan import compliance as CO
+    from stc.floorplan import tools as TL
+    new_stamp, old_stamp = TL.tools_stamp(NEW_SET)["id"], "0" * 16
+    h = _home(tmp_path)
+    st = CO.FactsStore(h / "archive" / "facts.sqlite")
+    keep = _facts(0, [_room(), _room(fallback="bathtub-160")], old_stamp)
+    fail = _facts(1, [_room(), _room(complete=False)], old_stamp, complete=False)
+    other = dict(_facts(2, [_room()], "1" * 16))                                # another stamp of the old set: not touched
+    st.put("dz1-a", "sh1", keep)
+    st.put("dz1-b", "sh2", fail)
+    st.put("dz1-c", "sh3", other)
+    st.put_content(_facts(3, [_room()], old_stamp))                             # a placed plan without an index row (the fill's)
+    st.put_list(f"archive|4|{'0' * 16}", ["dz1-a"])
+    st.put_list(f"ownsigs|4|{'0' * 16}|{old_stamp}|{OLD_SET}|z1|abc", {})
+    st.close()
+    mp = _set_change_map(tmp_path, old_stamp, new_stamp)
+    chk = RL.set_change(h, mp, write=False)
+    assert chk["carried"] == 2 and chk["dropped"] == 1 and not chk["written"]
+    assert "2 content rows and 1 index rows carried; 1 content rows and 1 index rows dropped, to be measured again; 1 lists dropped" in chk["actions"][0]
+    r = RL.set_change(h, mp)
+    assert r["written"] and r["actions"] == chk["actions"]
+    st = CO.FactsStore(h / "archive" / "facts.sqlite")
+    want = dict(keep, stamp=new_stamp, furniture_set=NEW_SET)
+    k = CO.facts_key("dz1-a", "sh1", new_stamp, NEW_SET, "z1")
+    assert st.get_many([k]) == {k: want}
+    assert st.keys(new_stamp, NEW_SET, "z1") == {k} and st.keys(old_stamp, OLD_SET, "z1") == set()     # the failing plan has no row: measured again
+    assert st.content_keys(new_stamp, NEW_SET) == {CO.content_key_of(want), CO.content_key_of(dict(_facts(3, [_room()], old_stamp), stamp=new_stamp, furniture_set=NEW_SET))}
+    assert st.content_keys(old_stamp, OLD_SET) == set()
+    ko = CO.facts_key("dz1-c", "sh3", "1" * 16, OLD_SET, "z1")
+    assert st.get_many([ko]) == {ko: other}
+    assert [x for (x,) in st.db.execute("SELECT key FROM lists")] == [f"archive|4|{'0' * 16}"]
+    st.close()
+    again = RL.set_change(h, mp)
+    assert again["actions"] == [] and not again["written"]                     # run again: nothing
+
+
+def test_a_set_change_refuses_a_map_made_for_another_code(tmp_path):
+    h = _home(tmp_path)
+    with pytest.raises(RL.RelabelError, match="nothing is carried"):
+        RL.set_change(h, _set_change_map(tmp_path, "0" * 16, "f" * 16))
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"format": RL.SET_CHANGE_FORMAT, "id": "x", "rule": "everything", "old": {"set": OLD_SET, "stamp": "0" * 16},
+                               "new": {"set": NEW_SET, "stamp": "f" * 16}}), encoding="utf-8")
+    with pytest.raises(RL.RelabelError, match="unknown rule"):
+        RL.set_change(h, str(bad))
+
+
+def test_the_map_of_the_living_room_fallbacks_names_two_known_sets_and_a_known_rule():
+    from stc.evals.measures import furnsets as FS
+    m = RL.load_set_change("living-room-fallbacks")
+    assert (m["old"]["set"], m["new"]["set"]) == (OLD_SET, NEW_SET) and {OLD_SET, NEW_SET} <= set(FS.names())
+    assert m["rule"] in RL.SET_CHANGE_RULES and m["old"]["stamp"] != m["new"]["stamp"]
+    assert all(len(m[k]["stamp"]) == 16 for k in ("old", "new")) and m["why"] and m["proof"]
+    with pytest.raises(RL.RelabelError, match="not a set change map"):
+        RL.load_set_change("R3")

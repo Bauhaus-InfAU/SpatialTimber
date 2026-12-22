@@ -354,10 +354,228 @@ def failing_in_use(p, sid: str | None = None, only=None) -> dict:
             else:
                 reasons.append(dict(head, room=None, name=None, measured=rv.get("measured"), limit=rv.get("limit"), unit=rv.get("unit"),
                                     words=rv.get("words")))
+        for x in reasons:           # the check's own words with their codes, for a tag that shows them
+            x["words_codes"] = words_codes(x.get("words"))
         if not reasons:
             reasons = [dict(T.beside({"criterion": "does not comply", "title": C._title_coded("does not comply", titles)}, "title"),
-                            room=None, name=None, measured=None, limit=None, unit=None, words=None)]
+                            room=None, name=None, measured=None, limit=None, unit=None, words=None, words_codes=[])]
         out[r["apartment"]] = {"design": r["design"], "reasons": reasons}
+    return out
+
+
+_SCORE = r"-?\d+(?:\.\d+)?"
+# this module's own words of the furniture line (`rule_verdict`), named by their pattern: they are cut and joined on
+# their way into a record
+OWN_WORDS = [(re.compile(rf"furniture score (?P<score>{_SCORE}) against at least (?P<limit>{_SCORE})"), "comply.words.furniture.limit"),
+             (re.compile(rf"furniture score (?P<score>{_SCORE})"), "comply.words.furniture")]
+
+
+def words_codes(words) -> list:
+    """[{text, code, params}] of a failing apartment's `words` (the check's own words of the failed line, or this
+    module's), for a page that shows them in another language: `stc.text.checkwords.fail_words` (the status line's
+    parts, each with its code: a room that is missing, a zone counted wrong, the living area against its limit, a plan
+    without a zone), else this module's furniture words. Words without a code: the one message, `code` None (the page
+    shows the English). [] for no words."""
+    from stc.text import checkwords as CW
+    from . import texts as T
+    out = CW.fail_words(words)
+    if len(out) == 1 and out[0]["code"] is None:
+        return [T.message_of(T.matched(words, OWN_WORDS))]
+    if len(out) > 1 and out[-1]["code"] is None and len(str(words)) >= MAX_FAILING_WORDS and all(m["code"] for m in out[:-1]):
+        return out[:-1]         # the words were cut at their greatest length: the parts that are whole
+    return out
+
+
+# the reasons of a run of Apartments that left an apartment empty (`fill`: its log keeps the words), named by pattern
+FILL_REASONS = [
+    (re.compile(r"no interior of this shape in the archive"), "fill.reason.none"),
+    (re.compile(r"(?P<left>\d+) interiors of this shape in the archive, none complies on its own shape under the project's files"), "fill.reason.own_fails"),
+    (re.compile(r"(?P<k>\d+) of (?P<n>\d+) interiors of this shape checked, none complies; (?P<nc>\d+) could not be checked"), "fill.reason.none_complies.unchecked"),
+    (re.compile(r"(?P<n>\d+) interiors of this shape, none complies"), "fill.reason.none_complies"),
+    (re.compile(r"(?P<left>\d+) more do not comply on their own shape and were not tried"), "fill.reason.left"),
+    (re.compile(r"(?P<n>\d+) complying interiors?, none could be laid onto the building for the structural engine"), "fill.reason.not_laid"),
+    (re.compile(r"the engine chose no interior"), "fill.reason.not_chosen"),
+    (re.compile(r"the engine chose (?P<cid>\S+), which is not among the apartment's candidates"), "fill.reason.not_candidate"),
+]
+LEFT_WORDS = [(re.compile(r"no interior in use"), "comply.left.no_interior"), (re.compile(r"its interior cannot be read"), "comply.left.unreadable")]
+# why a rule with a line is not checked (`report`): the frame, and inside it the tools' own reason where it has a code
+RULE_WHY = [(re.compile(r"the Design Studio has no check that reads this line: (?P<why>.+)", re.S), "comply.why.no_check"),
+            (re.compile(r"the rule's numbers could not be set: (?P<why>.+)", re.S), "comply.why.numbers")]
+# a limit made of cells of the table Room types (`_many`, `criteria_text.cell_words` and `shown`), one cell
+_CELL = re.compile(r"(?P<row>[^,;]+), (?P<column>number|minimum area|minimum width|maximum area|may be drawn)"
+                   r"(?: in (?:(?P<every>every apartment)|(?P<n>[1-5]) room apartments))? (?P<value>[^;]+)")
+CELL_WORDS = ("yes", "no", "not set", "none", "any", "0-1", "1+")
+# what the numbers in bold of a criteria line are, said after the line's name in a compliance table ("Bathrooms off the
+# hall: from 2 rooms on"; the line's own sentence, `criteria.md` and `extra_checks.CHECKS`): {the line: (the code of all
+# its numbers together, the units they carry, one code per number for a rule that sets one of several)}. A code names
+# them `a`, `b`, ... in their order.
+SETTINGS = {
+    "programme-rooms": ("programme", "", None), "max-hall-width": ("hall_width", "m", None), "short-hall": ("hall_per_door", "m²", None),
+    "max-corners": ("corners", "", None), "max-elongation": ("elongation", "", None), "no-wall-jog": ("wall_jog", "m", None),
+    "window-habitable": ("window", "m", None), "open-kitchen-contact": ("open_kitchen", "m", (None, None)), "reach-through-circulation": ("reach", "m", None),
+    "entrance-into-hall": ("from_rooms", "", None), "sanitary-rooms-off-the-hall": ("from_rooms", "", None),
+    "sleeping-rooms-off-the-hall": ("sleeping", "", None), "entrance-on-door-wall": ("entrance", "m", (None, None)),
+    "interior-door-form": ("door", "m", None), "one-door-per-room": ("one_way_in", "", None), "opening-width": ("width", "m", None),
+    "wall-beside-opening": ("wall_beside", "m", None), "free-wall-passage": ("width", "m", None), "furniture-quality-threshold": ("score", "", None),
+    "furniture-min-score": ("score", "", None), "apartment-living-area": ("living", "m²", ("living.min",) + ("living.max",) * 5),
+    "loggia-largest-area": ("loggia", "m²", ("loggia.small", "loggia.large")),
+}
+_SETTING = re.compile(r"(?P<n>\d+(?:[.,]\d+)?)\s*(?P<u>.*?)")
+
+
+def _runs(text: str, one) -> list | None:
+    """The parts of `text` joined with "; ", each read by `one` (a part with its code, or None): the whole, else from
+    the left the shortest run of pieces `one` reads. None when a piece is left without."""
+    pieces, out, i = str(text).split("; "), [], 0
+    while i < len(pieces):
+        for j in range(i + 1, len(pieces) + 1):
+            got = one("; ".join(pieces[i:j]))
+            if got is not None:
+                out.append(got)
+                i = j
+                break
+        else:
+            return None
+    return out
+
+
+def _named(text: str, table):
+    """`text` with the code of the row of `table` that reads it, or None."""
+    from stc import text as TX
+    from . import texts as T
+    got = T.matched(text, table)
+    return got if isinstance(got, TX.Coded) and got.code is not None else None
+
+
+def left_codes(why) -> dict:
+    """{why_codes, reason_codes} of why an apartment is left out of a compliance table (`report`: "no interior in
+    use", "its interior cannot be read", with the last run's reason after a colon). `why_codes`: the whole words, part
+    by part as "; " joins them; `reason_codes`: what stands after "no interior in use: " alone (a page that leaves the
+    head out). Each a list of {text, code, params}, [] where a part has no code."""
+    from . import texts as T
+    none = {"why_codes": [], "reason_codes": []}
+    if not isinstance(why, str) or not why:
+        return none
+    head, sep, rest = why.partition(": ")
+    first = _named(head, LEFT_WORDS)
+    if first is None:
+        return none
+    if not sep:
+        return {"why_codes": [T.message_of(first)], "reason_codes": [T.message_of(first)] if first.code == "comply.left.unreadable" else []}
+    reasons = _runs(rest, lambda x: _named(x, FILL_REASONS))
+    if not reasons:
+        return none
+    whole = T.soft(f"{head}: {reasons[0]}", "comply.left.reason", why=T.message_of(first), reason=T.message_of(reasons[0]))
+    return {"why_codes": [T.message_of(whole), *(T.message_of(x) for x in reasons[1:])], "reason_codes": [T.message_of(x) for x in reasons]}
+
+
+def _rule_why(r: dict) -> dict:
+    """{why, why_code} of a rule as its card is served: a rule that names a line in the words a page shows
+    (`checkwords.shown`; a card written before the public name stood in the frame gets it here), its code read from
+    the words as they were written; a rule without a line keeps the agent's own words, without a code, or has the code
+    of the regulation the studio holds (`regulations.words_codes`)."""
+    from stc.text import checkwords as CW
+    from . import regulations as RG
+    why = r.get("why")
+    if not r.get("criterion") or not isinstance(why, str):
+        return {"why_code": next(iter(RG.words_codes(why)), None)}
+    if why.startswith("the studio has no check that reads this line"):
+        why = "the Design Studio" + why[len("the studio"):]
+    said = CW.shown(why)
+    code = rule_why_code(why)
+    return {"why": said, "why_code": dict(code, text=said) if code else None}
+
+
+def rule_why_code(why) -> dict | None:
+    """{text, code, params} of why a rule that names a line is not checked: the report's own frame around the tools'
+    reason ("the Design Studio has no check that reads this line: no tool knows this line (...)"), the reason inside by its
+    own code where it has one (`stc.text.checkwords`), else as written. `code` None for other words (the agent's)."""
+    from stc.text import checkwords as CW
+    from . import texts as T
+    if not isinstance(why, str) or not why:
+        return None
+    for rx, code in RULE_WHY:
+        m = rx.fullmatch(why)
+        if m is None:
+            continue
+        inner = T.message_of(CW.line_why(m.group("why")))
+        got = T.soft(why, code, why=inner if inner and inner["code"] else m.group("why"))
+        return T.message_of(got)
+    return T.message_of(why)
+
+
+def limit_codes(limit) -> list:
+    """[{text, code, params}] of a rule's limit that is made of cells of the table Room types ("Loggia, number in every
+    apartment 1; Storage room, may be drawn yes"), a cell a part, joined with "; ". [] for any other limit (the numbers
+    of a line, as the line writes them)."""
+    from . import texts as T
+    if not isinstance(limit, str) or not limit:
+        return []
+    out = []
+    for part in limit.split("; "):
+        m = _CELL.fullmatch(part)
+        if m is None:
+            return []
+        word = m.group("value") in CELL_WORDS
+        code = "comply.limit.cell" + (".every" if m.group("every") else ".apt" if m.group("n") else "") + (".word" if word else "")
+        params = {"row": m.group("row"), "column": m.group("column"), "value": m.group("value"), **({"n": int(m.group("n"))} if m.group("n") else {})}
+        got = T.message_of(T.soft(part, code, params))
+        if got["code"] is None:
+            return []
+        out.append(got)
+    return out
+
+
+def setting_codes(r: dict) -> list:
+    """[{text, code, params}] of what a rule's `limit` means when it is the numbers of its criteria line, one message
+    whose `text` is the English a page shows ("at least 90 points"), or [] for a limit nothing is known of (a line of the
+    project's own, a line under another title, a number with another unit). A rule that sets one of several numbers of a
+    line says which in `limit_number` (from 1; a table before 2026-12-22 does not, and shows the number alone). The
+    record keeps `limit` as the line writes it: that is what the agent reads."""
+    from stc import text as TX
+    from . import texts as T
+    spec, limit = SETTINGS.get(r.get("criterion")), r.get("limit")
+    if spec is None or not isinstance(limit, str) or r.get("zone") or not isinstance(T.matched_line(str(r.get("name")), r["criterion"]), T.Coded):
+        return []
+    code, unit, each = spec
+    values = []
+    for x in limit.split(", "):
+        m = _SETTING.fullmatch(x.strip())
+        if m is None or m.group("u").replace("m2", "m²") != unit:
+            return []
+        values.append(TX._read_value(m.group("n").replace(",", ".")))
+    params = dict(zip("abcdef", values))
+    if set(params) != TX.slots(TX.own("en")["comply.setting." + code]):
+        k = r.get("limit_number")
+        one = each[k - 1] if len(values) == 1 and isinstance(k, int) and each and 1 <= k <= len(each) else None
+        if one is None:
+            return []
+        code, params = one, {"a": values[0], **({"n": k - 1} if one == "living.max" else {})}
+    if code == "sleeping" and values[0] == 0:
+        code, params = "sleeping.all", {}
+    code = "comply.setting." + code
+    return [TX.message(TX.say(code, params, "en"), code, params)]
+
+
+def text_codes(card: dict) -> dict:
+    """A compliance record (`report`, a chat's card) with the codes of its words beside them: `words_codes` beside the
+    `words` of every failing apartment (`words_codes`), a rule's `limit_codes` (a limit made of table cells, or what the
+    numbers of its line mean, `setting_codes`: then their `text` is the English a page shows in the limit's place) and
+    `source_codes` (the rule's own sentence, where it is of a regulation the studio holds: `regulations.source_codes`),
+    `why_code` (why a rule that names a line is not checked; a rule without a line carries the agent's own words),
+    and per apartment left out `why_codes` and `reason_codes` (`left_codes`). A copy, made where the card is served,
+    so a stored record stays as it was written and a card of an earlier version gets its codes too."""
+    from . import regulations as RG
+    out = dict(card)
+    out["rules"] = [dict(r, source_codes=RG.source_codes(r.get("source")), failing=[dict(f, words_codes=words_codes(f.get("words"))) if isinstance(f, dict) else f for f in r.get("failing") or []],
+                         limit_codes=limit_codes(r.get("limit")) or setting_codes(r), **_rule_why(r))
+                    if isinstance(r, dict) else r for r in card.get("rules") or []]
+    for r in out["rules"]:      # a rule of one zone row of the table: a bare number is the line's own (its kitchens), not the zone's
+        if isinstance(r, dict) and r.get("zone") and not r["limit_codes"]:
+            r["limit"] = None
+    ap = card.get("apartments")
+    if isinstance(ap, dict) and isinstance(ap.get("left_out"), list):
+        out["apartments"] = dict(ap, left_out=[dict(x, **left_codes(x.get("why"))) if isinstance(x, dict) else x for x in ap["left_out"]])
     return out
 
 
@@ -647,6 +865,8 @@ def _rule(p, k: int, raw, lines: dict, document: str) -> tuple[dict | None, str 
         index = got["index"]
         out["project"]["value"] = got["old"]
         out["limit"] = got["value"]
+        if len(x.get("bold") or []) > 1:        # which of the line's numbers it is (`setting_codes`)
+            out["limit_number"] = index + 1
         if got["value"] != got["old"]:
             edit.update(value=got["value"], index=index)
     elif x.get("bold"):
@@ -748,7 +968,7 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
         x = line_of(files, r["criterion"])
         ok, why = check_state(x)
         if not ok:
-            r.update(checkable=False, why=f"the studio has no check that reads this line: {why}"[:MAX_WHY])
+            r.update(checkable=False, why=f"the Design Studio has no check that reads this line: {why}"[:MAX_WHY])
             continue
         r["checkable"] = True
         edits += own

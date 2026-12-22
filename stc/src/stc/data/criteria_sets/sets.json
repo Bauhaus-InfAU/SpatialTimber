@@ -1,0 +1,14 @@
+{
+ "format": "stc-criteria-sets@1",
+ "about": "The criteria sets the archive's interiors are judged under (stc.archive.criteria_sets). The first is the standard: the master design files. Every other id is a regulation set's own id in the Design Studio's regulations.json; its criteria file is the standard's criteria.md with that regulation's criteria changes applied (stc_studio.regulations.set_criteria_text), kept equal by apps/studio/server/tests/unit/test_criteria_set_files.py. A set's name: stc.text names, kind criteriaset.",
+ "sets": [
+  {
+   "id": "standard",
+   "criteria": null
+  },
+  {
+   "id": "bavaria-wfb-2023",
+   "criteria": "bavaria-wfb-2023.criteria.md"
+  }
+ ]
+}

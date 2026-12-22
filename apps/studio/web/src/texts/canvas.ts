@@ -58,7 +58,19 @@ type Level = 0 | 1 | 2;
 const LEVEL_EN: Record<Level, string> = { 0: "apartments", 1: "rooms", 2: "furniture" };
 const LEVEL_DE: Record<Level, string> = { 0: "Wohnungen", 1: "Räume", 2: "Möbel" };
 
+/** an apartment type written out ("3r", "3 Zi.": "3-room apartment", "3-Zimmer-Wohnung"); another name stays */
+const flatEn = (type: string) => type.replace(/^(\d+)r$/, "$1-room apartment");
+const flatDe = (type: string) => type.replace(/^(\d+)(?:r| Zi\.)$/, "$1-Zimmer-Wohnung");
+
 export const CANVAS = texts({
+  /** the drawing's name for a screen reader (the engine's canvas writes the English; the page sets the German,
+   *  ui/useCanvasWords.ts) */
+  drawingAria: ["Building layout drawing surface", "Zeichenfläche mit dem Grundriss des Gebäudes"],
+  /** what the star beside an apartment's type means (studio/starHint.ts) */
+  plannedAs: [
+    (planned: string, fits: string) => `Planned as a ${flatEn(planned)}; the area corresponds to a ${flatEn(fits)}`,
+    (planned: string, fits: string) => `Geplant als ${flatDe(planned)}; die Fläche entspricht einer ${flatDe(fits)}`,
+  ],
   // ---- the tool bar, the zoom row, the floor switch -------------------------------------------------------------
   toolsAria: ["Canvas tools", "Werkzeuge der Zeichenfläche"],
   select: ["Select", "Auswählen"],
@@ -440,7 +452,7 @@ export const CANVAS = texts({
   flagRoomWall: [(a: string, b: string, win: string) => `the wall between ${a} and ${b} ends in ${win}`, (a: string, b: string, win: string) => `die Wand zwischen ${roomFull(a, "de")} und ${roomFull(b, "de")} endet in ${win}`],
   flagFreeWall: [(room: string, win: string) => `a free-standing wall in ${room} ends in ${win}`, (room: string, win: string) => `eine frei stehende Wand in ${roomFull(room, "de")} endet in ${win}`],
   flagLoggia: [(win: string) => `${win} lies in front of the loggia, which is open: it lights no room`, (win: string) => `${win} liegt vor der offenen Loggia: Es belichtet keinen Raum`],
-  flagGable: [(win: string) => `${win} lies behind the gable bracing (a steel diagonal in front of it)`, (win: string) => `${win} liegt hinter der Giebelaussteifung (eine Stahldiagonale davor)`],
+  flagGable: [(win: string) => `${win} lies behind the gable bracing (a steel diagonal in front of it)`, (win: string) => `${win} liegt hinter der Giebelaussteifung (davor liegt eine Stahldiagonale)`],
   flagLoggiaWall: [
     (win: string, apt: string, names: readonly string[]) => `${win} lies on the wall between the loggia of ${apt} and ${names.join(" and ")}`,
     (win: string, apt: string, names: readonly string[]) => `${win} liegt auf der Wand zwischen der Loggia von ${apt} und ${names.join(" und ")}`,

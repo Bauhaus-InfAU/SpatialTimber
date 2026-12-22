@@ -23,7 +23,7 @@ import { baseOf } from "./extension3d/colours";
 import type { SiteDef } from "./sites";
 import { addressOf, loadAddresses } from "./addresses";
 import { hasAddress, hasRecut, onAddress, takeAddress, takeRecut } from "./searchBus";
-import { areaMeshes, fetchArea } from "./area";
+import { areaMeshes, areaMessage, fetchArea } from "./area";
 import type { Address } from "./addresses";
 import type { StoreysData } from "./storeysData";
 import type { BuiltStoreys, StoreyStep } from "./storeys";
@@ -44,6 +44,7 @@ import { setStoreyTaker, tellStorey } from "./storeyAsk";
 import type { StoreyTaker } from "./storeyAsk";
 import { textsIn, useLang, useTexts } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
+import { loadServerTexts } from "../texts/server";
 /** The least room kept free at the foot of the view (the menu and the pill stood 86 px up before H370). */
 const FOOT_MIN = 86;
 
@@ -373,7 +374,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
       )}
       {loadingArea && <div className="ss-hint ss-loading">{loadingArea}</div>}
       <Hint {...props} hidden={!!card || !!loadingArea} storeysOn={storeysOn && want === "3d"} />
-      <span className="ss-credit">{props.site.credit}</span>
+      <span className="ss-credit">{t.credit}</span>
     </div>
   );
 }
@@ -758,7 +759,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       if (a.source === "cadastre") ms.forEach((m) => cadastre.current.add(m.name));
       areas.current.push({ x, z, r: a.r });
       setAreaTick((t) => t + 1);
-      onLoading(a.message ?? null);   // outside the preview map data's area: said for a moment (2026-12-15)
+      if (a.message) await loadServerTexts();      // the message in the language shown, by the code beside it
+      onLoading(areaMessage(a));   // outside the preview map data's area: said for a moment (2026-12-15)
       if (a.message) window.setTimeout(() => onLoading(null), 5000);
       return { hit: a.hit, source: a.source };
     } catch (e) {

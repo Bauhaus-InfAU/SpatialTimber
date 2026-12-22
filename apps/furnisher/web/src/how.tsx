@@ -1,5 +1,5 @@
 // The Furnisher's "How it works" page, in depth: inputs and outputs drawn, the placing algorithm step by step, in ui's
-// detailed format (HowPage). Every statement is backed by the engine at its pin 8130eaf:
+// detailed format (HowPage). Every statement is backed by the engine at its pin (furniture set furnisher-8b81e91, 8130eaf with the living room fallbacks):
 // furnisher-engine/src/engine/placer.ts, pipeline.ts, scorer.ts, library/default/*, furnisher-for-rhino/engine-cli/src/core.ts.
 // The worked example is the engine's own answer for the start apartment 81a5b061 (server test: 93.63). Readings of ours
 // are marked "our reading".
@@ -275,7 +275,7 @@ export const FURNISHER_HOW: HowPage = {
             { title: "Doors and windows", caption: "A door keeps a square clear in front of it; a window closes its wall to the wardrobe.", drawing: inOpenings(false), facts: [{ label: "Door square", value: "0.90 m", note: "0.80 m in a bathroom or WC" }, { label: "Window", value: "no wardrobe within 0.75 m" }] },
             { title: "Apartment size", caption: "1 to 4 rooms, counted from the living room, bedroom and children's rooms. It sets the furniture sizes.", drawing: inSize(false), facts: [{ label: "Libraries", value: "one per size, 1 to 4 rooms" }] },
           ]}
-          engine={{ kind: "Rule engine", title: "Furnisher", detail: "rules and a furniture library", facts: [{ label: "Library", value: "50 pieces, 80 variants" }, { label: "Order", value: "fixed per room type" }, { label: "Time", value: "a few tenths of a second", note: "per apartment, in this app" }] }}
+          engine={{ kind: "Rule engine", title: "Furnisher", detail: "rules and a furniture library", facts: [{ label: "Library", value: "58 pieces, 91 variants" }, { label: "Order", value: "fixed per room type" }, { label: "Time", value: "a few tenths of a second", note: "per apartment, in this app" }] }}
           outputs={[
             { title: "Furniture", caption: "One valid arrangement per room, and for every piece the number of positions it could take.", drawing: outFurniture(false) },
             { title: "Scores", caption: "A score of 0 to 100 per room, and for the apartment the rooms' scores weighted by floor area.", drawing: outScores(false), facts: [{ label: "Start apartment", value: "93.6" }] },
@@ -363,7 +363,7 @@ export const FURNISHER_HOW: HowPage = {
           <span><b>Piece value</b> from the number of positions found: none 0, one 0.75, two or more 1.0.</span>,
           <span>When only a later variant fits, the value is multiplied by <b>0.85</b>.</span>,
           <span><b>Weights</b>: bedroom bed 0.6 and wardrobe 0.4; children's room bed 0.7 and wardrobe 0.3; in the other rooms every piece the same. Room score = 100 × the sum of value × weight.</span>,
-          <span><b>Fallback pieces</b>: when a regular piece fits nowhere, smaller pieces are tried, one rule after another: a bathtub of 1.60 m instead of 1.70, a double bed of 1.60 m, a children's bed with 0.80 m at its end, shorter kitchen counters. The first rule that furnishes the whole room is used, and the room loses <b>2 points</b>. If none does, the regular result stands and the missing piece counts 0.</span>,
+          <span><b>Fallback pieces</b>: when a regular piece fits nowhere, smaller pieces are tried, one rule after another: a bathtub of 1.60 m instead of 1.70, a double bed of 1.60 m, a children's bed with 0.80 m at its end, shorter kitchen counters, and in the living room first a sofa group and a dining table with less free area, then the sofa of a smaller apartment and a table with fewer seats. The first rule that furnishes the whole room is used, and the room loses <b>2 to 15 points</b>: 2 for less free area, 5 for a piece one size smaller, 10 for two sizes smaller, and the sum when two pieces change. If no rule does, the regular result stands and the missing piece counts 0.</span>,
           <span>The <b>apartment score</b> is the mean of the room scores, weighted by floor area. Corridors are not scored.</span>,
         ]} />
         <div className="fu-how-row">{scoreTable(false)}<figure>{aptFigure(false)}</figure></div>
@@ -375,7 +375,7 @@ export const FURNISHER_HOW: HowPage = {
       note: "cited, not reproduced",
       body: <>
         <HowText>The furniture each room must hold, by room type and apartment size, follows the planning catalogue of HOWOGE, a Berlin housing company: "Das Wohnungsbewertungssystem für Neubauprojekte", Planungskatalog V 2.0, Stand September 2016 (confirmed by the project team). There, furnishability is checked by hand, with modules laid on the plan, and rated 1 to 3 points per room. The engine turns that check into rules; the comparison below is ours, page by page.</HowText>
-        <HowText>One difference: where a module does not fit, the engine first tries smaller fallback pieces and takes 2 points off, instead of only marking the room as failed.</HowText>
+        <HowText>One difference: where a module does not fit, the engine first tries smaller fallback pieces and takes 2 to 15 points off, instead of only marking the room as failed.</HowText>
         <HowText>The engine's repository also runs it over the public Neufert 4.0 dataset of 20,419 Swiss apartments.</HowText>
         {table(["HOWOGE planning catalogue, 2016", "Furnisher engine", "Relation"], GUIDE_ROWS)}
       </>,
@@ -388,7 +388,7 @@ export const FURNISHER_HOW: HowPage = {
           { title: "Furnish halls, storage rooms, balconies", text: "There are no rules for them: they stay empty and are not scored." },
           { title: "Judge daylight, sound or cost", text: "It tests only whether furniture fits with its free areas." },
           { title: "Follow every catalogue size", text: "The shower's and the toilet's free areas are smaller than the catalogue's modules; the wardrobe's is 30 cm less deep." },
-          { title: "Explain its weights", text: "How 0.6, 0.85 and the 2 points were chosen is not documented in the engine." },
+          { title: "Explain its weights", text: "How 0.6, 0.85 and the deductions were chosen is not documented in the engine." },
         ]} />
       ),
     },
@@ -424,7 +424,7 @@ export const FURNISHER_HOW_DE: HowPage = {
             { title: "Türen und Fenster", caption: "Eine Tür hält eine quadratische Fläche vor sich frei; ein Fenster sperrt seine Wand für den Kleiderschrank.", drawing: inOpenings(true), facts: [{ label: "Türfläche", value: "0,90 m", note: "0,80 m in Bad und WC" }, { label: "Fenster", value: "kein Kleiderschrank näher als 0,75 m" }] },
             { title: "Wohnungsgröße", caption: "1 bis 4 Zimmer, gezählt aus Wohnzimmer, Schlafzimmer und Kinderzimmern. Sie bestimmt die Größen der Möbel.", drawing: inSize(true), facts: [{ label: "Bibliotheken", value: "eine je Größe, 1 bis 4 Zimmer" }] },
           ]}
-          engine={{ kind: "Rule engine", title: "Furnisher", detail: "Regeln und eine Möbelbibliothek", facts: [{ label: "Bibliothek", value: "50 Möbelstücke, 80 Varianten" }, { label: "Reihenfolge", value: "fest je Raumtyp" }, { label: "Zeit", value: "wenige Zehntelsekunden", note: "je Wohnung, in dieser Anwendung" }] }}
+          engine={{ kind: "Rule engine", title: "Furnisher", detail: "Regeln und eine Möbelbibliothek", facts: [{ label: "Bibliothek", value: "58 Möbelstücke, 91 Varianten" }, { label: "Reihenfolge", value: "fest je Raumtyp" }, { label: "Zeit", value: "wenige Zehntelsekunden", note: "je Wohnung, in dieser Anwendung" }] }}
           outputs={[
             { title: "Möbel", caption: "Eine gültige Anordnung je Raum und für jedes Möbelstück die Zahl der Positionen, die es einnehmen könnte.", drawing: outFurniture(true) },
             { title: "Bewertungen", caption: "Eine Punktzahl von 0 bis 100 je Raum und für die Wohnung die Punktzahlen der Räume, nach Wohnfläche gewichtet.", drawing: outScores(true), facts: [{ label: "Startwohnung", value: "93,6" }] },
@@ -512,7 +512,7 @@ export const FURNISHER_HOW_DE: HowPage = {
           <span><b>Wert eines Möbelstücks</b> aus der Zahl der gefundenen Positionen: keine 0, eine 0,75, zwei oder mehr 1,0.</span>,
           <span>Passt nur eine spätere Variante, wird der Wert mit <b>0,85</b> multipliziert.</span>,
           <span><b>Gewichtungen</b>: im Schlafzimmer Bett 0,6 und Kleiderschrank 0,4; im Kinderzimmer Bett 0,7 und Kleiderschrank 0,3; in den übrigen Räumen jedes Möbelstück gleich. Raumbewertung = 100 × Summe aus Wert × Gewicht.</span>,
-          <span><b>Ersatzmöbel</b>: Passt ein reguläres Möbelstück nirgends, werden kleinere probiert, eine Regel nach der anderen: eine Badewanne von 1,60 m statt 1,70 m, ein Doppelbett von 1,60 m, ein Kinderbett mit 0,80 m am Fußende, kürzere Küchenzeilen. Die erste Regel, die den ganzen Raum möbliert, gilt, und der Raum verliert <b>2 Punkte</b>. Gelingt das keiner, bleibt das reguläre Ergebnis, und das fehlende Möbelstück zählt 0.</span>,
+          <span><b>Ersatzmöbel</b>: Passt ein reguläres Möbelstück nirgends, werden kleinere probiert, eine Regel nach der anderen: eine Badewanne von 1,60 m statt 1,70 m, ein Doppelbett von 1,60 m, ein Kinderbett mit 0,80 m am Fußende, kürzere Küchenzeilen, im Wohnzimmer erst Sofagruppe und Esstisch mit weniger Bewegungsfläche, dann das Sofa einer kleineren Wohnung und ein Esstisch mit weniger Plätzen. Die erste Regel, die den ganzen Raum möbliert, gilt, und der Raum verliert <b>2 bis 15 Punkte</b>: 2 für weniger Bewegungsfläche, 5 für ein Möbelstück, das eine Größe kleiner ist, 10 für zwei Größen kleiner, und die Summe, wenn sich zwei Möbelstücke ändern. Gelingt das mit keiner Regel, bleibt das reguläre Ergebnis, und das fehlende Möbelstück zählt 0.</span>,
           <span>Die <b>Bewertung der Wohnung</b> ist der Mittelwert der Raumbewertungen, nach Wohnfläche gewichtet. Flure werden nicht bewertet.</span>,
         ]} />
         <div className="fu-how-row">{scoreTable(true)}<figure>{aptFigure(true)}</figure></div>
@@ -524,7 +524,7 @@ export const FURNISHER_HOW_DE: HowPage = {
       note: "zitiert, nicht wiedergegeben",
       body: <>
         <HowText>Welche Möbel jeder Raum nach Raumtyp und Wohnungsgröße aufnehmen muss, folgt dem Planungskatalog der HOWOGE, einer Berliner Wohnungsbaugesellschaft: „Das Wohnungsbewertungssystem für Neubauprojekte“, Planungskatalog V 2.0, Stand September 2016 (vom Projektteam bestätigt). Dort wird die Möblierbarkeit von Hand geprüft, mit Modulen, die auf den Grundriss gelegt werden, und mit 1 bis 3 Punkten je Raum bewertet. Die Engine macht aus dieser Prüfung Regeln; der Vergleich unten ist unserer, Seite für Seite.</HowText>
-        <HowText>Ein Unterschied: Wo ein Modul nicht passt, probiert die Engine zuerst kleinere Ersatzmöbel und zieht 2 Punkte ab, statt den Raum nur als nicht erfüllt zu kennzeichnen.</HowText>
+        <HowText>Ein Unterschied: Wo ein Modul nicht passt, probiert die Engine zuerst kleinere Ersatzmöbel und zieht 2 bis 15 Punkte ab, statt den Raum nur als nicht erfüllt zu kennzeichnen.</HowText>
         <HowText>Das Repository der Engine wendet sie außerdem auf den öffentlichen Datensatz Neufert 4.0 mit 20.419 Schweizer Wohnungen an.</HowText>
         {table(["HOWOGE-Planungskatalog, 2016", "Furnisher-Engine", "Verhältnis"], GUIDE_ROWS_DE)}
       </>,
@@ -537,7 +537,7 @@ export const FURNISHER_HOW_DE: HowPage = {
           { title: "Flure, Abstellräume und Balkone möblieren", text: "Für sie gibt es keine Regeln: sie bleiben leer und werden nicht bewertet." },
           { title: "Tageslicht, Schallschutz oder Kosten beurteilen", text: "Die Engine prüft nur, ob Möbel mit ihren Bewegungsflächen passen." },
           { title: "Jedes Maß des Katalogs einhalten", text: "Die Bewegungsflächen von Dusche und WC-Becken sind kleiner als die Module des Katalogs; die des Kleiderschranks ist 30 cm weniger tief." },
-          { title: "Ihre Gewichtungen begründen", text: "Wie 0,6, 0,85 und die 2 Punkte gewählt wurden, ist in der Engine nicht dokumentiert." },
+          { title: "Ihre Gewichtungen begründen", text: "Wie 0,6, 0,85 und die Abzüge gewählt wurden, ist in der Engine nicht dokumentiert." },
         ]} />
       ),
     },

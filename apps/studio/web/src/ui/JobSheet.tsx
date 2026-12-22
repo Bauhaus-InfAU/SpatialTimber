@@ -26,6 +26,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { ComponentProps } from "react";
 import { useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
+import { typeSaid } from "../texts/performance";
+import { titleSaid } from "../texts/titles";
 import { useSaid } from "../texts/server";
 import { fmtCost, fmtSecs, usageNote } from "../design/model";
 import type { AptDesigns, JobView, SheetPlan } from "../studio/contract";
@@ -78,7 +80,8 @@ type ArchivePart = { folder: string | null; status: ArchiveStatus | undefined; o
 function PlanCard({ p, shown, canAccept, onShow, onAccept, onDetails, archive }: { p: SheetPlan & CheckFields; shown: boolean; canAccept: boolean; onShow: () => void; onAccept: () => void; onDetails: () => void; archive: ArchivePart }) {
   const chk = checkChip(p);
   const t = useTexts(JOBS);
-  useSaid();      // the plan's concept and check by their codes, once the server's tables are in
+  const say = useSaid();      // the plan's concept and check by their codes, once the server's tables are in
+  const why = p.why ? say(p.why, p.why_code) : null;      // why it cannot be accepted now, in the language shown
   const concept = conceptSaid(p);
   return (
     <div className={`sn-plan${shown ? " shown" : ""}${p.accepted ? " accepted" : ""}${p.fits === false ? " faded" : ""}`}>
@@ -100,12 +103,12 @@ function PlanCard({ p, shown, canAccept, onShow, onAccept, onDetails, archive }:
         </p>
         <ProjectChecks checks={normProjectChecks((p as { project_checks?: unknown }).project_checks)} where="sheet" />
         <PlanFlags flags={normPlanFlags(p.plan_flags)} where="sheet" />
-        {p.why && <p className="sn-invalid sn-why">{p.why}</p>}
+        {why && <p className="sn-invalid sn-why">{why}</p>}
         <div className="sn-plan-act">
           {p.accepted ? (
             <span className="sn-accepted"><Icon name="check" /> {t.accepted}</span>
           ) : (
-            <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!canAccept || !!p.why} title={p.why ?? undefined} onClick={onAccept}>{t.accept}</button>
+            <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!canAccept || !!p.why} title={why ?? undefined} onClick={onAccept}>{t.accept}</button>
           )}
           {canAccept && <SheetArchive folder={archive.folder} design={p.proposal} measured={!!p.measured} status={archive.status} onChanged={archive.onChanged} />}
           <button type="button" className="sn-linkbtn" onClick={onDetails}>{t.details}</button>
@@ -145,11 +148,11 @@ function TaskApartments({ groups, shownOf, designs, typeOf, onShow }: {
             const unmet = p.unmet ?? null;
             return (
               <tr key={g.apartment} onClick={() => onShow(g.apartment, p.proposal)} title={t.showOnPlan(p.proposal)}>
-                <td><b>{g.apartment}</b>{type ? ` · ${type}` : ""}</td>
+                <td><b>{g.apartment}</b>{type ? ` · ${typeSaid(type)}` : ""}</td>
                 <td className="num">{area !== null ? t.m2(area) : "–"}</td>
                 <td>{sourceWord(p.source) ?? "–"}</td>
                 <td>{variant}</td>
-                <td className={unmet?.length ? "sn-unmet" : undefined} title={unmet?.length ? `${unmetTitle(unmet)}: ${unmet.map((u) => u.name).join(", ")}` : undefined}>
+                <td className={unmet?.length ? "sn-unmet" : undefined} title={unmet?.length ? `${unmetTitle(unmet)}: ${unmet.map((u) => titleSaid("criterion", u.id, u.name)).join(", ")}` : undefined}>
                   {criteriaWords(unmet)}
                 </td>
               </tr>
@@ -273,14 +276,14 @@ export function JobSheet({
           {cur.accepted ? (
             <span className="sn-accepted"><Icon name="check" /> {t.accepted}</span>
           ) : (
-            <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!done || !!cur.why} title={cur.why ?? undefined} onClick={() => onAccept([cur.proposal])}>{t.accept}</button>
+            <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!done || !!cur.why} title={cur.why ? say(cur.why, cur.why_code) : undefined} onClick={() => onAccept([cur.proposal])}>{t.accept}</button>
           )}
         </div>
-        {cur.why && <p className="sn-invalid sn-why">{t.lookNotApply(cur.why)}</p>}
+        {cur.why && <p className="sn-invalid sn-why">{t.lookNotApply(say(cur.why, cur.why_code))}</p>}
         <div className="sn-detail-arch">
           {done && <SheetArchive key={cur.proposal} folder={sh.folder} design={cur.proposal} measured={!!cur.measured} status={arch.by[cur.proposal]} onChanged={arch.reload} />}
         </div>
-        {cur.source_line && <p className="sn-source-line">{cur.source_line}</p>}
+        {cur.source_line && <p className="sn-source-line">{say(cur.source_line, cur.source_line_code)}</p>}
         <ProjectChecks checks={normProjectChecks((cur as { project_checks?: unknown }).project_checks)} where="sheet" />
         <PlanFlags flags={normPlanFlags(cur.plan_flags)} where="sheet" />
         {(cur.conditions?.length ?? 0) > 0 && <ConditionsTable rows={cur.conditions} />}

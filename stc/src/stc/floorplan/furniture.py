@@ -164,8 +164,11 @@ def room_of(piece: dict, plan: dict, grid_m: float = 0.625) -> str | None:
 
 def fingerprint(brief: dict, plan: dict, zones: dict | None = None) -> str:
     """What the kept furniture of a plan was computed from: the brief, the plan's cells, legend, doors, room lines and
-    free-standing walls, the zones in force, the panel of the clear room and the shaft pick in force (IN136)."""
+    free-standing walls, the zones in force, the panel of the clear room, the shaft pick in force (IN136) and the
+    furniture set in use (2026-12-20: another set places other pieces, so furniture kept under one set is computed
+    again under the next and never drawn as the new set's)."""
     from .. import plan2 as P
+    from . import tools as TL
     from . import zones as Z
     core = {"grid": plan.get("grid"), "legend": plan.get("legend"), "doors": plan.get("doors"), "open": plan.get("open"),
             "walls": plan.get("walls")}
@@ -173,7 +176,7 @@ def fingerprint(brief: dict, plan: dict, zones: dict | None = None) -> str:
     zt = [{k: v for k, v in t.items() if k != "line"} for t in Z.in_force(zones)] if zones else None
     # IN136: the shaft pick changes the pieces, so its state is part of what they were computed from (off: the key as before)
     pick = [SP.VERSION, SP.MAX_KITCHEN_RUN] if SP.enabled() else None
-    key = {"brief": brief, "plan": core, "zones": zt, "panel_m": P.PANEL_M}
+    key = {"brief": brief, "plan": core, "zones": zt, "panel_m": P.PANEL_M, "furniture_set": TL.furniture_set_in_use()}
     if pick:
         key["shaft_pick"] = pick
     return hashlib.sha256(json.dumps(key, sort_keys=True,

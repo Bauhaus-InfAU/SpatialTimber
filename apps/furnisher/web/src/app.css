@@ -19,7 +19,7 @@
 .fu-note-hint { color: var(--st-ink); border-color: var(--st-clay); }
 
 .fu-chip, .fu-hint { position: absolute; z-index: 3; pointer-events: none; font-family: var(--st-mono); font-size: 11.5px; color: var(--st-ink); background: color-mix(in srgb, var(--st-paper) 88%, transparent); border: 1px solid var(--st-line); border-radius: var(--st-r-sm); padding: 4px 8px; white-space: nowrap; backdrop-filter: blur(6px); }
-.fu-hint { left: 50%; transform: translateX(-50%); top: 66px; font-family: var(--st-sans); font-size: 12.5px; color: var(--st-ink-2); }
+.fu-hint { left: 50%; transform: translateX(-50%); top: 66px; font-family: var(--st-sans); font-size: 12.5px; color: var(--st-ink-2); white-space: normal; width: max-content; max-width: calc(100% - 24px); text-align: center; }   /* the German hints are longer: they wrap inside the canvas */
 
 .fu-pill-select { height: 28px; border: 0; border-radius: var(--st-r-pill); background: var(--st-hair); color: var(--st-ink); padding: 0 10px; margin-left: 4px; font: 560 12px var(--st-sans); cursor: pointer; }
 
@@ -332,9 +332,9 @@ button:disabled { opacity: .4; cursor: default; }
 .fu-vtile-dim { font: 500 11px var(--st-mono); color: var(--st-ink); }
 .fu-newvar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
 
-/* three variants in a row, as on board R1 */
+/* three tiles in a row, as on board R1; a fourth (the living room sofa: three variants and its fallback) starts the next row */
 .fu-vtiles { gap: 6px; } .fu-vtile { width: 66px; } .fu-vtile-free { font-size: 9.5px; white-space: nowrap; }
-.fu-vtiles { flex-wrap: nowrap; } .fu-vtile { flex: 1 1 0; min-width: 0; width: auto; }
+.fu-vtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .fu-vtile { min-width: 0; width: auto; }
 .fu-vtile-dim { font-size: 10.5px; white-space: nowrap; } .fu-vtile-free { white-space: normal; line-height: 1.3; }
 .fu-vtile-art .fu-var { width: 100%; height: auto; }
 

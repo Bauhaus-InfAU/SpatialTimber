@@ -40,14 +40,17 @@
 button.pf-label { margin: 0; appearance: none; }
 
 /* the legend chip: the row and its count, the cross closes the overlay */
-.pf-legend { position: absolute; left: 14px; top: 14px; z-index: 5; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 340px); padding: 3px 4px 3px 12px; border-radius: var(--st-r-pill, 999px); background: rgba(var(--sn-glass2-rgb), .95); border: 1px solid var(--st-hair); box-shadow: 0 1px 6px rgba(20, 20, 19, .1); font: 500 11.5px var(--st-sans); color: var(--st-ink); pointer-events: auto; }
-.pf-legend-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pf-legend { position: absolute; left: 14px; top: 14px; z-index: 5; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 20px; max-width: calc(100% - 340px); padding: 5px 34px 5px 14px; border-radius: var(--st-r-lg, 16px); background: rgba(var(--sn-glass2-rgb), .95); border: 1px solid var(--st-hair); box-shadow: 0 1px 6px rgba(20, 20, 19, .1); font: 500 11.5px var(--st-sans); color: var(--st-ink); pointer-events: auto; }
+/* the title is read in full, never cut; what the colours mean stands beside it where both fit, else in a row under it */
+.pf-legend-t { flex: 0 1 auto; min-width: 0; line-height: 1.35; text-wrap: balance; }
 /* what the colours and marks mean: ui's marks or ramp legend inside the chip (2026-12-15), without a pill of its own */
-.pf-legend-marks { display: inline-flex; align-items: center; min-width: 0; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--st-hair); }
+.pf-legend-marks { display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; }
+/* the scale's own name where the title before it says the same: once is enough */
+.pf-legend-marks[data-once] .st-ramp-legend b { display: none; }
 .pf-legend-marks:empty { display: none; }
 .pf-legend-marks .st-ramp-legend { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 11.5px; }
 .pf-legend-marks .st-mlegend { font-size: 11.5px; gap: 4px 12px; }
-.pf-legend-x { width: 22px; height: 22px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--st-ink-2); cursor: pointer; }
+.pf-legend-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--st-ink-2); cursor: pointer; }
 .pf-legend-x:hover { background: color-mix(in srgb, var(--st-ink) 7%, transparent); }
 .pf-legend-x svg { width: 12px; height: 12px; }
 .pf-legend.err { border-color: color-mix(in srgb, var(--st-clay) 60%, transparent); color: var(--st-clay-dark); }

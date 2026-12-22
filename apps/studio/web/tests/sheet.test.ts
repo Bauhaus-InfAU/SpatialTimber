@@ -7,6 +7,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { attemptGroups, fold, fromWords, inputPictures, normOutline, planArea, briefAsUsed, canAcceptAll, checkChip, checkedNote, checkRows, detailKey, inputsModel, lineRows, planTabs, plansByApartment, reportRows } from "../src/studio/sheet";
 import type { JobSheet } from "../src/studio/contract";
+import { setLang } from "@spatialtimber/ui/lang";
+import { setServerTables } from "../src/texts/server";
 
 const fx = (n: string) => JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", n), "utf8")) as JobSheet;
 const design = fx("sheet_design.json");
@@ -86,6 +88,26 @@ test("a plan without a review (DP25): a Check tab with the tools' verdicts besid
   assert.equal(checkedNote(design), null);
   const said = { ...design, result: { ...design.result, checked: "Checked by the tools; no review." } } as typeof design;
   assert.equal(checkedNote(said), "Checked by the tools; no review.");
+});
+
+test("the Check tab says the checker's words of a line by the code beside them (why a line does not apply)", () => {
+  const stc = (l: string) => JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), `../../../../stc/src/stc/text/${l}.json`), "utf8")) as { sentences: Record<string, string>; names: Record<string, Record<string, string>> };
+  // the check file as the server hands it over (`sheet._check_codes`): `why_code` beside every line's `why`
+  const d = { proposal: "J1/F1-01/A", lines: { "criteria:loggia-on-facade": "Every loggia lies on a facade.", "criteria:bedroom-largest": "The bedroom is the largest sleeping room.", "criteria:min-room-area": "Minimum room areas." }, check: { valid: true, target: true, failures: [], lines: [
+    { file: "criteria", id: "loggia-on-facade", covered: false, verdict: "not applicable", how: "none", why: "the plan has no loggia", why_code: { text: "the plan has no loggia", code: "check.why.no_zone", params: { zone: "loggia" } } },
+    { file: "criteria", id: "bedroom-largest", covered: false, verdict: "not applicable", how: "none", why: "BEDL: not applicable: the plan has no bedroom or no children's room",
+      why_code: { text: "BEDL: not applicable: the plan has no bedroom or no children's room", code: "check.why.na.bedl", params: { rules: "BEDL" } } },
+    // a rule's status line has no code: as the checker wrote it
+    { file: "criteria", id: "min-room-area", covered: true, verdict: "met", how: "tool", why: "R2: pass", why_code: { text: "R2: pass", code: null, params: {} } },
+  ] } } as unknown as Parameters<typeof checkRows>[0];
+  assert.deepEqual(checkRows(d).map((r) => r.why), ["the plan has no loggia", "BEDL: not applicable: the plan has no bedroom or no children's room", "R2: pass"]);
+  setServerTables({ lang: "de", sentences: stc("de").sentences, names: stc("de").names });
+  setLang("de");
+  try {
+    assert.deepEqual(checkRows(d).map((r) => r.why), ["Grundriss ohne Loggia", "BEDL: nicht anwendbar, weil der Grundriss kein Schlafzimmer oder kein Kinderzimmer hat", "R2: pass"]);
+  } finally {
+    setLang("en");
+  }
 });
 
 test("a brief job's lines with their conflicts", () => {

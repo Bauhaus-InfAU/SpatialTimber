@@ -274,16 +274,16 @@ test("the problems name the room as the canvas does, what is wrong and the numbe
     ["c", "Child: no window, it has no facade; at least 1.25 m of facade", "Window in every habitable room"],
     // one furniture line since IN29, titled Furniture score (before: Minimum furniture score and Furniture quality threshold);
     // under the furniture set in force (IN46, IN47) Bedroom 2 takes its bed; on T2-core's F1-05 (rebuild R4, pinned from the
-    // server's answer in problems.json) the score is 77.1 and the living room finds no place for its sofa (on the old
-    // building's F1-07: 74.7, no place for Dining)
-    ["l", "Living: the furniture does not fit: no place for Sofa", "Furniture score"],
+    // server's answer in problems.json) the score was 77.1 and the living room found no place for its sofa (on the old
+    // building's F1-07: 74.7, no place for Dining); since 2026-12-20, under furnisher-8b81e91, the living room takes a
+    // fallback (a table for 4 and the sofa without armchairs, 15 points off) and the score is 85.7
     ["w", "WC: the furniture does not fit: no place for Sinc", "Furniture score"],
     ["c", "Child: the furniture does not fit: no place for Bed", "Furniture score"],
     [null, "The entrance is 3 cell sides wide (1.88 m), at most 2 (1.25 m)", "Entrance position and width"],
     // F1-05 is a 4-room type (the old F1-07 a 3-room one): the dense plan's rooms lack a child's room for it
     [null, "A Child is missing for the apartment type", "Rooms of the apartment type"],
     [null, "More rooms than the apartment type has: Bedroom, Hall and WC", "Rooms of the apartment type"],
-    ["c", "Furniture score 77.1, the threshold is 90: lowest rooms Child 30, Living 50, WC 50", "Furniture score"],
+    ["c", "Furniture score 85.7, the threshold is 90: lowest rooms Child 30, WC 50, Bedroom 2 83", "Furniture score"],
     // H211 (IN48, IN49): the line Living room without a dining table left the master again (H208 named it here by its
     // own title, as it shared D1a 3 with the furniture score)
   ]);

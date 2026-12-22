@@ -1,0 +1,796 @@
+{
+ "design": {
+  "concept": "Placed unchanged from the archive by the fill F1. No interior complies for this apartment: this is the nearest one, and it does not comply.",
+  "outcome": "plan",
+  "strategy": "The fill F1 placed 22 interiors chosen by the structure engine among the complying ones. Beside each, up to 2 more of its complying interiors are offered as options."
+ },
+ "design_codes": {
+  "concept": [
+   {
+    "code": "plan.concept.archive",
+    "params": {
+     "run": "F1"
+    },
+    "text": "Placed unchanged from the archive by the fill F1."
+   },
+   {
+    "code": "plan.concept.fallback",
+    "params": {},
+    "text": "No interior complies for this apartment: this is the nearest one, and it does not comply."
+   }
+  ],
+  "strategy": [
+   {
+    "code": "job.summary.fill.chosen",
+    "params": {
+     "n": 22,
+     "run": "F1"
+    },
+    "text": "The fill F1 placed 22 interiors chosen by the structure engine among the complying ones."
+   },
+   {
+    "code": "job.summary.fill.more",
+    "params": {
+     "k": 2
+    },
+    "text": "Beside each, up to 2 more of its complying interiors are offered as options."
+   }
+  ]
+ },
+ "done": {
+  "what": "Placed unchanged from the archive by the fill F1. No interior complies for this apartment: this is the nearest one, and it does not comply.",
+  "what_codes": [
+   {
+    "code": "plan.concept.archive",
+    "params": {
+     "run": "F1"
+    },
+    "text": "Placed unchanged from the archive by the fill F1."
+   },
+   {
+    "code": "plan.concept.fallback",
+    "params": {},
+    "text": "No interior complies for this apartment: this is the nearest one, and it does not comply."
+   }
+  ]
+ },
+ "flags": [
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "the wall between Children 2 and Storage room ends in W85",
+   "words_code": {
+    "code": "flag.wall_between",
+    "params": {
+     "a": "Children 2",
+     "b": "Storage room",
+     "win": "W85"
+    },
+    "text": "the wall between Children 2 and Storage room ends in W85"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "the wall between F1-02 and a core ends in W3",
+   "words_code": {
+    "code": "flag.wall_between.to_core",
+    "params": {
+     "a": "F1-02",
+     "win": "W3"
+    },
+    "text": "the wall between F1-02 and a core ends in W3"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "the wall between the hall and F1-02 ends in W3",
+   "words_code": {
+    "code": "flag.wall_between.from_hall",
+    "params": {
+     "a": "F1-02",
+     "win": "W3"
+    },
+    "text": "the wall between the hall and F1-02 ends in W3"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "a free-standing wall in Living room ends in W4",
+   "words_code": {
+    "code": "flag.free_wall",
+    "params": {
+     "a": "Living room",
+     "win": "W4"
+    },
+    "text": "a free-standing wall in Living room ends in W4"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "W91 lies in front of the loggia, which is open: it lights no room",
+   "words_code": {
+    "code": "flag.loggia",
+    "params": {
+     "win": "W91"
+    },
+    "text": "W91 lies in front of the loggia, which is open: it lights no room"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "W7 lies behind the gable bracing (a steel diagonal in front of it)",
+   "words_code": {
+    "code": "flag.gable",
+    "params": {
+     "win": "W7"
+    },
+    "text": "W7 lies behind the gable bracing (a steel diagonal in front of it)"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "W7 lies on the wall between the loggia of F1-02 and F1-03",
+   "words_code": {
+    "code": "flag.loggia_wall",
+    "params": {
+     "apt": "F1-02",
+     "b": "F1-03",
+     "win": "W7"
+    },
+    "text": "W7 lies on the wall between the loggia of F1-02 and F1-03"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "W7 lies on the wall between the loggia of F1-02 and a core",
+   "words_code": {
+    "code": "flag.loggia_wall.core",
+    "params": {
+     "apt": "F1-02",
+     "win": "W7"
+    },
+    "text": "W7 lies on the wall between the loggia of F1-02 and a core"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "a door to the loggia of F1-04 takes part of W33: it is cut back to the part beside the door, or removed, when the plan is saved",
+   "words_code": {
+    "code": "flag.loggia_door",
+    "params": {
+     "apt": "F1-04",
+     "win": "W33"
+    },
+    "text": "a door to the loggia of F1-04 takes part of W33: it is cut back to the part beside the door, or removed, when the plan is saved"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "Bedroom has no window",
+   "words_code": {
+    "code": "flag.no_window",
+    "params": {
+     "a": "Bedroom"
+    },
+    "text": "Bedroom has no window"
+   }
+  },
+  {
+   "part": "windows",
+   "tone": "info",
+   "words": "Bedroom has 0.80 m² of window for 14.43 m² of floor, less than one eighth",
+   "words_code": {
+    "code": "flag.eighth",
+    "params": {
+     "a": "Bedroom",
+     "floor": {
+      "code": "measure.n2",
+      "params": {
+       "v": 14.43
+      },
+      "text": "14.43"
+     },
+     "glass": {
+      "code": "measure.n2",
+      "params": {
+       "v": 0.8
+      },
+      "text": "0.80"
+     }
+    },
+    "text": "Bedroom has 0.80 m² of window for 14.43 m² of floor, less than one eighth"
+   }
+  }
+ ],
+ "measures": [
+  {
+   "detail": null,
+   "detail_code": null,
+   "id": "apartment-type-drawn",
+   "name": "Apartment type as drawn",
+   "section": "Basic measures",
+   "state": "computed",
+   "value": "5 rooms (5r)",
+   "value_code": {
+    "code": "measure.type",
+    "params": {
+     "n": 5,
+     "type": "5r"
+    },
+    "text": "5 rooms (5r)"
+   }
+  },
+  {
+   "detail": null,
+   "detail_code": null,
+   "id": "net-floor-area",
+   "name": "Net floor area",
+   "section": "Basic measures",
+   "state": "computed",
+   "value": "86.251 m²",
+   "value_code": {
+    "code": "measure.m2",
+    "params": {
+     "a": {
+      "code": "measure.n3",
+      "params": {
+       "v": 86.251
+      },
+      "text": "86.251"
+     }
+    },
+    "text": "86.251 m²"
+   }
+  },
+  {
+   "detail": "Children (b) 11.398 m², Living room (c) 15.562 m², Corridor (e) 10.324 m²",
+   "detail_code": {
+    "code": "measure.join.items",
+    "params": {
+     "first": {
+      "code": "measure.item.m2",
+      "params": {
+       "a": {
+        "code": "measure.n3",
+        "params": {
+         "v": 11.398
+        },
+        "text": "11.398"
+       },
+       "room": {
+        "code": "measure.room.key",
+        "params": {
+         "key": "b",
+         "room": "Children"
+        },
+        "text": "Children (b)"
+       }
+      },
+      "text": "Children (b) 11.398 m²"
+     },
+     "rest": {
+      "code": "measure.join.items",
+      "params": {
+       "first": {
+        "code": "measure.item.m2",
+        "params": {
+         "a": {
+          "code": "measure.n3",
+          "params": {
+           "v": 15.562
+          },
+          "text": "15.562"
+         },
+         "room": {
+          "code": "measure.room.key",
+          "params": {
+           "key": "c",
+           "room": "Living room"
+          },
+          "text": "Living room (c)"
+         }
+        },
+        "text": "Living room (c) 15.562 m²"
+       },
+       "rest": {
+        "code": "measure.item.m2",
+        "params": {
+         "a": {
+          "code": "measure.n3",
+          "params": {
+           "v": 10.324
+          },
+          "text": "10.324"
+         },
+         "room": {
+          "code": "measure.room.key",
+          "params": {
+           "key": "e",
+           "room": "Corridor"
+          },
+          "text": "Corridor (e)"
+         }
+        },
+        "text": "Corridor (e) 10.324 m²"
+       }
+      },
+      "text": "Living room (c) 15.562 m², Corridor (e) 10.324 m²"
+     }
+    },
+    "text": "Children (b) 11.398 m², Living room (c) 15.562 m², Corridor (e) 10.324 m²"
+   },
+   "id": "room-area",
+   "name": "Floor area of every room",
+   "section": "Basic measures",
+   "state": "computed",
+   "value": "86.251 m² in 3 rooms",
+   "value_code": {
+    "code": "measure.area.rooms",
+    "params": {
+     "a": {
+      "code": "measure.n3",
+      "params": {
+       "v": 86.251
+      },
+      "text": "86.251"
+     },
+     "n": 3
+    },
+    "text": "86.251 m² in 3 rooms"
+   }
+  },
+  {
+   "detail": "Children (b) 2.35 × 4.85 m, clear 2.35 m, Corridor (e) 4.85 × 5.55 m, clear 1.10 m",
+   "detail_code": {
+    "code": "measure.join.items",
+    "params": {
+     "first": {
+      "code": "measure.item.width",
+      "params": {
+       "a": {
+        "code": "measure.n2",
+        "params": {
+         "v": 2.35
+        },
+        "text": "2.35"
+       },
+       "b": {
+        "code": "measure.n2",
+        "params": {
+         "v": 4.85
+        },
+        "text": "4.85"
+       },
+       "room": {
+        "code": "measure.room.key",
+        "params": {
+         "key": "b",
+         "room": "Children"
+        },
+        "text": "Children (b)"
+       },
+       "w": {
+        "code": "measure.n2",
+        "params": {
+         "v": 2.35
+        },
+        "text": "2.35"
+       }
+      },
+      "text": "Children (b) 2.35 × 4.85 m, clear 2.35 m"
+     },
+     "rest": {
+      "code": "measure.item.width",
+      "params": {
+       "a": {
+        "code": "measure.n2",
+        "params": {
+         "v": 4.85
+        },
+        "text": "4.85"
+       },
+       "b": {
+        "code": "measure.n2",
+        "params": {
+         "v": 5.55
+        },
+        "text": "5.55"
+       },
+       "room": {
+        "code": "measure.room.key",
+        "params": {
+         "key": "e",
+         "room": "Corridor"
+        },
+        "text": "Corridor (e)"
+       },
+       "w": {
+        "code": "measure.n2",
+        "params": {
+         "v": 1.1
+        },
+        "text": "1.10"
+       }
+      },
+      "text": "Corridor (e) 4.85 × 5.55 m, clear 1.10 m"
+     }
+    },
+    "text": "Children (b) 2.35 × 4.85 m, clear 2.35 m, Corridor (e) 4.85 × 5.55 m, clear 1.10 m"
+   },
+   "id": "room-width",
+   "name": "Dimensions of every room",
+   "section": "Basic measures",
+   "state": "computed",
+   "value": "narrowest clear width 1.10 m",
+   "value_code": {
+    "code": "measure.width",
+    "params": {
+     "w": {
+      "code": "measure.n2",
+      "params": {
+       "v": 1.1
+      },
+      "text": "1.10"
+     }
+    },
+    "text": "narrowest clear width 1.10 m"
+   }
+  },
+  {
+   "detail": "Children (b) from Corridor (e), Living room (c) from Corridor (e), Corridor (e) from the entrance",
+   "detail_code": {
+    "code": "measure.join.items",
+    "params": {
+     "first": {
+      "code": "measure.item.from",
+      "params": {
+       "room": {
+        "code": "measure.room.key",
+        "params": {
+         "key": "b",
+         "room": "Children"
+        },
+        "text": "Children (b)"
+       },
+       "via": {
+        "code": "measure.room.key",
+        "params": {
+         "key": "e",
+         "room": "Corridor"
+        },
+        "text": "Corridor (e)"
+       }
+      },
+      "text": "Children (b) from Corridor (e)"
+     },
+     "rest": {
+      "code": "measure.join.items",
+      "params": {
+       "first": {
+        "code": "measure.item.from",
+        "params": {
+         "room": {
+          "code": "measure.room.key",
+          "params": {
+           "key": "c",
+           "room": "Living room"
+          },
+          "text": "Living room (c)"
+         },
+         "via": {
+          "code": "measure.room.key",
+          "params": {
+           "key": "e",
+           "room": "Corridor"
+          },
+          "text": "Corridor (e)"
+         }
+        },
+        "text": "Living room (c) from Corridor (e)"
+       },
+       "rest": {
+        "code": "measure.item.entrance",
+        "params": {
+         "room": {
+          "code": "measure.room.key",
+          "params": {
+           "key": "e",
+           "room": "Corridor"
+          },
+          "text": "Corridor (e)"
+         }
+        },
+        "text": "Corridor (e) from the entrance"
+       }
+      },
+      "text": "Living room (c) from Corridor (e), Corridor (e) from the entrance"
+     }
+    },
+    "text": "Children (b) from Corridor (e), Living room (c) from Corridor (e), Corridor (e) from the entrance"
+   },
+   "id": "door-tree",
+   "name": "Access",
+   "section": "Basic measures",
+   "state": "computed",
+   "value": "entrance into Corridor (e)",
+   "value_code": {
+    "code": "measure.entrance",
+    "params": {
+     "room": {
+      "code": "measure.room.key",
+      "params": {
+       "key": "e",
+       "room": "Corridor"
+      },
+      "text": "Corridor (e)"
+     }
+    },
+    "text": "entrance into Corridor (e)"
+   }
+  },
+  {
+   "detail": null,
+   "detail_code": null,
+   "id": "apartment-furniture-score",
+   "name": "Furnishability",
+   "section": "Quality measures",
+   "state": "not computed",
+   "value": "the furniture program did not run",
+   "value_code": {
+    "code": "check.why.furniture_not_run",
+    "params": {},
+    "text": "the furniture program did not run"
+   }
+  },
+  {
+   "detail": "Children (b) 2, Living room (c) 1, Corridor (e) 1",
+   "detail_code": {
+    "code": "measure.join.items",
+    "params": {
+     "first": {
+      "code": "measure.item.count",
+      "params": {
+       "n": 2,
+       "room": {
+        "code": "measure.room.key",
+        "params": {
+         "key": "b",
+         "room": "Children"
+        },
+        "text": "Children (b)"
+       }
+      },
+      "text": "Children (b) 2"
+     },
+     "rest": {
+      "code": "measure.join.items",
+      "params": {
+       "first": {
+        "code": "measure.item.count",
+        "params": {
+         "n": 1,
+         "room": {
+          "code": "measure.room.key",
+          "params": {
+           "key": "c",
+           "room": "Living room"
+          },
+          "text": "Living room (c)"
+         }
+        },
+        "text": "Living room (c) 1"
+       },
+       "rest": {
+        "code": "measure.item.count",
+        "params": {
+         "n": 1,
+         "room": {
+          "code": "measure.room.key",
+          "params": {
+           "key": "e",
+           "room": "Corridor"
+          },
+          "text": "Corridor (e)"
+         }
+        },
+        "text": "Corridor (e) 1"
+       }
+      },
+      "text": "Living room (c) 1, Corridor (e) 1"
+     }
+    },
+    "text": "Children (b) 2, Living room (c) 1, Corridor (e) 1"
+   },
+   "id": "door-depth",
+   "name": "Privacy of the sleeping rooms",
+   "section": "Quality measures",
+   "state": "computed",
+   "value": "shallowest sleeping room 2 doors deep, every sleeping room deeper than the living room",
+   "value_code": {
+    "code": "measure.depth.every",
+    "params": {
+     "n": 2
+    },
+    "text": "shallowest sleeping room 2 doors deep, every sleeping room deeper than the living room"
+   }
+  },
+  {
+   "detail": null,
+   "detail_code": null,
+   "id": "north-only-rooms",
+   "name": "Rooms facing only north",
+   "section": "Quality measures",
+   "state": "not applicable",
+   "value": "the brief lacks orientation",
+   "value_code": {
+    "code": "check.why.brief_lacks",
+    "params": {
+     "what": [
+      "orientation"
+     ]
+    },
+    "text": "the brief lacks orientation"
+   }
+  },
+  {
+   "detail": "Corridor (e) to Living room (c): 2.50 m",
+   "detail_code": {
+    "code": "measure.item.open",
+    "params": {
+     "a": {
+      "code": "measure.n2",
+      "params": {
+       "v": 2.5
+      },
+      "text": "2.50"
+     },
+     "room": {
+      "code": "measure.room.key",
+      "params": {
+       "key": "e",
+       "room": "Corridor"
+      },
+      "text": "Corridor (e)"
+     },
+     "to": {
+      "code": "measure.room.key",
+      "params": {
+       "key": "c",
+       "room": "Living room"
+      },
+      "text": "Living room (c)"
+     }
+    },
+    "text": "Corridor (e) to Living room (c): 2.50 m"
+   },
+   "id": "open-hall",
+   "name": "Open hall",
+   "section": "Quality measures",
+   "state": "computed",
+   "value": "1 of 1 hall open to the day zone, openings of 2.50 m in total",
+   "value_code": {
+    "code": "measure.open_hall.length",
+    "params": {
+     "a": {
+      "code": "measure.n2",
+      "params": {
+       "v": 2.5
+      },
+      "text": "2.50"
+     },
+     "k": 1,
+     "n": 1
+    },
+    "text": "1 of 1 hall open to the day zone, openings of 2.50 m in total"
+   }
+  },
+  {
+   "detail": "of the net floor area: living room 18 %, kitchen 8 %, bathrooms and WCs 8 %",
+   "detail_code": {
+    "code": "measure.shares",
+    "params": {
+     "parts": {
+      "code": "measure.join",
+      "params": {
+       "first": {
+        "code": "measure.share.living",
+        "params": {
+         "p": {
+          "code": "measure.n0",
+          "params": {
+           "v": 18
+          },
+          "text": "18"
+         }
+        },
+        "text": "living room 18 %"
+       },
+       "rest": {
+        "code": "measure.join",
+        "params": {
+         "first": {
+          "code": "measure.share.kitchen",
+          "params": {
+           "p": {
+            "code": "measure.n0",
+            "params": {
+             "v": 8
+            },
+            "text": "8"
+           }
+          },
+          "text": "kitchen 8 %"
+         },
+         "rest": {
+          "code": "measure.share.wet",
+          "params": {
+           "p": {
+            "code": "measure.n0",
+            "params": {
+             "v": 8
+            },
+            "text": "8"
+           }
+          },
+          "text": "bathrooms and WCs 8 %"
+         }
+        },
+        "text": "kitchen 8 %, bathrooms and WCs 8 %"
+       }
+      },
+      "text": "living room 18 %, kitchen 8 %, bathrooms and WCs 8 %"
+     }
+    },
+    "text": "of the net floor area: living room 18 %, kitchen 8 %, bathrooms and WCs 8 %"
+   },
+   "id": "size-relations",
+   "name": "Room sizes in proportion",
+   "section": "Quality measures",
+   "state": "computed",
+   "value": "largest sleeping room 93 % of the area of the living room, kitchen 42 %",
+   "value_code": {
+    "code": "measure.sizes",
+    "params": {
+     "k": {
+      "code": "measure.n0",
+      "params": {
+       "v": 42
+      },
+      "text": "42"
+     },
+     "main": {
+      "code": "measure.main.living",
+      "params": {},
+      "text": "living room"
+     },
+     "s": {
+      "code": "measure.n0",
+      "params": {
+       "v": 93
+      },
+      "text": "93"
+     }
+    },
+    "text": "largest sleeping room 93 % of the area of the living room, kitchen 42 %"
+   }
+  }
+ ],
+ "note": {
+  "state": "again",
+  "words": "Measured again with the current tools.",
+  "words_code": {
+   "code": "measure.again",
+   "params": {},
+   "text": "Measured again with the current tools."
+  }
+ }
+}

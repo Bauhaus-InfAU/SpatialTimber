@@ -5,7 +5,7 @@
 //   POST /api/shutdown  from localhost: ends the server and its children
 //   GET  /api/docs/howoge.pdf  the HOWOGE guideline the rules refer to, only if the file is present at local/docs/howoge.pdf
 //                      (copyrighted: never in git or the bundle; 404 when absent, so the page hides its link)
-// The engine is engines/furnisher/furnisher-cli.cjs (furnisher-8130eaf), checked against its manifest at start. One CLI
+// The engine is engines/furnisher/furnisher-cli.cjs (furnisher-8b81e91), checked against its manifest at start. One CLI
 // process is always started ahead and waits for its request, so a call does not pay for Node's start.
 // Start (hub root or this app's folder): node apps/furnisher/server/server.mjs   (Node 20.11.0: . setup\env.ps1 first)
 import { createServer } from "node:http";

@@ -421,7 +421,7 @@ function usePanelState(key: string, width: number, defaultOpen = true) {
 
 /** A side panel of the frame: a title with a collapse button, its content scrolling, a grip on its inner edge to resize
  *  it (double-click: back to its width), collapsed a 40 px strip with the title upright, an optional `mark` above it and
- *  a `badge` (a count) under it. `head` sits in the head between the title and the collapse button. Dragged narrower
+ *  a `badge` under it (a count reads across; a longer text, such as a case id, upright like the title). `head` sits in the head between the title and the collapse button. Dragged narrower
  *  than 150 px it folds; dragged wider than its column's widest (560 px, or a quarter of a wide screen) it lies over
  *  the canvas with a shadow, up to 900 px (or 70 % of the screen). `pulse`: when the number changes the panel's edge
  *  lights for a second (only lit, not animated, with reduced motion). Width and open state are kept per app in the
@@ -457,7 +457,7 @@ function Panel({ app, side, slot = side, title, badge, mark, head, pulse, open, 
           <Icon name={side === "left" ? "next" : "prev"} />
           {mark ? <span className="st-side-strip-mark">{mark}</span> : null}
           <span className="st-side-strip-title">{title}</span>
-          {badge != null && badge !== "" ? <span className="st-side-strip-badge">{badge}</span> : null}
+          {badge != null && badge !== "" ? <span className="st-side-strip-badge" data-long={(typeof badge === "string" || typeof badge === "number") && String(badge).length > 3 ? "" : undefined}>{badge}</span> : null}
         </button>
       </aside>
     );

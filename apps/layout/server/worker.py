@@ -284,7 +284,10 @@ def op_archive(req: dict) -> dict:
     state = got.get("state")
     if state == "missing":
         return {"from": None, "state": state, "rows": []}
-    return {"from": "archive rows file", "state": state, "rows": [{k: x.get(k) for k in KEEP} for x in got["rows"]]}
+    # only interiors that meet the standard criteria set (`meets`, judged by stc); a row without `meets` is from a file
+    # before regulation sets were told apart, when every interior was a standard one
+    rows = [x for x in got["rows"] if "meets" not in x or "standard" in (x["meets"] or [])]
+    return {"from": "archive rows file", "state": state, "rows": [{k: x.get(k) for k in KEEP} for x in rows]}
 
 
 def op_texts(req: dict) -> dict:

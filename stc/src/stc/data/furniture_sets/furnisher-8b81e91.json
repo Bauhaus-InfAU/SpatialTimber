@@ -1,0 +1,26 @@
+{
+ "format": "stc-furniture-set@1",
+ "name": "furnisher-8b81e91",
+ "kind": "checkout",
+ "title": "The Furnisher at 8b81e91 (branch living-room-fallbacks, made from 8130eaf): the set furnisher-8130eaf with smaller fallback pieces for the living room. Nine rules, mildest first, each with its own deduction from the room's score (2, 4, 5, 5, 7, 7, 10, 10 and 15 points): the sofa group and the dining table with less free floor, the sofa group of a smaller apartment type, a table with fewer seats. A rule that completes a room only by putting one piece into another piece's free floor no longer stops the ladder. A room the regular pieces furnish completely is answered as by furnisher-8130eaf. The set in force.",
+ "source": {
+  "repo": "https://github.com/Bauhaus-InfAU/SpatialTimber-Furnisher",
+  "commit": "8b81e91ccf675feb96aac00cf536dc12e805b4ea",
+  "branch": "living-room-fallbacks (from 8130eaf0f9c18831df6d4dfab9348dc6e5b5ba9c)",
+  "library": "furnisher-engine/src/library/default/furniture_library.json",
+  "fallbacks": "furnisher-engine/src/library/default/fallbacks.json",
+  "licence": "no licence file in the repository at this commit; a repository of the team (Bauhaus-Universitaet Weimar, InfAU), used with the team's leave as furnisher-8130eaf is"
+ },
+ "origin": "the proposal of 2026-12-19 (smaller fallback pieces for the living room), measured on 25 failing designs and 450 passing interiors; put in force by the project lead's decision of 2026-12-20",
+ "edits": [],
+ "library_sha256": "763f22cafac8ae2ee530670fe88f2408e2ddf3c02bdc11b500bc5d91906e7067",
+ "fallbacks_sha256": "0bc7860d310054fd28a79bd9cebf46cd0b5bdb001a7c79ae363d7f69c89ff494",
+ "cli_sha256": "2093db09ad848c7b144753d84cc67d764523c50a619445eafb910b698c852f02",
+ "built_with": {
+  "node": "v20.11.0",
+  "esbuild": "0.25.12",
+  "furnisher_commit": "8b81e91ccf675feb96aac00cf536dc12e805b4ea",
+  "built_in": "a worktree of the Furnisher at the commit (npm run build in furnisher-for-rhino/engine-cli; furnisher-engine/node_modules holds polygon-clipping 0.15.7, robust-predicates and splaytree only)",
+  "normalised": "the raw-md comment's build folder replaced by <furnisher> (the rule of tools/furniture_set.py), so the bytes name no machine; the CLI in engines/furnisher and the gzip copy hold these bytes"
+ }
+}
