@@ -728,8 +728,11 @@ def outcome_of(card: dict, now: float | None = None) -> str | None:
 def view(card: dict) -> dict:
     """The card as `chat_state` gives it to the page: its stored fields, the state as shown and the outcome line; the
     rule it comes from with the codes of its sentence beside it (`source.words_codes`, `regulations.words_codes`: a rule
-    of a regulation the studio holds; [] for a sentence of the agent's)."""
-    out = dict({k: v for k, v in card.items() if k not in ("started", "told")}, state=state_of(card), outcome=outcome_of(card))
+    of a regulation the studio holds; [] for a sentence of the agent's), and the codes of the studio's own words, read
+    from them (`changewords.beside`: the name, before and after, the title, what it does, what it sets off, the count,
+    the outcome), so a card stored earlier has them too."""
+    from . import changewords as CGW
+    out = CGW.beside(dict({k: v for k, v in card.items() if k not in ("started", "told")}, state=state_of(card), outcome=outcome_of(card)))
     if isinstance(out.get("source"), dict):
         from . import regulations as RG
         out["source"] = dict(out["source"], words_codes=RG.words_codes(out["source"].get("words")))
@@ -741,15 +744,15 @@ def act_state(card: dict, act: str, words=None, now: float | None = None, words_
     stays as it was). `start` (the architect pressed Apply) only from open or failed: so nothing is applied twice.
     `applied` and `failed` (the page says what happened) only from applying. `dismiss` (Not now) from open or failed.
     `words` is the line in English (the agent reads it, `event_of`); `words_de` the same in German, kept beside it as
-    `outcome_de` for a page that shows German (an applied card only)."""
+    `outcome_de` for a page that shows German."""
     now = time.time() if now is None else now
     s = state_of(card, now)
-    said = {"applying": "is being applied", "applied": "was applied already", "dismissed": "was put aside"}
+    said = {"applying": "this change is being applied", "applied": "this change was applied already", "dismissed": "this change was put aside"}
     if act not in ACTS:
         return f"unknown step {act!r} (one of {', '.join(ACTS)})"
     if act in ("start", "dismiss"):
         if s not in ("open", "failed"):
-            return f"this change {said[s]}"
+            return said[s]
         if act == "start":
             card.update(state="applying", started=now, outcome=None)
             card.pop("outcome_de", None)
@@ -759,11 +762,11 @@ def act_state(card: dict, act: str, words=None, now: float | None = None, words_
             card.pop("told", None)
         return None
     if card.get("state") != "applying":
-        return f"this change {said.get(s, 'is not being applied')}"
+        return said.get(s, "this change is not being applied")
     text = " ".join(str(words or "").split())[:MAX_WORDS]
     card.update(state=act, outcome=text or ("Done." if act == "applied" else "It could not be applied."), at=PJ.now())
     german = " ".join(str(words_de or "").split())[:MAX_WORDS] if isinstance(words_de, str) else ""
-    if act == "applied" and text and german:
+    if text and german:
         card["outcome_de"] = german
     else:
         card.pop("outcome_de", None)

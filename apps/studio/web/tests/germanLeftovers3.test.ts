@@ -102,7 +102,7 @@ test("the chat's compliance table: a limit of table cells, why a rule is not che
     assert.equal(ruleWhy(agent), "the studio draws no lift");
     assert.equal(
       complianceNotes(c).at(-1),
-      "Ohne verwendeten Grundriss: F1-03 (12 Grundrisse dieses Zuschnitts, keiner erfüllt die Kriterien; 3 weitere erfüllen die Kriterien auf ihrem eigenen Zuschnitt nicht und wurden nicht eingesetzt), F1-04 (der Grundriss ist nicht lesbar), F1-05, F1-06 (a reason nobody wrote a code for).",
+      "Ohne eingesetzten Grundriss: F1-03 (12 Grundrisse dieses Zuschnitts, keiner erfüllt die Kriterien; 3 weitere erfüllen die Kriterien auf ihrem eigenen Zuschnitt nicht und wurden nicht eingesetzt), F1-04 (der Grundriss ist nicht lesbar), F1-05, F1-06 (a reason nobody wrote a code for).",
     );
     assert.equal(failWords(cells.failing[0]), "2 Küchen, das Kriterium verlangt genau 1");
     // the furniture's words, cut by the server at their greatest length: the parts that are whole

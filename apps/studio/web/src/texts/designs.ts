@@ -226,7 +226,7 @@ export const DESIGNS = texts({
     (names: string, n: number) => `Gesperrt: ${names}. Jeder Schritt behält sie, wie sie ${plural(n, "ist", "sind")}`,
   ],
   unlockedNote: [(names: string) => `Unlocked: ${names}`, (names: string) => `Entsperrt: ${names}`],
-  onlyRoomsInUse: ["Only rooms of an interior in use can be locked", "Nur Räume eines verwendeten Grundrisses können gesperrt werden"],
+  onlyRoomsInUse: ["Only rooms of an interior in use can be locked", "Nur Räume eines eingesetzten Grundrisses können gesperrt werden"],
   roomsLocked: [
     (names: string) => `Locked: ${names}. Its walls, doors and furniture stay when the apartment is placed again`,
     (names: string) => `Gesperrt: ${names}. Wände, Türen und Möbel bleiben, wenn die Wohnung neu eingesetzt wird`,
@@ -282,11 +282,22 @@ export const DESIGNS = texts({
     "No review: no second agent reviewed this plan. The tools judged the lines they cover; the designer's report judges the others.",
     "Keine Begutachtung: Kein zweiter Agent hat diesen Grundriss begutachtet. Die Werkzeuge haben die Zeilen beurteilt, die sie abdecken; die übrigen beurteilt der Bericht des Entwurfsagenten.",
   ],
+  /** the source of a verdict in the Tools column that is not the checker's */
+  ownCheck: ["the Design Studio's own check", "eigene Prüfung des Design Studio"],
+  ownCheckTitle: [
+    "The tools do not know this line. The Design Studio judges it itself, from the measurements stored for this plan.",
+    "Die Werkzeuge kennen dieses Kriterium nicht. Das Design Studio prüft es selbst anhand der Messwerte, die für diesen Grundriss gespeichert sind.",
+  ],
+  ownDiffersTitle: ["The designer's report and the Design Studio's own check differ on this line", "Der Bericht des Entwurfsagenten und die eigene Prüfung des Design Studio weichen bei diesem Kriterium voneinander ab"],
+  ownNote: [
+    'Lines marked "the Design Studio\'s own check" were judged by the Design Studio itself, not by the tools.',
+    "Zeilen mit dem Zusatz „eigene Prüfung des Design Studio“ hat das Design Studio selbst beurteilt, nicht die Werkzeuge.",
+  ],
   colLine: ["Line", "Zeile"],
   colTools: ["Tools", "Werkzeuge"],
   colDesigner: ["Designer", "Entwurfsagent"],
   colReview: ["Review", "Begutachtung"],
-  toolsDifferTitle: ["The designer's report and the tools differ on this line", "Der Bericht des Entwurfsagenten und die Werkzeuge weichen in dieser Zeile voneinander ab"],
+  toolsDifferTitle: ["The designer's report and the tools differ on this line", "Der Bericht des Entwurfsagenten und die Werkzeuge weichen bei diesem Kriterium voneinander ab"],
   differs: ["differs", "abweichend"],
   noReview: ["No review of this plan.", "Keine Begutachtung dieses Grundrisses."],
   verdict: ["Verdict", "Urteil"],

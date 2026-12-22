@@ -118,7 +118,16 @@ SOURCES = {
 # the same for a file that is not stamped (its words may change; the test still holds each row against them)
 SOURCES_MORE = {
     "floorplan/extra_checks.py": ["living area {area:g} {M2}{half} is below {lim[0]:g} {M2}", "living area {area:g} {M2}{half} is above {top:g} {M2} for {n} room{'s' if n > 1 else ''}{on_top}",
-                                  " (the loggia's {out:g} {M2} counted with half)", " ({lim[n]:g} {M2} and the loggia's counted {allow:g} {M2})"],
+                                  " (the loggia's {out:g} {M2} counted with half)", " ({lim[n]:g} {M2} and the loggia's counted {allow:g} {M2})",
+                                  # the fifth round: every other verdict of the studio's own checks (`OWN_WORDS`)
+                                  " within {lim[0]:g} to {top:g} {M2}{on_top}", "the line gives no maximum for an apartment of {n} rooms", "the plan's rooms were not measured",
+                                  "the floor inside the walls of room '{r.get('char')}' was not measured", "the apartment's number of rooms is not known",
+                                  "the doors and openings of the plan were not measured", "the room behind the entrance is not known",
+                                  "no room is reached only through a bedroom or children's room", " reached only through {name(h['room'])}",
+                                  "every bathroom and WC is entered from the hall only", ": the line holds from {n0} rooms on", " is entered from ", " has no door",
+                                  "every loggia is entered from the living room or the studio", "the plan's zones were not measured",
+                                  "the area of loggia '{z.get('char')}' was not measured", "loggia of {round(largest, 2):g} {M2}, at most {top:g} {M2} for {rooms}",
+                                  " {M2}, above {top:g} {M2} for {rooms}", "the check could not run ("],
     "floorplan/designfiles.py": ["no tool knows this line (a line the project added or reworded under a new id); judge it yourself"],
     "floorplan/cells.py": [" with the door at a corner", " with the door in the middle of its wall", "(squares along the window wall x deep, the door "],
     "evals/rules.py": [" m of outside wall; a hall lies away from the facade", " is reached only through the ", "the entrance opens into the ",
@@ -224,6 +233,38 @@ ITEM_WORDS = [
     (re.compile(rf"kitchen {_C} opens onto '(?P<o>[^'\s])' over (?P<m>{_N}) m: an open kitchen"), "check.okdef.open", {}),
     (re.compile(rf"kitchen {_C} opens over (?P<m>{_N}) m: {_KITCHEN}"), "check.okdef.closed", {}),
     (re.compile(rf"kitchen {_C} opens over (?P<m>{_N}) m onto '(?P<o>[^'\s])': {_KITCHEN}"), "check.okdef.closed.onto", {}),
+]
+# The studio's own checks (`floorplan/extra_checks.py`, no stamped file): what they say of a line that is met, not met or
+# without a verdict, for the Check tab (`stc_studio.sheet.OwnChecks`), a compliance table and a mark on the plan. The
+# living area under or over its limit has its rows in `FAIL_WORDS`, "the plan has no loggia" in `LINE_WHY`.
+_A, _B, _E = _ROOM.replace("room", "a"), _ROOM.replace("room", "b"), _ROOM.replace("room", "e")
+_IN = r"(?P<n>\d+) rooms?"
+OWN_WORDS = [
+    (re.compile(rf"living area (?P<a>{_N}) m² within (?P<lo>{_N}) to (?P<top>{_N}) m²"), "check.own.living", {}),
+    (re.compile(rf"living area (?P<a>{_N}) m²{_HALF} within (?P<lo>{_N}) to (?P<top>{_N}) m²{_TOP}"), "check.own.living.half", {}),
+    (re.compile(r"the line gives no maximum for an apartment of (?P<n>\d+) rooms"), "check.own.living.no_maximum", {}),
+    (re.compile(r"the plan's rooms were not measured"), "check.own.rooms_unmeasured", {}),
+    (re.compile(rf"the floor inside the walls of room {_C} was not measured"), "check.own.room_unmeasured", {}),
+    (re.compile(r"the apartment's number of rooms is not known"), "check.own.no_rooms_known", {}),
+    (re.compile(r"the doors and openings of the plan were not measured"), "check.own.doors_unmeasured", {}),
+    (re.compile(r"the room behind the entrance is not known"), "check.own.entrance_unknown", {}),
+    (re.compile(r"no room is reached only through a bedroom or children's room"), "check.own.walk", {}),
+    (re.compile(rf"{_A} {_C} reached only through (?P<via>[A-Z][^:;()]*?) '(?P<v>[^'\s])'"), "check.own.walk.1", {"a": "roomtype", "via": "roomtype"}),
+    (re.compile(rf"{_A} {_C}, {_B} '(?P<d>[^'\s])' reached only through (?P<via>[A-Z][^:;()]*?) '(?P<v>[^'\s])'"), "check.own.walk.2",
+     {"a": "roomtype", "b": "roomtype", "via": "roomtype"}),
+    (re.compile(r"every bathroom and WC is entered from the hall only"), "check.own.sanitary", {}),
+    (re.compile(rf"an apartment of {_IN}: the line holds from (?P<k>\d+) rooms on"), "check.own.sanitary.from", {}),
+    (re.compile(rf"{_A} {_C} is entered from {_B} '(?P<d>[^'\s])'"), "check.own.entered.1", {"a": "roomtype", "b": "roomtype"}),
+    (re.compile(rf"{_A} {_C} is entered from {_B} '(?P<d>[^'\s])', {_E} '(?P<f>[^'\s])'"), "check.own.entered.2", {"a": "roomtype", "b": "roomtype", "e": "roomtype"}),
+    (re.compile(rf"{_A} {_C} has no door"), "check.own.no_door", {"a": "cellrow"}),
+    (re.compile(r"every loggia is entered from the living room or the studio"), "check.own.loggia", {}),
+    (re.compile(rf"Loggia {_C} is entered from (?P<rooms>[A-Z][^:;()']*(?:'s [^:;()']*)?)"), "check.own.loggia.entered", {"rooms": "list:cellrow"}),
+    (re.compile(r"the plan's zones were not measured"), "check.own.zones_unmeasured", {}),
+    (re.compile(rf"the area of loggia {_C} was not measured"), "check.own.loggia_unmeasured", {}),
+    (re.compile(rf"loggia of (?P<a>{_N}) m², at most (?P<top>{_N}) m² for {_IN}"), "check.own.loggia_max", {}),
+    (re.compile(rf"Loggia {_C} has (?P<a>{_N}) m², above (?P<top>{_N}) m² for {_IN}"), "check.own.loggia_max.over", {}),
+    (re.compile(r"the check could not run \((?P<why>.+)\)", re.S), "check.own.not_run", {}),
+    (re.compile(r"no measurements are stored for this plan, so the line has not been measured"), "check.own.no_facts", {}),
 ]
 # a sentence around another: the open kitchen's definition before its first kitchen, a zone's row, a goal's measure
 WRAPS = [
@@ -393,13 +434,13 @@ def _row_params(m, kinds: dict):
 
 
 def _part_coded(part: str):
-    """One part of a line's words as a `Coded` (`FAIL_WORDS`, `LINE_WHY`, `ITEM_WORDS`, then a sentence of `WRAPS`
+    """One part of a line's words as a `Coded` (`FAIL_WORDS`, `LINE_WHY`, `ITEM_WORDS`, `OWN_WORDS`, then a sentence of `WRAPS`
     around a part that has a code itself), or None when no row reads it."""
     from . import _read_value
     out = _fail_part(part)
     if isinstance(out, Coded) and out.code is not None:
         return out
-    for rx, code, kinds in ITEM_WORDS:
+    for rx, code, kinds in ITEM_WORDS + OWN_WORDS:
         m = rx.fullmatch(part)
         got = _row_params(m, kinds) if m is not None else None
         if got is not None:

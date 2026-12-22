@@ -962,7 +962,7 @@ export type PerfOverlayApartment = {
   value: number | boolean | null;
   /** the value in a few words for the apartment's tag: "42 %", "2", "valid", "87" */
   words: string | null;
-  /** its code, where the words are more than a number (Shafts: "own 2") */
+  /** its code, where the words are more than a number (Shafts: "needs 2", the fewest shafts the apartment needs when it shares none) */
   words_code?: Code;
   mark: PerfOverlayMark;
   preview: boolean;

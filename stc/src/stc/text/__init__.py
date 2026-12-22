@@ -91,7 +91,10 @@ def names(lang: str = "en") -> dict:
     criterion's id and by a group's English name), `briefpart` (the parts of a brief a check's line can lack, by the
     checker's ids: orientation, edges, entrance, apartment_type; English names them for a reader, "apartment type"),
     `piecename` (the furniture pieces with ui's English names too, for a plain sentence: `failures`), `regdocument` and
-    `regrule` (a regulation document the studio holds and the number of its rule with a word in it, by their English)."""
+    `regrule` (a regulation document the studio holds and the number of its rule with a word in it, by their English),
+    `cellrow`, `cellcolumn`, `cellheading` and `cellvalue` (the table Room types as a card and a compliance table name its
+    rows, its columns, a column's heading and what a cell holds; `cellvalue` also on and off), `step` and `stepsource`
+    (the studio's three steps and the sources of Apartments, by their English)."""
     en, lo = _doc("en")["names"], _doc(lang)["names"]
     return {k: dict(t, **(lo.get(k) or {})) for k, t in en.items()}
 

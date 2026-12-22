@@ -41,14 +41,18 @@ def test_a_page_that_sends_one_sentence_is_kept_as_before():
     assert "outcome_de" not in c3
 
 
-def test_the_german_goes_when_the_card_is_tried_again_failed_or_put_aside():
+def test_the_german_is_of_the_outcome_beside_it_and_goes_when_the_card_is_tried_again_or_put_aside():
     c = _card()
     CC.act_state(c, "start")
     CC.act_state(c, "failed", "It did not fit.", words_de="Es passte nicht.")
-    assert c["outcome"] == "It did not fit." and "outcome_de" not in c       # a reason has one language
-    c["outcome_de"] = "alt"
+    # since 2026-12-22 a reason has both languages too: the agent reads the English, a German page shows the German
+    assert (c["outcome"], c["outcome_de"]) == ("It did not fit.", "Es passte nicht.") and "It did not fit" in CC.event_of(c)
     CC.act_state(c, "start")
     assert "outcome_de" not in c
+    c["outcome_de"] = "alt"
+    CC.act_state(c, "failed", "A refusal without its German.")      # an older German never stands beside a newer English
+    assert c["outcome"] == "A refusal without its German." and "outcome_de" not in c
+    CC.act_state(c, "start")
     CC.act_state(c, "applied", "Set.", words_de="Gesetzt.")
     assert c["outcome_de"] == "Gesetzt."
     c.update(state="open")

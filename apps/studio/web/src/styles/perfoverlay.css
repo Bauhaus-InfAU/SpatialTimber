@@ -41,10 +41,11 @@ button.pf-label { margin: 0; appearance: none; }
 
 /* the legend chip: the row and its count, the cross closes the overlay */
 .pf-legend { position: absolute; left: 14px; top: 14px; z-index: 5; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 340px); padding: 3px 4px 3px 12px; border-radius: var(--st-r-pill, 999px); background: rgba(var(--sn-glass2-rgb), .95); border: 1px solid var(--st-hair); box-shadow: 0 1px 6px rgba(20, 20, 19, .1); font: 500 11.5px var(--st-sans); color: var(--st-ink); pointer-events: auto; }
-.pf-legend-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* the title is read in full: it takes a second line where the chip is at its widest, never cut */
+.pf-legend-t { flex: 0 1 auto; min-width: min-content; line-height: 1.35; text-wrap: balance; }
 /* what the colours and marks mean: ui's marks or ramp legend inside the chip (2026-12-15), without a pill of its own */
-/* never narrower than its longest word: a long German name ("Wandversprünge") else runs over the cross; the title before it gives way */
-.pf-legend-marks { display: inline-flex; align-items: center; min-width: min-content; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--st-hair); }
+/* never narrower than its longest word: a long German name ("Wandversprünge") else runs over the cross */
+.pf-legend-marks { display: inline-flex; align-items: center; flex: 0 1.8 auto; min-width: min-content; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--st-hair); }
 .pf-legend-marks:empty { display: none; }
 .pf-legend-marks .st-ramp-legend { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 11.5px; }
 .pf-legend-marks .st-mlegend { font-size: 11.5px; gap: 4px 12px; }

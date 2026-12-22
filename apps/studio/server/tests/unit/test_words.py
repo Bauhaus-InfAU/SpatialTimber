@@ -790,6 +790,9 @@ def write_fixture() -> None:
     python -c "import test_words as t; t.write_fixture()")."""
     FIXTURE.write_bytes(_fixture_text(_third_round()).encode("utf-8"))
     FIXTURE4.write_bytes(_fixture_text(_fourth_round()).encode("utf-8"))
+    import tempfile
+    with pytest.MonkeyPatch.context() as mp, tempfile.TemporaryDirectory() as tmp:
+        FIXTURE5.write_bytes(_fixture_text(_served(_fifth_round(mp, Path(tmp)))).encode("utf-8"))
 
 
 # ---- the fourth round (2026-12-22) ------------------------------------------------------------------------------------
@@ -913,3 +916,311 @@ def test_why_a_plan_cannot_be_used_carries_its_code(tmp_path):
     src = (SRC / "jobs.py").read_text(encoding="utf-8")
     for code in ("job.problem.other_apartment", "job.problem.other_subdivision", "job.problem.missing", "job.problem.no_measures", "refuse.accept.not_done"):
         assert f'"{code}"' in src and code in TX.codes(), code
+
+
+# ---- the fifth round (2026-12-22) -------------------------------------------------------------------------------------
+
+FIXTURE5 = FIXTURE.with_name("german_leftovers5.json")
+BUILDING = {"version": "B2", "fixed": True, "next": "B3", "program": {"floors": 3, "apartmentsPerCore": 4, "corridorWidth": 1.5},
+            "types": [{"name": "1r", "share": 30, "min": 27, "target": 33, "max": 40}, {"name": "2r", "share": 70, "min": 40, "target": 52, "max": 60}]}
+# the counts of a card and of a group, as `comply.count` words them (its own cases: `test_studio_chat_criteria.py`)
+COUNTS = ["Interiors in use: 13 of 13 comply now, 11 of 13 would after this change.",
+          "Interiors in use: 1 of 1 comply now, 0 of 1 would after all 16 changes. 12 more are not measured. Archive: 1 of 1,804 interiors would comply.",
+          "Interiors in use: 22 of 22 comply now. What they would after all 13 changes is counted by the next run: the change asks for a new measurement of every interior.",
+          "Interiors in use: 2 of 2 comply now. What they would after this change is counted by the next run: the change asks for a new measurement of every interior.",
+          "Interiors in use: 2 of 2 comply now, 2 of 2 would after this change. 1 more is not measured. The archive has no stored measurements to count.",
+          "No interior is in use yet, so nothing is counted for the design.", "The 7 interiors in use have no stored measurements, so their compliance cannot be counted.",
+          "What it means for the interiors in use could not be counted (KeyError: 'x').", "No interior is in use yet, so nothing is counted for the design. The archive could not be counted (OSError)."]
+# what the page says of a card it applied (web/src/texts/chat.ts `ch...`; the page's test holds the German of the two equal)
+DONE = ["Started: Floor, Apartments and Walls. The Run bar shows how far it is.",
+        "Building B3 started, a copy of B2, with the change. Floor, Apartments and Walls are empty until they run for it.",
+        "Building B3 has the change. Floor runs for it with the next Run.",
+        "S3 (G1-12) is the floor plan in use. Apartments and Walls are empty until they run for it.", "S2 is the floor plan in use again, with what was made for it.",
+        "J4/F1-02/B is in use for F1-02. Walls is out of date.", "Walls' tolerance is 10 %. Nothing ran: Run makes Walls with it.",
+        "The Apartments card has the new settings. Nothing ran: Run makes Apartments with them.", "The criterion is on in the Design Brief.",
+        "The criterion is off in the Design Brief.", "The criterion's number is 1.875 m in the Design Brief.", "The table Room types allows this type.",
+        "The table Room types no longer allows this type.", "The table Room types has 3.75 in this cell.",
+        "1r has 38 / 40 / 42 m². Building B2 started, a copy of B1: Floor, Apartments and Walls are empty until they run for it.",
+        "2r has 52 / 57 / 61 m². Floor runs for building B2 with the next Run.", "F1-02 was locked already.", "F1-02 and F1-03 were unlocked already.",
+        "Locked: F1-02, F1-03 and F1-04. Ctrl+Z undoes it.", "Unlocked: F1-02. Ctrl+Z undoes it."]
+
+
+def _brief(folder: Path) -> Path:
+    import shutil
+    from stc.floorplan import designfiles as DF
+    shutil.copytree(DF.master_dir(), folder / "brief")
+    return folder
+
+
+def _checked(monkeypatch, p: Path) -> tuple[list, list]:
+    """(one card of every kind and form the chat can offer, as `changecmd` words it; every refusal a card can meet when
+    it is pressed): the real functions on the standard's brief, the building, the locks and the settings given."""
+    from stc_studio import changecmd as CC
+    from stc_studio import locks as LK
+    known = {f"F1-0{i}" for i in range(1, 9)}
+    monkeypatch.setattr(CC, "building_now", lambda _p: BUILDING)
+    monkeypatch.setattr(CC, "kept_keys", lambda _p: ["G1-12"])
+    monkeypatch.setattr(CC.PJ, "load", lambda _p: {"subdivisions": [{"id": "S1"}, {"id": "S2"}]})
+    monkeypatch.setattr(CC.PJ, "version_of", lambda _s: "B1")
+    monkeypatch.setattr(CC.PJ, "accepted_of", lambda _p, _s: {"F1-02": "J2/F1-02/A"})
+    monkeypatch.setattr(LK, "locks_of", lambda _p, _s: {"F1-01": {"locked": True}})
+    from stc_studio import designs as DS
+    monkeypatch.setattr(DS, "fit_of", lambda _p, design, *_a, **_k: {"why": None if design.endswith("B") else "the outline of F1-02 has changed since J3 drew it"})
+    src = {"document": "demo_rules.pdf", "rule": "3.2", "words": "Habitable rooms at most 2.0 times as long as wide"}
+    good = [{"do": "run", "from": "floor"}, {"do": "run", "from": "apartments"}, {"do": "run", "from": "walls"}, {"do": "run", "steps": "due"},
+            {"do": "run", "steps": "due", "stop_after": "apartments"},
+            {"do": "building", "storeys": 4}, {"do": "building", "per_core": 5}, {"do": "building", "corridor": 2}, {"do": "building", "mix": {"1r": 40, "2r": 60}},
+            {"do": "building", "storeys": 4, "corridor": 1.75, "mix": {"1r": 40, "2r": 60}},
+            {"do": "floor_plan", "rank": 1}, {"do": "floor_plan", "id": "S2"}, {"do": "floor_plan", "id": "G1-12"},
+            {"do": "option", "apartment": "F1-02", "design": "J4/F1-02/B"},
+            {"do": "step_setting", "step": "walls", "tolerance": 10}, {"do": "step_setting", "step": "apartments", "sources": {"generated": True}},
+            {"do": "step_setting", "step": "apartments", "sources": {"stretched": False}}, {"do": "step_setting", "step": "apartments", "tries": 9},
+            {"do": "step_setting", "step": "apartments", "collect": 3}, {"do": "step_setting", "step": "apartments", "redo_unlocked": True},
+            {"do": "step_setting", "step": "apartments", "sources": {"generated": True, "archive": False}, "tries": 9, "collect": 3, "redo_unlocked": True},
+            {"do": "criterion", "id": "short-hall", "on": True}, {"do": "criterion", "id": "loggia-entry", "on": False},
+            {"do": "criterion", "id": "apartment-living-area", "on": True}, {"do": "criterion", "id": "loggia-largest-area", "on": True},
+            {"do": "criterion", "id": "max-elongation", "value": "2.0", "source": src}, {"do": "criterion", "id": "window-habitable", "value": "1.875"},
+            {"do": "criterion", "id": "apartment-living-area", "value": "42.5", "number": 2},
+            {"do": "room_type", "row": "Bedroom", "column": "min_area", "value": "14"}, {"do": "room_type", "row": "WC", "column": "count", "apartment": "4r", "value": "1"},
+            {"do": "room_type", "row": "Loggia", "column": "count", "value": "1"}, {"do": "room_type", "row": "Storage room", "column": "allowed", "value": True},
+            {"do": "room_type", "row": "Children's room", "column": "min_width", "apartment": "4r", "value": "2.5"},
+            {"do": "room_type", "row": "Loggia", "column": "max_area", "value": "6.25"}, {"do": "room_type", "row": "WC", "column": "count", "value": "0-2"},
+            {"do": "mix_area", "type": "1r", "min": 38, "target": 40, "max": 42},
+            {"do": "lock", "apartments": ["F1-02", "F1-03"], "locked": True}, {"do": "lock", "apartments": ["F1-01"], "locked": False},
+            {"do": "lock", "apartments": sorted(known), "locked": True}]
+    cards = []
+    for c in good:
+        got, why = CC._one(p, c, "S1", known, {"count": 35, "in_use": 3})
+        assert why is None, (c, why)
+        cards.append(got)
+    monkeypatch.setattr(CC, "building_now", lambda _p: dict(BUILDING, fixed=False))
+    cards.append(CC._one(p, {"do": "building", "storeys": 4}, "S1", known, None)[0])
+    monkeypatch.setattr(CC, "building_now", lambda _p: BUILDING)
+    bad = [({"do": "run", "from": "walls"}, None), ({"do": "building", "storeys": 3}, "S1"), ({"do": "building", "mix": {"1r": 50, "3r": 50}}, "S1"),
+           ({"do": "floor_plan", "rank": 40}, "S1"), ({"do": "floor_plan", "id": "S1"}, "S1"),
+           ({"do": "option", "apartment": "F1-02", "design": "J4/F1-02/B"}, None), ({"do": "option", "apartment": "F9-01", "design": "J4/F9-01/B"}, "S1"),
+           ({"do": "option", "apartment": "F1-02", "design": "J2/F1-02/A"}, "S1"), ({"do": "option", "apartment": "F1-02", "design": "J3/F1-02/C"}, "S1"),
+           ({"do": "step_setting", "step": "walls", "tolerance": 5}, "S1"), ({"do": "step_setting", "step": "apartments", "tries": 5}, "S1"),
+           ({"do": "step_setting", "step": "apartments", "sources": {"archive": False, "stretched": False, "project": False}}, "S1"),
+           ({"do": "criterion", "id": "no-line", "on": True}, "S1"), ({"do": "criterion", "id": "max-elongation", "on": True}, "S1"),
+           ({"do": "criterion", "id": "short-hall", "on": False}, "S1"), ({"do": "criterion", "id": "max-elongation", "value": "2.5"}, "S1"),
+           ({"do": "criterion", "id": "room-one-piece", "value": "2"}, "S1"), ({"do": "criterion", "id": "max-corners", "value": "3"}, "S1"),
+           ({"do": "room_type", "row": "Bedroom", "column": "min_area", "value": "9.04"}, "S1"),
+           ({"do": "room_type", "row": "Bedroom", "column": "min_area", "apartment": "4r", "value": "9.04"}, "S1"),
+           ({"do": "mix_area", "type": "1r", "min": 27, "target": 33, "max": 40}, "S1"),
+           ({"do": "lock", "apartments": ["F1-02"], "locked": True}, None), ({"do": "lock", "apartments": ["F9-01", "F9-02"], "locked": True}, "S1"),
+           ({"do": "lock", "apartments": ["F1-01"], "locked": True}, "S1"), ({"do": "lock", "apartments": ["F1-02", "F1-03"], "locked": False}, "S1")]
+    refused = []
+    for c, sid in bad:
+        got, why = CC._one(p, c, sid, known, None)
+        assert got is None and why, c
+        refused.append(why)
+    monkeypatch.setattr(CC, "kept_keys", lambda _p: [])
+    refused.append(CC._one(p, {"do": "floor_plan", "rank": 1}, "S1", known, None)[1])
+    return cards, refused
+
+
+def _facts(n: int, rooms: list, loggia=None, doors=(), entrance="h") -> dict:
+    """Stored facts as `extra_checks` reads them: the rooms (letter, type, area), a loggia (letter, area, entered from)."""
+    zones = {"list": {"types": [{"name": "Loggia", "outdoor": True, "counts": False}]},
+             "judged": [] if loggia is None else [{"type": "Loggia", "char": loggia[0], "area_m2": loggia[1], "doors": [{"from_type": loggia[2]}]}]}
+    return {"meas": {"m": {"rooms": [{"char": c, "type": t, "plan2": {"clear_area_m2": a}} for c, t, a in rooms],
+                           "apartment": {"type": f"{n}r", "plan2": {"entrance_room": entrance, "doors": [{"rooms": list(d)} for d in doors], "openings": []}}}},
+            "zones": zones, "letters": {}, "brief": {}}
+
+
+FACTS = {
+    "met": _facts(2, [("h", "Corridor", 6), ("a", "Living room", 25), ("b", "Bedroom", 15), ("c", "Bathroom", 6)], ("g", 4.5, "Living room"), ("hb", "hc", "ha")),
+    "not": _facts(3, [("h", "Corridor", 6), ("a", "Living room", 40), ("b", "Bedroom", 25), ("c", "Bathroom", 8), ("d", "Children", 12)], ("g", 7.03, "Bedroom"),
+                  ("ha", "ab", "bc", "hd")),
+    "one": _facts(1, [("h", "Corridor", 4), ("a", "Studio", 28), ("c", "Bathroom", 5)], None, ("ha", "hc")),
+}
+
+
+def _sheet_checks(p: Path) -> dict:
+    """The served check of a plan whose job had the studio's five own lines in force: with facts that meet them, with
+    facts that do not, of a one-room apartment, and without facts."""
+    from stc.floorplan import extra_checks as EX
+    from stc_studio import criteria_text as CT
+    from stc_studio import sheet as SH
+    d = _brief(p / "agent")
+    (d / "brief").rename(d / "design")
+    f = d / "design" / "criteria.md"
+    text = f.read_text(encoding="utf-8")
+    for lid in EX.ids():
+        text = CT.check_added(text, lid, True)
+    f.write_bytes(text.encode("utf-8"))
+    left = "no tool knows this line (a line the project added or reworded under a new id); judge it yourself"
+    chk = {"valid": True, "target": True, "failures": [], "lines": [
+        {"file": "criteria", "id": "programme-rooms", "covered": True, "verdict": "met", "how": "tool", "why": "R1: pass", "tool": "the plan checker"},
+        *[{"file": "criteria", "id": lid, "covered": False, "verdict": None, "how": "judgement", "why": left} for lid in EX.ids()],
+        {"file": "criteria", "id": "a-line-of-the-project", "covered": False, "verdict": None, "how": "judgement", "why": left}]}
+    out = {"stored": chk}
+    for k in ("met", "not", "one", "none"):
+        own = SH.OwnChecks(p, p)
+        own._facts = lambda _pid, _plan, k=k: FACTS.get(k)
+        out[k] = SH._check_codes(own.lines_of("J1/F1-01/A", chk, {}))
+    return out
+
+
+def _settings_rows() -> list:
+    """Every criteria line with numbers as a compliance table holds it (`limit` the numbers as the line writes them), a
+    rule that sets one of several numbers, a zone's rule and a line under another title."""
+    from stc.floorplan import designfiles as DF
+    from stc.floorplan import extra_checks as EX
+    from stc_studio import comply as CP
+    lines = [x for x in DF.load(DF.master_dir())["criteria"] if x.get("bold")]
+    for lid in EX.ids():
+        lines += [x for x in DF.parse("# Criteria\n\n## X\n\n" + EX.file_line(lid), "criteria") if x.get("bold")]
+    rows = [{"criterion": x["id"], "name": CP.name_of(x), "limit": ", ".join(x["bold"])} for x in lines]
+    rows += [{"criterion": "apartment-living-area", "name": "Apartment living area", "limit": "42.5 m²", "limit_number": 2},
+             {"criterion": "sleeping-rooms-off-the-hall", "name": "Bedrooms off the hall", "limit": "1"},
+             {"criterion": "apartment-living-area", "name": "Apartment living area", "limit": "42.5 m²"},
+             {"criterion": "programme-rooms", "name": "Loggia", "zone": {"id": "loggia", "name": "Loggia"}, "limit": "1"},
+             {"criterion": "max-corners", "name": "Few corners", "limit": "6"}]
+    return [dict(r, rule=str(i), source="s", checkable=True, failing=[], why=None) for i, r in enumerate(rows, 1)]
+
+
+def _fifth_round(monkeypatch, p: Path) -> dict:
+    """The fifth round's answers as the page gets them: every kind of change card, what happened to one and why one could
+    not be applied, the counts, a compliance table's numbers, the Check tab with the studio's own checks, a shaft tag."""
+    from stc_studio import changecmd as CC
+    from stc_studio import changewords as CGW
+    from stc_studio import comply as CP
+    from stc_studio import texts as T
+    checked, refused = _checked(monkeypatch, _brief(p / "p"))
+    cards = [CC.card_of(c, i) for i, c in enumerate(checked, 1)]
+    done = [dict(cards[0], id=100 + i, state="applied", outcome=w) for i, w in enumerate(DONE)]
+    failed = [dict(cards[0], id=200 + i, state="failed", outcome=w) for i, w in enumerate(refused + [
+        "the Run button would run Floor, Apartments and Walls now, not Apartments and Walls alone: the steps have changed since this card was made",
+        "the change could not be checked: KeyError('x')", "It could not be applied."])]
+    failed.append(dict(cards[0], id=300, state="applying", started=0.0, outcome=None))
+    counts = [CGW.with_count({"type": "change_group", "id": 1, "title": "demo_rules.pdf", "cards": [1], "count": {"words": w}}) for w in COUNTS]
+    rows = _settings_rows()
+    table = {"type": "compliance", "id": 1, "document": "demo_rules.pdf", "rules": rows, "apartments": {}, "all": {}}
+    return {"stored": cards, "cards": [CC.view(c) for c in cards], "done": [CC.view(c) for c in done], "failed": [CC.view(c) for c in failed], "refused": refused,
+            "counts": counts, "stored_table": table, "table": CP.text_codes(table), "checks": _sheet_checks(p / "job"),
+            "shaft_tag": T.message_of(T.soft("needs 2", "shafts.own", n=2))}
+
+
+def _served(got: dict) -> dict:
+    """What of `_fifth_round` a page gets: the page's fixture (the stored records and the raw refusals left out)."""
+    return {k: v for k, v in got.items() if k not in ("stored", "refused", "stored_table")}
+
+
+def test_the_fifth_rounds_words_carry_codes_and_the_pages_fixture_is_what_the_server_gives(monkeypatch, tmp_path):
+    got = _fifth_round(monkeypatch, tmp_path)
+    de = lambda ms, sep=" ": sep.join(TX.say(m["code"], m["params"], "de") for m in ms)      # noqa: E731
+    # every word of the studio's on every kind of card has a code; the stored card is untouched and stays English
+    for c, stored in zip(got["cards"], got["stored"]):
+        assert not [k for k in stored if k.endswith(("_code", "_codes"))]
+        assert {k: v for k, v in c.items() if not k.endswith(("_code", "_codes")) and k != "source"} == {k: v for k, v in stored.items() if k != "source"}
+        assert c["title_code"] and c["words_codes"] and c["effect_codes"], c["title"]
+        assert " ".join(m["text"] for m in c["words_codes"]) == c["words"] and " ".join(m["text"] for m in c["effect_codes"]) == c["effect"]
+        for k in ("name", "before", "after"):
+            if k in c:
+                assert c[f"{k}_code"]["text"] == c[k] and (c[f"{k}_code"]["code"] or re.match(r"\d", c[k])), c[k]
+        assert "{" not in de([c["title_code"], *c["words_codes"], *c["effect_codes"]])
+    by = {c["title"]: c for c in got["cards"]}
+    wc = by["WC, number in 4 room apartments: 0-1 to 1"]
+    assert de([wc["name_code"]]) == "WC, Anzahl in 4-Zimmer-Wohnungen" and de([wc["before_code"]]) == "höchstens 1"
+    assert de([by["Storage room, may be drawn: no to yes"]["name_code"]]) == "Abstellraum, darf gezeichnet werden"
+    assert de(by["Change Apartments' settings"]["words_codes"]) == (
+        "Ändert auf der Karte Wohnungen: „Archiv wie gezeichnet“ deaktiviert; „Layout Generator“ aktiviert; Höchstzahl der Versuche je Wohnung von 5 auf 9; "
+        "zu sammelnde Grundrisse von 1 auf 3; „Auch nicht gesperrte Wohnungen neu berechnen“ aktiviert.")
+    assert de(by["Change the building's programme"]["words_codes"]) == (
+        "Ändert das Programm der Entwurfsvorgaben: Geschosse von 3 auf 4; Flurbreite von 1,5 auf 1,75 m; Wohnungsmix 1 Zi. 40 %, 2 Zi. 60 %.")
+    assert de([by["Lock F1-02 and F1-03"]["title_code"]]) == "F1-02 und F1-03 sperren"
+    # what happened, why not (for a reader: without the command's name and what the agent should write instead), the counts
+    assert all(c["outcome_code"]["text"] == c["outcome"] for c in got["done"])
+    for c in got["failed"]:
+        assert c["outcome_code"] and c["outcome_code"]["text"] == c["outcome"], c["outcome"]
+        assert not re.match(r"[a-z_]+: ", c["outcome"]) and "{" not in c["outcome"] and "from: \"" not in c["outcome"], c["outcome"]
+    out = {c["outcome"]: de([c["outcome_code"]]) for c in got["failed"]}
+    assert out['"No elongated habitable rooms" is on already'] == "das Kriterium „Keine lang gestreckten Aufenthaltsräume“ ist bereits aktiv"
+    assert out["J3/F1-02/C cannot be put in use: the outline of F1-02 has changed since J3 drew it"].startswith("J3/F1-02/C lässt sich nicht einsetzen: ")
+    for g in got["counts"]:
+        c = g["count"]
+        assert c["words_codes"] and " ".join(m["text"] for m in c["words_codes"]) == c["words"]
+    assert de(got["counts"][1]["count"]["words_codes"]) == ("Eingesetzte Grundrisse: Jetzt erfüllt 1 von 1 die Kriterien, nach allen 16 Änderungen 0 von 1. "
+                                                           "12 weitere sind nicht gemessen. Archiv: Danach erfüllt 1 von 1804 Grundrissen die Kriterien.")
+    # the compliance table: every line of the standard and of the studio's own checks says what its number means
+    rows = got["table"]["rules"]
+    said = {r["criterion"]: de(r["limit_codes"]) for r in rows[:-5]}
+    assert all(said.values()) and [r["limit"] for r in rows[:-5]] == [r["limit"] for r in got["stored_table"]["rules"][:-5]]
+    assert said["furniture-quality-threshold"] == "mindestens 90 Punkte" and said["sleeping-rooms-off-the-hall"] == "ohne Ausnahme"
+    assert said["sanitary-rooms-off-the-hall"] == "ab 2 Zimmern"
+    assert said["apartment-living-area"] == "mindestens 35 m², höchstens 40 / 55 / 75 / 90 / 105 m² bei 1 bis 5 Zimmern"
+    assert [de(r["limit_codes"]) for r in rows[-5:]] == ["höchstens 42,5 m² bei 1 Zimmer", "höchstens 1 Ausnahme", "", "", ""] and rows[-2]["limit"] is None
+    # the Check tab: the studio's own verdict and words, named as its own; the stored check and the other lines as they were
+    checks = got["checks"]
+    own = {k: {ln["id"]: ln for ln in checks[k]["lines"] if ln.get("by") == "studio"} for k in ("met", "not", "one", "none")}
+    assert all(set(x) == {"apartment-living-area", "no-walk-through-bedroom", "sanitary-rooms-off-the-hall", "loggia-off-living-room-or-studio", "loggia-largest-area"} for x in own.values())
+    assert not any("by" in ln for ln in checks["stored"]["lines"]) and all(ln["verdict"] is None for ln in checks["stored"]["lines"][1:])
+    assert {v["verdict"] for v in own["met"].values()} == {"met"} and {v["verdict"] for v in own["not"].values()} == {"not met"} and {v["verdict"] for v in own["none"].values()} == {"not measured"}
+    for k in own:
+        assert (checks[k]["valid"], checks[k]["target"]) == (True, True) and checks[k]["lines"][-1]["verdict"] is None
+        assert all(m["code"] for ln in own[k].values() for m in ln["why_codes"]), own[k]
+    assert de(own["met"]["apartment-living-area"]["why_codes"]) == ("Wohnfläche 54,25 m² (Loggia mit 4,5 m² zur Hälfte angerechnet), zulässig sind 35 bis 57,25 m² "
+                                                                   "(55 m² und 2,25 m² angerechnete Loggiafläche)")
+    assert de(own["not"]["loggia-largest-area"]["why_codes"]) == "Loggia „g“ mit 7,03 m², Höchstwert 6,25 m² für 3 Zimmer"
+    assert de(own["not"]["no-walk-through-bedroom"]["why_codes"]) == "Bad „c“ ist nur durch Schlafzimmer „b“ erreichbar"
+    assert FIXTURE5.read_text(encoding="utf-8") == _fixture_text(_served(got)), f"{FIXTURE5.name} is not what the server gives: write it anew (write_fixture)"
+
+
+def test_every_sentence_of_a_card_stands_in_the_code_that_words_it():
+    """The templates of the words the test above gives as written (the counts, the refusals of a card's state) against
+    their sources: a wording changed in `comply.count` or `changecmd.py` without its template fails here, and not
+    silently as English on a German page. The cards' own words come from the real functions above; what the page says
+    of an applied card is held by the page's test (tests/germanLeftovers5.test.ts)."""
+    text = re.sub(r'["\']\s*\n\s*(?:\+\s*)?f?["\']', "", "\n".join((SRC / f).read_text(encoding="utf-8") for f in (
+        "changecmd.py", "comply.py", "criteria_text.py", "chat.py"))).replace('\\"', '"')
+    en, missing = TX.own("en"), []
+    for c in [c for c in en if c.startswith(("change.count.", "refuse.change.", "change.no.failed", "change.no.page_gone", "change.no.not_checked"))]:
+        # ("this change" and "all 3 changes" are put in by the code)
+        longest = max(re.sub(r"\{[^{}]*\}|this change|all \{n\} changes| changes", "\x00", en[c]).split("\x00"), key=len).strip(" .,:;\"")
+        if longest not in text:
+            missing.append((c, longest))
+    assert missing == [], missing
+    # the names a card's sentences read through: the steps, the sources and the table's headings are the code's own
+    from stc_studio import changecmd as CC
+    from stc.floorplan import roomtypes as RT
+    names = TX.names("en")
+    assert set(names["step"]) == set(CC.STEP_NAMES.values()) and set(names["stepsource"]) == set(CC.SOURCE_NAMES.values())
+    assert {f"{w} ({RT.SIZE_UNIT[k]})" for k, w in RT.SIZE_WORDS.items()} <= set(names["cellheading"])
+
+
+def test_a_failed_card_keeps_the_english_for_the_agent_and_the_german_beside_it():
+    from stc_studio import changecmd as CC
+    card = {"id": 1, "title": "t", "state": "open"}
+    assert CC.act_state(card, "start", now=1.0) is None
+    assert CC.act_state(card, "failed", "a run is going", now=2.0, words_de="ein Durchlauf läuft") is None
+    assert (card["outcome"], card["outcome_de"]) == ("a run is going", "ein Durchlauf läuft") and "a run is going" in CC.event_of(card)
+    assert CC.act_state(card, "start", now=3.0) is None and "outcome_de" not in card
+    assert W.refusal(CC.act_state(card, "start", now=4.0)).code == "refuse.change.applying"
+
+
+def test_the_sheets_own_checks_measure_nothing_and_leave_a_check_alone_that_has_none_of_their_lines(monkeypatch, tmp_path):
+    """`sheet.OwnChecks`: a check without the studio's lines is given back as it is, the store is not asked; with them the
+    stored facts alone are read, and a plan the store does not know says so."""
+    from stc_studio import candidates as C
+    from stc_studio import jobs as J
+    from stc_studio import sheet as SH
+    asked = []
+    monkeypatch.setattr(C, "stored_facts", lambda *a: asked.append(a[2]) or None)
+    monkeypatch.setattr(J, "plan_brief", lambda _p, _pid: {"id": "b"})
+    monkeypatch.setattr(C, "measure_facts", None, raising=False)
+    own = SH.OwnChecks(tmp_path, tmp_path)
+    plain = {"valid": True, "lines": [{"file": "criteria", "id": "programme-rooms", "verdict": "met", "why": "R1: pass"}]}
+    assert own.lines_of("J1/F1-01/A", plain, {"rows": []}) is plain and own.lines_of("J1/F1-01/A", None, None) is None and asked == []
+    d = _brief(tmp_path / "agent")
+    (d / "brief").rename(d / "design")
+    from stc_studio import criteria_text as CT
+    f = d / "design" / "criteria.md"
+    f.write_bytes(CT.check_added(f.read_text(encoding="utf-8"), "loggia-largest-area", True).encode("utf-8"))
+    before = {x: x.read_bytes() for x in tmp_path.rglob("*") if x.is_file()}
+    chk = {"valid": True, "target": False, "lines": [{"file": "criteria", "id": "loggia-largest-area", "verdict": None, "how": "judgement", "why": "judge it yourself"}]}
+    got = own.lines_of("J1/F1-01/A", chk, {"rows": []})
+    assert asked == [{"rows": []}] and got["lines"][0]["verdict"] == "not measured" and got["lines"][0]["why"] == SH.NO_FACTS and got["lines"][0]["by"] == "studio"
+    assert (got["valid"], got["target"]) == (True, False) and chk["lines"][0]["verdict"] is None
+    assert {x: x.read_bytes() for x in tmp_path.rglob("*") if x.is_file()} == before

@@ -450,7 +450,7 @@ def overlay(p, sid: str, scope: dict) -> dict:
         a = res["apartments"].get(i) or {}
         v = a.get("own") if inf["state"] == "ok" and a.get("known") else None
         apts.append(T.beside({"apartment": i, "floor": inf.get("floor"), "design": inf["design"], "state": inf["state"],
-                              "value": v, "words": None if v is None else _c(f"own {v}", "own", n=v), "mark": "none",
+                              "value": v, "words": None if v is None else _c(f"needs {v}", "own", n=v), "mark": "none",
                               "preview": False, "draft": False, "stale": False,
                               "issues": sum(1 for x in res["appliances"] if x["apartment"] == i and x["band"] != "soft"), "why": inf["why"]},
                              "words"))

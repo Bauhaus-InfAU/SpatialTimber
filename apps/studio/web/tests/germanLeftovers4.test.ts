@@ -126,10 +126,10 @@ test("the legend chip of a measure: the row by its name and the count, in the la
 
 test("an apartment's tag while a measure is shown: its words by their code, a number with its comma, the Check's verdict", () => {
   const tag = (value: number | boolean, words: string, words_code: Code = null) => ({ apartment: "F1-01", floor: 1, design: "J1/F1-01/A", state: "ok", value, words, words_code, mark: "none", preview: false, draft: false, stale: false, issues: 0, why: null }) as Parameters<typeof tagWords>[0];
-  const own = tag(2, "own 2", { text: "own 2", code: "shafts.own", params: { n: 2 } });
+  const own = tag(2, "needs 2", { text: "needs 2", code: "shafts.own", params: { n: 2 } });
   const all = [own, tag(87.5, "87.5"), tag(0.42, "42 %"), tag(true, "valid"), tag(false, "not valid")];
-  assert.deepEqual(all.map((a) => tagWords(a)), ["own 2", "87.5", "42 %", "valid", "not valid"]);
-  german(() => assert.deepEqual(all.map((a) => tagWords(a)), ["eigene 2", "87,5", "42 %", "gültig", "nicht gültig"]));
+  assert.deepEqual(all.map((a) => tagWords(a)), ["needs 2", "87.5", "42 %", "valid", "not valid"]);
+  german(() => assert.deepEqual(all.map((a) => tagWords(a)), ["2 nötig", "87,5", "42 %", "gültig", "nicht gültig"]));
 });
 
 test("the ramp's ends: the shafts' bands by their codes, a place that is a wall jog, one of a thing in the singular", () => {

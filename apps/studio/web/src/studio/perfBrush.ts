@@ -235,11 +235,14 @@ export const tickTitle = (u: PerfUnits, i: number): string => (u.values[i] ? one
  *  the plan draws as the Archive does (ui/MeasureMarks.tsx). */
 export type PaintUnit = { apartment: string; room: string | null; t: number; miss: boolean; words?: string; value?: number; yes?: boolean };
 /** `ends`: the ramp's two ends in words, for the plan's legend: the poor one (oat) and the good one (clay). */
-export type Paint = { line: string; title: string; units: PaintUnit[]; ends?: { poor: string; good: string } };
+export type Paint = { line: string; title: string; units: PaintUnit[]; ends?: RampEnds };
+/** `one`: both ends say the same words, because every unit has the same value ("same") or values that differ less than
+ *  the words show ("about"): the legend then names the value once and draws no ramp. */
+export type RampEnds = { poor: string; good: string; one?: "same" | "about" };
 
 /** The two ends of a line's ramp in words: a yes/no line's two answers, a number line's worst and best value on its
  *  axis (Shafts: its last and first band); null without a unit. */
-export function endsOf(u: PerfUnits, s: Strip = stripOf(u)): { poor: string; good: string } | null {
+export function endsOf(u: PerfUnits, s: Strip = stripOf(u)): RampEnds | null {
   if (!s.ticks.length) return null;
   const T = textsIn(PERF);
   if (u.kind === "yesno") return { poor: specWord(u, "yes") ?? T.yes, good: specWord(u, "no") ?? T.no };
@@ -249,7 +252,8 @@ export function endsOf(u: PerfUnits, s: Strip = stripOf(u)): { poor: string; goo
   const [poor, good] = s.worse === "higher" ? [s.hi, s.lo] : [s.lo, s.hi];
   // a range target is placed by its distance from the range: its good end is "in the range"
   if (u.target?.better === "range") return { poor: T.farFromTarget, good: T.inTargetRange };
-  return { poor: unitValueWords(poor, u), good: unitValueWords(good, u) };
+  const ends = { poor: unitValueWords(poor, u), good: unitValueWords(good, u) };
+  return ends.poor === ends.good ? { ...ends, one: s.hi - s.lo <= 1e-9 ? "same" : "about" } : ends;
 }
 
 /** What the plan colours of a line: every unit with a value, along the strip's gradient. */

@@ -247,7 +247,7 @@ export const FRAME = texts({
   stepsStay: [(names: string[]) => ` ${names.join(" and ")} stay${names.length === 1 ? "s" : ""}.`, (names: string[]) => ` ${names.join(" und ")} ${names.length === 1 ? "bleibt" : "bleiben"}.`],
   willFloorKept: [(kept: number) => `will take the first of ${kept} kept`, (kept: number) => `nimmt den ersten von ${kept} behaltenen`],
   willFloorBest: ["will generate and take the best", "generiert und nimmt den besten"],
-  willWalls: ["will run on the interiors then in use", "rechnet mit den dann verwendeten Grundrissen"],
+  willWalls: ["will run on the interiors then in use", "rechnet mit den dann eingesetzten Grundrissen"],
   decidedBy: [
     (criterion: string, lead: number, over: string) => `decided by ${criterion} (+${leadWords(lead, "en")} points over ${over})`,
     (criterion: string, lead: number, over: string) => `entschieden durch ${criterion} (+${leadWords(lead, "de")} Punkte vor ${over})`,

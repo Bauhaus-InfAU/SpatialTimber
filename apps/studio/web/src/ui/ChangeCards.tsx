@@ -11,12 +11,12 @@
 // the page tests render it without the chat's styles.
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { anyChangeBusy, applyCards, canApply, changeBusy, changeHostRev, changeWait, onChangeHost, outcomeShown } from "../studio/changeCommands";
+import { anyChangeBusy, applyCards, canApply, changeBusy, cardSaid, cardSentences, changeHostRev, changeWait, countSaid, onChangeHost, outcomeShown } from "../studio/changeCommands";
 import type { ApplyDeps, ChangeCard, ChangeGroup } from "../studio/changeCommands";
 import { Icon } from "./Header";
 import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
-import { said, useServerTexts } from "../texts/server";
+import { said, saidError, useServerTexts } from "../texts/server";
 import { documentSaid, ruleNoSaid } from "../texts/titles";
 
 /** Why a run waits for the cards of a document before it (the English; `runWaits` says it in the language shown). */
@@ -37,15 +37,15 @@ export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, c
       <span className="sn-options-from">
         {t.changeHead(t.changeKind(card.command.do), src?.rule ? t.ruleWords(ruleNoSaid(src.rule)) : null)}
       </span>
-      <p className="sn-options-q">{delta ? card.name : card.title}</p>
+      <p className="sn-options-q">{delta ? cardSaid(card, "name", card.name!) : cardSaid(card, "title", card.title)}</p>
       {delta ? (
-        <p className="sn-chdelta" title={card.words}>
-          <span>{card.before}</span>
+        <p className="sn-chdelta" title={cardSentences(card, "words", card.words)}>
+          <span>{cardSaid(card, "before", card.before!)}</span>
           <span aria-hidden="true">→</span>
-          <strong>{card.after}</strong>
+          <strong>{cardSaid(card, "after", card.after!)}</strong>
         </p>
       ) : (
-        <p className="sn-archive-note">{card.words}</p>
+        <p className="sn-archive-note">{cardSentences(card, "words", card.words)}</p>
       )}
       {src && (
         <p className="sn-chsource" title={documentSaid(src.document)}>
@@ -54,9 +54,9 @@ export function ChangeCardView({ card, wait, busy, onApply, onNotNow, grouped, c
         </p>
       )}
       {/* the count was made when the card was offered: it stands only until a card of its document is applied or put aside */}
-      {card.count && counted !== false && state !== "applied" && state !== "dismissed" && <p className="sn-chcount">{card.count.words}</p>}
-      <p className="sn-archive-note">{card.effect}</p>
-      {state === "failed" && <p className="sn-invalid">{t.notApplied(card.outcome)}</p>}
+      {card.count && counted !== false && state !== "applied" && state !== "dismissed" && <p className="sn-chcount">{countSaid(card.count)}</p>}
+      <p className="sn-archive-note">{cardSentences(card, "effect", card.effect)}</p>
+      {state === "failed" && <p className="sn-invalid">{t.notApplied(outcomeShown(card))}</p>}
       {open && (
         <div className="sn-archive-act">
           <button type="button" className="st-btn st-btn--sm st-btn--primary" disabled={!!wait} onClick={onApply} title={wait ?? t.nothingBefore}>
@@ -102,7 +102,7 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
   const notNow = (c: ChangeCard) => {
     void deps
       .act(folder, c.id, "dismiss")
-      .catch((e) => say?.(e instanceof Error ? e.message : String(e), true))
+      .catch((e) => say?.(saidError(e), true))
       .then(() => deps.changed?.());
   };
   const view = (c: ChangeCard, i: number, grouped: boolean, counted = true) => (
@@ -138,7 +138,7 @@ export function ChangeCards({ cards, groups, folder, deps, say }: { cards: reado
         </span>
         <p className="sn-options-q">{documentSaid(g.title)}</p>
         <p className="sn-archive-note">{g.verified ? t.rulesVerified : t.rulesRead}</p>
-        {g.count && fresh && <p className="sn-chcount">{g.count.words}</p>}
+        {g.count && fresh && <p className="sn-chcount">{countSaid(g.count)}</p>}
         {members.map(([x, k]) => view(x, k, true, fresh))}
         {todo.length > 1 && (
           <button type="button" className="st-btn st-btn--sm st-btn--secondary sn-confirm-all" disabled={!!wait || working} onClick={() => apply(todo)} title={wait ?? t.applyAllDocTitle}>
