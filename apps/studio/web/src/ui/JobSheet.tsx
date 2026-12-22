@@ -26,6 +26,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { ComponentProps } from "react";
 import { useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
+import { typeSaid } from "../texts/performance";
+import { titleSaid } from "../texts/titles";
 import { useSaid } from "../texts/server";
 import { fmtCost, fmtSecs, usageNote } from "../design/model";
 import type { AptDesigns, JobView, SheetPlan } from "../studio/contract";
@@ -146,11 +148,11 @@ function TaskApartments({ groups, shownOf, designs, typeOf, onShow }: {
             const unmet = p.unmet ?? null;
             return (
               <tr key={g.apartment} onClick={() => onShow(g.apartment, p.proposal)} title={t.showOnPlan(p.proposal)}>
-                <td><b>{g.apartment}</b>{type ? ` · ${type}` : ""}</td>
+                <td><b>{g.apartment}</b>{type ? ` · ${typeSaid(type)}` : ""}</td>
                 <td className="num">{area !== null ? t.m2(area) : "–"}</td>
                 <td>{sourceWord(p.source) ?? "–"}</td>
                 <td>{variant}</td>
-                <td className={unmet?.length ? "sn-unmet" : undefined} title={unmet?.length ? `${unmetTitle(unmet)}: ${unmet.map((u) => u.name).join(", ")}` : undefined}>
+                <td className={unmet?.length ? "sn-unmet" : undefined} title={unmet?.length ? `${unmetTitle(unmet)}: ${unmet.map((u) => titleSaid("criterion", u.id, u.name)).join(", ")}` : undefined}>
                   {criteriaWords(unmet)}
                 </td>
               </tr>

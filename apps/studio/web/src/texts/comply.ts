@@ -28,6 +28,13 @@ const MISSED_DE: Record<Missed, (name: string) => string> = {
   none: (n) => `${n} fehlt`, few: (n) => `zu wenige: ${n}`, many: (n) => `zu viele: ${n}`,
 };
 
+/** Why a run left an apartment empty, in the server's English with its count of one in the singular: the server's words
+ *  stay "1 interiors of this shape, none complies" (they are stored and matched by their pattern), a page says "1
+ *  interior of this shape, it does not comply". */
+export const oneInterior = (en: string): string =>
+  en.replace(/(?<=^|; )1 interiors of this shape( in the archive)?, none complies/, (_m, where: string | undefined) => `1 interior of this shape${where ?? ""}, it does not comply`)
+    .replace(/(?<=^|; )1 more do not comply on their own shape and were not tried/, "1 more does not comply on its own shape and was not tried");
+
 export const COMPLY = texts({
   noInterior: ["no interior in use", "kein Grundriss eingesetzt"],
   notMeasured: ["not measured", "nicht gemessen"],

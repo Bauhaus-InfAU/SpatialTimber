@@ -7,15 +7,17 @@
 import { useTexts } from "@spatialtimber/ui/lang";
 import type { PlanFlag } from "../studio/planFlags";
 import { DESIGNS } from "../texts/designs";
+import { useSaid } from "../texts/server";
 
 export function PlanFlags({ flags, where }: { flags: readonly PlanFlag[]; where: "sheet" | "list" | "bar" }) {
   const t = useTexts(DESIGNS);
+  const say = useSaid();
   if (!flags.length) return null;
   return (
     <ul className={`pf-flags pf-${where}`} aria-label={t.flagsAria}>
       {flags.map((f, i) => (
         <li key={`${f.part}-${i}`} className={`pf-flag t-${f.tone}`} title={f.part ? t.fromPart(f.part) : undefined}>
-          {f.words}
+          {say(f.words, f.words_code)}
         </li>
       ))}
     </ul>

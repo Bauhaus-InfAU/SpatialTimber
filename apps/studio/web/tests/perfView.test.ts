@@ -160,21 +160,21 @@ test("the building: the headlines count units (PERFORMANCE.md 8.2) with the arch
   const v = panelView(G.building);
   const h = Object.fromEntries(v.rows.map((r) => [r.title, r.headline]));
   assert.equal(h.Check, "7 of 9 valid · F1-05, F1-07");
-  assert.equal(h.Furnishability, "3 of 40 rooms below 90 · worst F1-07 Living room 42.5");
-  assert.equal(h["Daylight"], "15 of 21 rooms with dark floor · most F2-06 Living room 15.6 m²");
-  assert.equal(h["Circulation share"], "highest F1-02 13.6 % · 9 apartments");
+  assert.equal(h.Furnishability, "3 of 40 rooms below 90 · worst F1-07 Living room: 42.5");
+  assert.equal(h["Daylight"], "15 of 21 rooms with dark floor · most F2-06 Living room: 15.6 m²");
+  assert.equal(h["Circulation share"], "highest F1-02: 13.6 % · 9 apartments");
   assert.equal(h["Separation of day and sleeping zones"], "2 of 11 sleeping rooms through the day zone · 3 do not apply");
   assert.equal(h["Walk-through rooms"], "5 of 47 rooms only through another room");
   assert.equal(h["Daylight in bathrooms and WCs"], "11 of 11 bathrooms and WCs without an outside wall");
-  assert.equal(h["Room proportions"], "all 21 rooms meet at most 2.5 · highest F2-06 Bedroom 2.4");
+  assert.equal(h["Room proportions"], "all 21 rooms meet at most 2.5 · highest F2-06 Bedroom: 2.4");
   // H105's fix of the measure (2fab15d8): F2-06 and F2-07 have a bedroom beside the living room too, as their issues say
   assert.equal(h["Sleeping rooms beside the day zone"], "5 of 11 sleeping rooms beside a day room");
   const beside = v.rows.find((r) => r.id === "sleeping-beside-day-zone")!;
   assert.deepEqual([...new Set(beside.units!.values.filter((x) => x.yes).map((x) => x.apartment))].sort(), [...new Set(beside.issues.map((i) => i.apartment))].sort(), "the units and the issues name the same apartments");
   const m = Object.fromEntries(v.more.map((r) => [r.title, r.headline]));
-  assert.equal(m["Privacy of the sleeping rooms"], "lowest F1-04 Bedroom 2 doors · 11 sleeping rooms · 3 do not apply");
-  assert.equal(m["Simple room shapes"], "11 of 47 rooms with more than 4 corners · most F2-03 Studio 8 corners");
-  assert.equal(m["Interior wall length"], "highest F2-06 0.33 m/m² · 9 apartments", "H105's fix: the open kitchens' sides left out");
+  assert.equal(m["Privacy of the sleeping rooms"], "lowest F1-04 Bedroom: 2 doors · 11 sleeping rooms · 3 do not apply");
+  assert.equal(m["Simple room shapes"], "11 of 47 rooms with more than 4 corners · most F2-03 Studio: 8 corners");
+  assert.equal(m["Interior wall length"], "highest F2-06: 0.33 m/m² · 9 apartments", "H105's fix: the open kitchens' sides left out");
   // none of the old sums: "564.8 m²", "47 rooms", "116.9 m", the mean 96.6
   const all = [...v.rows, ...v.more].map((r) => r.headline).join(" | ");
   // (47 is now the count of the rooms a line counts, "5 of 47 rooms", a denominator of units and no sum of a measure)
@@ -185,7 +185,7 @@ test("the building: the headlines count units (PERFORMANCE.md 8.2) with the arch
 test("a count of rooms and a value without a target, on values of their own: rooms in apartments, the worst and the spread", () => {
   const v = panelView(pinned(pinned(G.building, "sleeping-beside-day-zone", BESIDE, "F1-02"), "interior-wall-length", WALL, "F2-06"));
   assert.equal(v.rows.find((r) => r.id === "sleeping-beside-day-zone")!.headline, "3 rooms in 3 apartments · F1-02, F1-07, F2-01");
-  assert.equal(v.more.find((r) => r.id === "interior-wall-length")!.headline, "worst F2-06 0.36 m/m² · spread 0.23 to 0.36 m/m²");
+  assert.equal(v.more.find((r) => r.id === "interior-wall-length")!.headline, "worst F2-06: 0.36 m/m² · spread 0.23 to 0.36 m/m²");
 });
 
 test("the marks of the header: the Check counted, rings while only some apartments are counted (good 1, ok 1, bad 5 in the building)", () => {
@@ -233,13 +233,13 @@ test("several apartments of a selection: the counts with their denominators; all
   const v = panelView(G.several_with_one_undesigned);
   const h = Object.fromEntries(v.rows.map((r) => [r.title, r.headline]));
   assert.equal(h.Check, "2 of 3 valid · F1-05");
-  assert.equal(h.Furnishability, "1 of 11 rooms below 90 · worst F2-01 Bedroom 79");
+  assert.equal(h.Furnishability, "1 of 11 rooms below 90 · worst F2-01 Bedroom: 79");
   assert.equal(h["Separation of day and sleeping zones"], "2 of 2 sleeping rooms through the day zone · 1 does not apply");
   assert.equal(h["Walk-through rooms"], "4 of 13 rooms only through another room");
   assert.equal(h["Daylight in bathrooms and WCs"], "3 of 3 bathrooms and WCs without an outside wall");
   assert.ok(SYSTEMIC > 3);
   const m = Object.fromEntries(v.more.map((r) => [r.title, r.headline]));
-  assert.equal(m["Privacy of the sleeping rooms"], "lowest F1-02 Bedroom 3 doors · 2 sleeping rooms · 1 does not apply");
+  assert.equal(m["Privacy of the sleeping rooms"], "lowest F1-02 Bedroom: 3 doors · 2 sleeping rooms · 1 does not apply");
   // a row without units speaks of apartments, as before
   const nu = copy(G.several_with_one_undesigned);
   rowOf(nu, "walk-through-rooms").units = null;

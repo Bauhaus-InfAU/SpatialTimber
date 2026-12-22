@@ -187,6 +187,13 @@ export function planBox(p: SmallPlan): [number, number, number, number] | null {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+const BY_RUN = "by Run";      // not-text: the server's words, compared, never shown
+/** Who made a variant, in the language shown: the server's words by their code; "by Run", which it writes without one
+ *  for a variant the Run button made, by the page's own pair. Null for none. */
+export function madeByWords(n: Pick<TreeNode, "words" | "words_code">, say: (text: string, code?: TreeNode["words_code"]) => string): string | null {
+  return !n.words ? null : n.words === BY_RUN && !n.words_code?.code ? tx().byRun : say(n.words, n.words_code);
+}
+
 /** The one line of numbers under a variant's name. */
 export function numbersLine(t: Tree, n: TreeNode): string {
   const f = factsOf(t, n.id);

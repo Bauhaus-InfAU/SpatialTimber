@@ -8,6 +8,7 @@
 // centimetre ("9.37⁵", studio/dims.ts) comes in as that text and takes its decimal comma here (`de`). A line that
 // another part words (a server's sentence, a name the architect gave) comes in as a value and stays as it was written.
 import { list, plural, texts } from "@spatialtimber/ui/lang";
+import type { StandardEffect } from "../brief/model";
 
 type FileId = "criteria" | "goals" | "strategies" | "measures";
 type Layer = "outline" | "cores" | "supports";
@@ -387,6 +388,41 @@ export const BRIEF = texts({
   ],
   measuringNewer: ["The interiors are being measured in the background for the newer file.", "Die Grundrisse werden im Hintergrund für die neuere Datei gemessen."],
   standardChanges: [(n: number) => `what the standard changed here (${n})`, (n: number) => `Änderungen des Standards hier (${n})`],
+  /** a notice of the standard in German (brief/notice.ts words it from its record; the English is the server's line) */
+  noticeHead: [
+    (why: string | undefined) => (why === "take_over" ? "Took the standard over:" : "The standard has changed and this project follows it:"),
+    (why: string | undefined) => (why === "take_over" ? "Vom Standard übernommen:" : "Der Standard hat sich geändert, und dieses Projekt folgt ihm:"),
+  ],
+  noticeFile: [
+    (f: FileId, date: string | null, changes: string) => `${MANY_EN[f]}${date ? ` of ${date}` : ""} (${changes || "no line changed"})`,
+    (f: FileId, date: string | null, changes: string) => `${MANY_DE[f]}${date ? ` vom ${date}` : ""} (${changes || "keine Zeile geändert"})`,
+  ],
+  noticeChange: [
+    (change: string) => ({ number: "changed", text: "reworded" } as Record<string, string>)[change] ?? change,
+    (change: string) => ({ number: "geändert", text: "neu formuliert", added: "neu", removed: "entfernt", ticked: "aktiviert", unticked: "deaktiviert" } as Record<string, string>)[change] ?? change,
+  ],
+  noticeMeasured: [
+    (files: readonly FileId[]) => `Measured in the background for the newer ${list(files.map((f) => MANY_EN[f]), "en")}:`,
+    (files: readonly FileId[]) => `Im Hintergrund neu gemessen, weil sich der Standard geändert hat (${list(files.map((f) => MANY_DE[f]), "de")}):`,
+  ],
+  noticeUnmeasured: [
+    (files: readonly FileId[]) => `The interiors could not be measured for the newer ${list(files.map((f) => MANY_EN[f]), "en")}.`,
+    (files: readonly FileId[]) => `Die Grundrisse ließen sich nach der Änderung des Standards nicht neu messen (${list(files.map((f) => MANY_DE[f]), "de")}).`,
+  ],
+  noticeEffect: [
+    (e: StandardEffect, _measured: boolean) => `${e.pass_after} of the project's ${e.interiors} interiors pass now, ${e.pass_before} before.`,
+    (e: StandardEffect, measured: boolean) => {
+      if (!e.interiors) return "Im Projekt ist noch kein Grundriss eingesetzt.";
+      const k = e.interiors - e.unknown.length;
+      const of = e.unknown.length ? `${k} von ${e.interiors} Grundrissen des Projekts ${plural(k, "ist", "sind")} gemessen; davon` : `Von ${e.interiors} ${plural(e.interiors, "Grundriss", "Grundrissen")} des Projekts`;
+      const out = [`${of} ${plural(e.pass_after, "erfüllt", "erfüllen")} jetzt ${e.pass_after} die Kriterien, vorher ${e.pass_before}`];
+      if (e.no_longer.length) out.push(`nicht mehr: ${e.no_longer.join(", ")}`);
+      if (e.newly.length) out.push(`neu: ${e.newly.join(", ")}`);
+      if (e.unknown.length) out.push(measured ? `${e.unknown.length} ${plural(e.unknown.length, "ließ", "ließen")} sich nicht messen` : `${e.unknown.length} ${plural(e.unknown.length, "wird", "werden")} im Hintergrund gemessen`);
+      return `${out.join("; ")}.`;
+    },
+  ],
+  noticeKept: [(where: string) => `The project's version before is kept in ${where}.`, (where: string) => `Die vorherige Fassung des Projekts liegt in ${where}.`],
   hideStandardChanges: ["hide what the standard changed here", "Änderungen des Standards ausblenden"],
   agentBusyEdit: ["The studio agent is answering; your change waits until it has answered.", "Der Studio-Agent antwortet; Ihre Änderung wartet, bis er geantwortet hat."],
   /** `files`: the files set back (null: all of them, under the name the settings give the design knowledge) */

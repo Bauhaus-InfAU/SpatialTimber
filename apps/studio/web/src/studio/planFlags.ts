@@ -3,7 +3,10 @@
 // and information ("rooms without a window: Bedroom 2", grey). Shown beside the tools' check of a plan in the sheet,
 // in an apartment's designs list and in the edit bar; they never change the check ("valid, target met") or its words.
 
-export type PlanFlag = { part: string; words: string; tone: "bad" | "info" };
+import type { Code } from "../texts/server";
+
+/** `words_code`: the code of the words, where the server has one. */
+export type PlanFlag = { part: string; words: string; tone: "bad" | "info"; words_code?: Code };
 
 /** A plan's `plan_flags` as the server answers them, cleaned: lines without words are left out, a tone it does not
  *  know reads "bad". */
@@ -15,7 +18,7 @@ export function normPlanFlags(v: unknown): PlanFlag[] {
     const o = x as Record<string, unknown>;
     const words = typeof o.words === "string" ? o.words.trim() : "";
     if (!words) continue;
-    out.push({ part: typeof o.part === "string" ? o.part : "", words, tone: o.tone === "info" ? "info" : "bad" });
+    out.push({ part: typeof o.part === "string" ? o.part : "", words, tone: o.tone === "info" ? "info" : "bad", ...(o.words_code && typeof o.words_code === "object" ? { words_code: o.words_code as Code } : {}) });
   }
   return out;
 }

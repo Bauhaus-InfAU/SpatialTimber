@@ -130,7 +130,12 @@ export type StandardFile = {
   standard_changed_since: boolean | null;
   differs: StandardLine[];
 };
-export type StandardNotice = { at: string; kind: string; line: string; line_code?: Code; files?: string[]; kept?: string | null };
+/** What a move of the standard did to the project's interiors (server standard.py `effect`). */
+export type StandardEffect = { interiors: number; pass_before: number; pass_after: number; no_longer: string[]; newly: string[]; unknown: unknown[] };
+export type StandardNotice = {
+  at: string; kind: string; line: string; files?: string[]; kept?: string | null;
+  why?: string; changes?: StandardLine[]; effect?: StandardEffect; measured?: boolean;
+};
 export type StandardView = { files: Partial<Record<FileId, StandardFile>>; notices: StandardNotice[]; measuring: boolean };
 
 /** The line over a file: whether it follows the standard or was changed in the project, and since when. */

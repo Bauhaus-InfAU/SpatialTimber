@@ -12,6 +12,7 @@
 // server without these routes (an older one) reads as "nothing yet" and the page goes on (`readSteps`), and the words of
 // the panels (`fillSummary`, `structureNumbers`).
 import { getLang, textsIn } from "@spatialtimber/ui/lang";
+import { oneInterior } from "../texts/comply";
 import { FRAME } from "../texts/frame";
 import { STEPS as T } from "../texts/steps";
 import { said, serverTables } from "../texts/server";
@@ -442,7 +443,7 @@ export function fillSummary(fill: FillRun, apartments: readonly string[], inUse:
     // H372: an apartment the fill placed is never "no interior chosen"; listed here, its design is not (or no longer) in use
     // the group is found by the server's English; its reason is said in the language shown (by the reason's codes)
     const en = (r.chosen ? PLACED_NOT_IN_USE : r.reason || NO_INTERIOR_CHOSEN).trim();
-    const reason = r.chosen ? t.placedNotInUse : r.reason ? said(r.reason, r.reason_codes).trim() : t.noInteriorChosen;
+    const reason = r.chosen ? t.placedNotInUse : r.reason ? oneInterior(said(r.reason, r.reason_codes).trim()) : t.noInteriorChosen;
     const m = NONE_COMPLIES.exec(en);
     const key = m ? NONE_COMPLIES_GROUP : en;
     for (const [id, n] of failingEntries(r.failing)) summed[id] = (summed[id] ?? 0) + n;

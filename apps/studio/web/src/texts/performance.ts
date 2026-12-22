@@ -121,7 +121,7 @@ export const typeSaid = (name: string, l: Lang = getLang()): string => (l === "d
 const UNIT_DE: Readonly<Record<string, [string, string]>> = {
   rooms: ["Raum", "Räume"], doors: ["Tür", "Türen"], apartments: ["Wohnung", "Wohnungen"], places: ["Platz", "Plätze"], kitchens: ["Küche", "Küchen"],
   corners: ["Ecke", "Ecken"], halls: ["Flur", "Flure"], steps: ["Versprung", "Versprünge"],
-  Türen: ["Tür", "Türen"], Ecken: ["Ecke", "Ecken"], Flure: ["Flur", "Flure"], Plätze: ["Platz", "Plätze"], Versprünge: ["Versprung", "Versprünge"],
+  Räume: ["Raum", "Räume"], Wohnungen: ["Wohnung", "Wohnungen"], Küchen: ["Küche", "Küchen"], Türen: ["Tür", "Türen"], Ecken: ["Ecke", "Ecken"], Flure: ["Flur", "Flure"], Plätze: ["Platz", "Plätze"], Versprünge: ["Versprung", "Versprünge"],
 };
 /** Whether a unit as the server names it counts things ("places", "halls"), so 1 of them is said in the singular. */
 export const isCount = (unit: string): boolean => unit in UNIT_DE;
@@ -167,12 +167,12 @@ type Kind = "through" | "corner" | "single" | "none";
 const KIND_EN: Record<Kind, string> = { through: "through", corner: "corner", single: "single", none: "no facade" };
 const KIND_DE: Record<Kind, string> = { through: "durchgesteckt", corner: "über Eck", single: "einseitig", none: "ohne Fassade" };
 const DIR_DE: Record<string, string> = { N: "N", E: "O", S: "S", W: "W", NE: "NO", SE: "SO", SW: "SW", NW: "NW" };
-/** A line of the panel with every number bound to its unit (German: a no-break space, so "0,32 m/m²", "3,75 m" and
- *  "2 Türen" never part at a line's end); English as it is. */
-export const unitsBound = (s: string, l: Lang = getLang()): string => (l === "de" ? s.replace(/(\d) (?=(?:m\/m²|m²|m|%|Türen|Tür|Ecken|Ecke)(?![\p{L}\d/²]))/gu, "$1\u00a0") : s);
+/** A line of the panel with every number bound to its unit (German: a no-break space, so "0,32 m/m²", "3,75 m",
+ *  "2 Türen" and "Kinderzimmer 1:" never part at a line's end); English as it is. */
+export const unitsBound = (s: string, l: Lang = getLang()): string => (l === "de" ? s.replace(/(\p{L}) (?=\d+:)/gu, "$1\u00a0").replace(/(\d) (?=(?:m\/m²|m²|m|%|Türen|Tür|Ecken|Ecke)(?![\p{L}\d/²]))/gu, "$1\u00a0") : s);
 /** which end a unit is named by */
 export type End = "worst" | "highest" | "lowest" | "most" | "least";
-const END_DE: Record<End, string> = { worst: "am schlechtesten", highest: "max.", lowest: "min.", most: "am meisten", least: "am wenigsten" };
+const END_DE: Record<End, string> = { worst: "schlechtester Wert", highest: "höchster Wert", lowest: "niedrigster Wert", most: "höchster Wert", least: "niedrigster Wert" };
 /** how a target is missed: below or above a number, outside a range (`words`: the number or the range), a plain
  *  miss, or the line's own words */
 export type Miss = { kind: "below" | "above" | "outside" | "miss" | "words"; words?: string };
@@ -348,7 +348,7 @@ export const PERF = texts({
   measuringN: [(n: number) => `measuring ${n}`, (n: number) => `${n} ${plural(n, "wird", "werden")} gemessen`],
   measuringFailedFor: [(n: number) => `measuring failed for ${n}`, (n: number) => `Messung für ${n} fehlgeschlagen`],
   noDesignMeasured: [(na: string) => `no design measured yet${na}`, (na: string) => `noch kein Entwurf gemessen${na}`],
-  allMeet: [(m: number, worst: string, na: string) => `${m} of ${m} meet · worst ${worst}${na}`, (m: number, worst: string, na: string) => `${m} von ${m} erfüllt · am schlechtesten ${worst}${na}`],
+  allMeet: [(m: number, worst: string, na: string) => `${m} of ${m} meet · worst ${worst}${na}`, (m: number, worst: string, na: string) => `${m} von ${m} erfüllt · schlechtester Wert ${worst}${na}`],
   noneMeet: [
     (m: number, systemic: boolean, named: string, na: string) => `0 of ${m} meet · ${systemic ? "every designed apartment misses it" : named}${na}`,
     (m: number, systemic: boolean, named: string, na: string) => `0 von ${m} erfüllt · ${systemic ? "jede entworfene Wohnung verfehlt das Ziel" : named}${na}`,
@@ -362,7 +362,7 @@ export const PERF = texts({
     (rooms: number, apts: number, ids: string, na: string) => `${rooms} ${rooms === 1 ? "room" : "rooms"} in ${apts} ${apts === 1 ? "apartment" : "apartments"} · ${ids}${na}`,
     (rooms: number, apts: number, ids: string, na: string) => `${rooms} ${plural(rooms, "Raum", "Räume")} in ${apts} ${plural(apts, "Wohnung", "Wohnungen")} · ${ids}${na}`,
   ],
-  worstOf: [(apt: string, value: string) => `worst ${apt} ${value}`, (apt: string, value: string) => `am schlechtesten ${apt} ${value}`],
+  worstOf: [(apt: string, value: string) => `worst ${apt}: ${value}`, (apt: string, value: string) => `schlechtester Wert ${apt}: ${value}`],
   allValue: [(value: string) => `all ${value}`, (value: string) => `alle ${value}`],
   spread: [(lo: string, hi: string) => `spread ${lo} to ${hi}`, (lo: string, hi: string) => `Spanne ${lo} bis ${hi}`],
   ofTheFloor: [(share: string) => `${share} of the floor`, (share: string) => `${share} der Fläche`],
@@ -401,7 +401,7 @@ export const PERF = texts({
     (k: number, n: number, units: string, miss: Miss, tail: string) => `${k} von ${n} ${n === 1 ? units : dative(units)} ${missDe(miss)}${tail}`,
   ],
   unitsEnd: [(end: End, unit: string, count: string) => `${unit ? `${end} ${unit} · ` : ""}${count}`, (end: End, unit: string, count: string) => `${unit ? `${END_DE[end]} ${unit} · ` : ""}${count}`],
-  /** follows a headline: " · worst F1-04 Living room 50" */
+  /** follows a headline: " · worst F1-04 Living room: 50" */
   namedTail: [(end: End, unit: string) => ` · ${end} ${unit}`, (end: End, unit: string) => ` · ${END_DE[end]} ${unit}`],
   unitFallback: [(n: number) => (n === 1 ? "unit" : "units"), (n: number) => (n === 1 ? "Einheit" : "Einheiten")],
   noUnits: ["no units", "keine Einheiten"],
@@ -427,7 +427,7 @@ export const PERF = texts({
   targetNoValue: [(head: string) => `${head}; no value to check yet.`, (head: string) => `${head}; noch kein Wert zu prüfen.`],
   targetOk: [
     (head: string, worst: { apartment: string; value: string } | null) => `${head}; a miss of at most a tenth of it is ok.${worst ? ` Checked per apartment, the worst: ${worst.apartment} (${worst.value}).` : ""}`,
-    (head: string, worst: { apartment: string; value: string } | null) => `${head}; eine Abweichung von höchstens einem Zehntel davon ist in Ordnung.${worst ? ` Je Wohnung geprüft, am schlechtesten: ${worst.apartment} (${dot(worst.value, "de")}).` : ""}`,
+    (head: string, worst: { apartment: string; value: string } | null) => `${head}; eine Abweichung von höchstens einem Zehntel davon ist in Ordnung.${worst ? ` Je Wohnung geprüft, schlechtester Wert: ${worst.apartment} (${dot(worst.value, "de")}).` : ""}`,
   ],
   misses: ["misses", "verfehlt"],
 

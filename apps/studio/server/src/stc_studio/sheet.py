@@ -19,7 +19,8 @@ page has one sheet for all jobs.
   today's brief marked);
 - `report`: the job report (`report.json`, or the runner's minimal report);
 - `details` (design, archive and edit, per plan): today's design sheet tabs (`design`, `review`, `compare`, `measures`,
-  `lines`, `rooms`), built with the current studio's `measure_rows`, `measure_room_names` and `_plain_name`.
+  `lines`, `rooms`), built with the current studio's `measure_rows` (each value and detail with its code beside it:
+  `value_code`, `detail_code`), `measure_room_names` and `_plain_name`.
 
 The architect's own edits (kind `edit`, STEP2.md section 2): the head says "By hand" without cost; the result is
 the plan as for a design job (Accept), checked by the tools without review; `inputs.edit` gives the design it started
@@ -264,14 +265,24 @@ def _plan_details(p, d: Path, pid: str, own: OwnChecks | None = None) -> dict:
     # with a note for the page's small type
     measures, note = MN.measures_now(p, pid, files, Q.load(res / f"{k}.measures.json"))
     drawing = DS.proposal_drawing(p, pid)
-    names = SD.measure_room_names(plan, measures, (drawing or {}).get("rooms") or [])
+    names = SD.measure_room_names(plan, measures, (drawing or {}).get("rooms") or [], (Q.load(res / f"{k}.values.json") or {}).get("letters"))
     lines = {f"{f}:{x['id']}": (PU.SHOWN_TITLES.get(x["id"]) if f == "measures" else None) or SD._plain_name(x["text"])
              for f in DF.FILES for x in files.get(f) or [] if x.get("id")}
     rows = [dict(r, name=PU.SHOWN_TITLES[r["id"]]) if r.get("id") in PU.SHOWN_TITLES else r for r in SD.measure_rows(files, measures, names)]
-    return {"proposal": pid, "design": Q.load(res / f"{k}.design.json"), "review": Q.load(res / f"{k}.review.json"),
+    design = Q.load(res / f"{k}.design.json")
+    said = design if isinstance(design, dict) else {}
+    # the report's words the studio wrote itself (a plan a run placed): its concept and its strategy (the job's summary)
+    codes = {"concept": WD.codes_of(WD.concept(said.get("concept"))), "strategy": WD.codes_of(WD.summary(said.get("strategy")))}
+    return {"proposal": pid, "design": design, "design_codes": codes, "review": Q.load(res / f"{k}.review.json"),
             "compare": Q.load(res / f"{k}.compare.json"), "measures": rows, "measures_note": note,
             "measures_problems": {x: (measures or {}).get(x) for x in ("brief_fit", "plan_problems", "parse_errors") if (measures or {}).get(x)},
             "check": _check_codes((own or OwnChecks(p, d)).lines_of(pid, Q.load(res / f"{k}.check.json"), plan)), "lines": lines, "rooms": names}
+
+
+def _studio_words(what: str):
+    """What a job's report says was done for an apartment: a plan's concept (a run of Apartments) or an edit's summary."""
+    got = WD.concept(what)
+    return got if isinstance(got, T.Coded) else WD.summary(what)
 
 
 def _check_codes(chk):
@@ -669,6 +680,8 @@ def job_sheet(p, jid: str) -> dict:
         # what the studio itself wrote there (a fill, an edit by hand) with its codes; an agent's words stay as they are
         report["asked_code"] = T.message_of(WD.asked(report["asked"])) if isinstance(report.get("asked"), str) else None
         report["summary_codes"] = WD.codes_of(WD.summary(report["summary"])) if isinstance(report.get("summary"), str) else None
+        report["done"] = [dict(x, what_codes=WD.codes_of(_studio_words(x["what"]))) if isinstance(x, dict) and isinstance(x.get("what"), str) else x
+                          for x in report.get("done") or []]
     # the codes of the head's sentences beside them: the title, the lines, the runner's notes (named by their pattern)
     head["problems"] = [x if isinstance(x, T.Coded) else WD.note(x) for x in head["problems"]]
     T.beside_list(head, "problems")

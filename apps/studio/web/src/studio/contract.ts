@@ -433,6 +433,8 @@ export type JobSheet = {
   };
   inputs: {
     summary: string;
+    /** the codes of the sentences of `summary`, where the studio wrote it */
+    summary_codes?: readonly Code[] | null;
     instructions?: string | null;
     apartments?: { id: string; start: string }[];
     comments?: { id: string; text: string; place?: string | null }[];
@@ -451,10 +453,12 @@ export type JobSheet = {
   };
   report: {
     asked?: string | null;
-    done?: { apartment: string | null; what: string; plans?: string[] }[];
+    asked_code?: Code;
+    done?: { apartment: string | null; what: string; what_codes?: readonly Code[] | null; plans?: string[] }[];
     worked?: string[];
     did_not_work?: { what: string; why: string }[];
     summary?: string | null;
+    summary_codes?: readonly Code[] | null;
   };
   /** per plan "<apt>/<k>": the four tabs of today's design sheet */
   details?: Record<string, PlanDetails>;
