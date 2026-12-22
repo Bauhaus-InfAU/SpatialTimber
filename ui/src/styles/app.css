@@ -717,7 +717,7 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
    legend pill centred at the foot, the wall kinds bottom left; on a narrow canvas the legend rises above the zoom row.
    ================================================================== */
 .st-zc { container: st-zc / inline-size; }
-.st-zc-legend { position: absolute; z-index: 4; left: 50%; bottom: calc(12px + var(--st-foot, 0px)); transform: translateX(-50%); width: min(520px, calc(100% - 640px)); display: flex; justify-content: center; }
+.st-zc-legend { position: absolute; z-index: 4; left: 50%; bottom: calc(12px + var(--st-foot, 0px)); transform: translateX(-50%); width: min(520px, calc(100% - 740px)); display: flex; justify-content: center; } /* 370 px kept free each side: the German zoom row is about 341 px (studio, 2026-12-22) */
 .st-zc-legend[data-empty] { pointer-events: none; }
 .st-zc-kinds { position: absolute; z-index: 4; left: 12px; bottom: calc(12px + var(--st-foot, 0px)); }
 .st-zc-zoom[data-at="bottom-right"] { bottom: calc(12px + var(--st-foot, 0px)); }
