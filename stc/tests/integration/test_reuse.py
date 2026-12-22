@@ -34,6 +34,8 @@ from __future__ import annotations
 
 import copy
 import json
+import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -395,6 +397,7 @@ def test_command_line_and_run_folder_tool(home, rb, tmp_path):
     assert (d / "tools" / "reuse.py").is_file() and "tools/reuse.py" in (d / "tools" / "README.md").read_text(encoding="utf-8")
     st = json.loads((d / "tools" / "settings.json").read_text(encoding="utf-8"))
     st.update(archive_home=str(home), reuse_conditions={"sources": ["archive"], "n": 1})
+    os.chmod(d / "tools" / "settings.json", stat.S_IWRITE | stat.S_IREAD)      # a run folder's tools are read-only (`toolseal.lock`)
     (d / "tools" / "settings.json").write_text(json.dumps(st), encoding="utf-8")
     r = subprocess.run([sys.executable, "tools/reuse.py", "--limit-eval", "3", "--no-pictures"], cwd=d, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=900)
