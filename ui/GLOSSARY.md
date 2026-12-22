@@ -11,7 +11,7 @@ How German is written:
 - No em dashes.
 - The tools' public names stay English in German: Design Studio, Apartment Archive, Apartment Mix, Layout Generator, Furnisher, Structure Check. So does SpatialTimber.
 
-The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18, version 6 its merge 3 of the same day, version 7 the header's labels after the project lead's review of the German pages, reviewed by the orchestrator; version 8 undo, redo and side panel; version 9 the studio's words of 2026-12-18, agreed by the studio and the orchestrator, and the zone names on a plan; version 10 wall jog).
+The project lead's decisions (2026-12-17): English is the default on a first visit, German once picked; the apartment types read "1 Zi." to "5 Zi."; the glossary is reviewed by the orchestrator (version 2, 2026-12-17; version 3 adds the tools' terms of the same day, version 4 stc's terms, version 5 the studio server's sentences of 2026-12-18, version 6 its merge 3 of the same day, version 7 the header's labels after the project lead's review of the German pages, reviewed by the orchestrator; version 8 undo, redo and side panel; version 9 the studio's words of 2026-12-18, agreed by the studio and the orchestrator, and the zone names on a plan; version 10 wall jog; version 11 the Design Studio's fourth wording round, 2026-12-22, approved by the orchestrator).
 
 ## Apartments and rooms
 
@@ -31,6 +31,7 @@ The project lead's decisions (2026-12-17): English is the default on a first vis
 | Children | Kinderzimmer | |
 | Kitchen | Küche | |
 | Open kitchen | Offene Küche | |
+| separate kitchen (in contrast to an open kitchen) | separate Küche | never "geschlossene" or "abgeschlossene Küche"; plain "Küche" stays the room's name (version 11) |
 | Bathroom | Bad | |
 | WC | WC | |
 | Corridor, Hall | Flur | |
@@ -358,6 +359,20 @@ Agreed by the studio and the orchestrator, 2026-12-18.
 | structural safety | Standsicherheit | |
 | structural estimate (where a tool estimates) | statische Vorabschätzung | |
 | column | Stütze | only in How it works' building figure; a support stays Auflager |
+
+## The studio's words (version 11)
+
+The Design Studio's fourth wording round, approved by the orchestrator, 2026-12-22.
+
+| English | German | Note |
+|---|---|---|
+| access gallery | Laubengang | |
+| private outdoor space (balcony, loggia or terrace of an apartment) | Freisitz | |
+| main room (the living room; in a one-room apartment the studio) | Hauptraum | |
+| kitchenette | Kochnische | |
+| barrier-free | barrierefrei | |
+| Binding (the word before a rule sentence) | Muss | |
+| Should (the word before a rule sentence) | Soll | |
 
 ## About and the project
 
