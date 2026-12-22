@@ -381,16 +381,146 @@ def words_codes(words) -> list:
     out = CW.fail_words(words)
     if len(out) == 1 and out[0]["code"] is None:
         return [T.message_of(T.matched(words, OWN_WORDS))]
+    if len(out) > 1 and out[-1]["code"] is None and len(str(words)) >= MAX_FAILING_WORDS and all(m["code"] for m in out[:-1]):
+        return out[:-1]         # the words were cut at their greatest length: the parts that are whole
+    return out
+
+
+# the reasons of a run of Apartments that left an apartment empty (`fill`: its log keeps the words), named by pattern
+FILL_REASONS = [
+    (re.compile(r"no interior of this shape in the archive"), "fill.reason.none"),
+    (re.compile(r"(?P<left>\d+) interiors of this shape in the archive, none complies on its own shape under the project's files"), "fill.reason.own_fails"),
+    (re.compile(r"(?P<k>\d+) of (?P<n>\d+) interiors of this shape checked, none complies; (?P<nc>\d+) could not be checked"), "fill.reason.none_complies.unchecked"),
+    (re.compile(r"(?P<n>\d+) interiors of this shape, none complies"), "fill.reason.none_complies"),
+    (re.compile(r"(?P<left>\d+) more do not comply on their own shape and were not tried"), "fill.reason.left"),
+    (re.compile(r"(?P<n>\d+) complying interiors?, none could be laid onto the building for the structural engine"), "fill.reason.not_laid"),
+    (re.compile(r"the engine chose no interior"), "fill.reason.not_chosen"),
+    (re.compile(r"the engine chose (?P<cid>\S+), which is not among the apartment's candidates"), "fill.reason.not_candidate"),
+]
+LEFT_WORDS = [(re.compile(r"no interior in use"), "comply.left.no_interior"), (re.compile(r"its interior cannot be read"), "comply.left.unreadable")]
+# why a rule with a line is not checked (`report`): the frame, and inside it the tools' own reason where it has a code
+RULE_WHY = [(re.compile(r"the Design Studio has no check that reads this line: (?P<why>.+)", re.S), "comply.why.no_check"),
+            (re.compile(r"the rule's numbers could not be set: (?P<why>.+)", re.S), "comply.why.numbers")]
+# a limit made of cells of the table Room types (`_many`, `criteria_text.cell_words` and `shown`), one cell
+_CELL = re.compile(r"(?P<row>[^,;]+), (?P<column>number|minimum area|minimum width|maximum area|may be drawn)"
+                   r"(?: in (?:(?P<every>every apartment)|(?P<n>[1-5]) room apartments))? (?P<value>[^;]+)")
+CELL_WORDS = ("yes", "no", "not set", "none")
+
+
+def _runs(text: str, one) -> list | None:
+    """The parts of `text` joined with "; ", each read by `one` (a part with its code, or None): the whole, else from
+    the left the shortest run of pieces `one` reads. None when a piece is left without."""
+    pieces, out, i = str(text).split("; "), [], 0
+    while i < len(pieces):
+        for j in range(i + 1, len(pieces) + 1):
+            got = one("; ".join(pieces[i:j]))
+            if got is not None:
+                out.append(got)
+                i = j
+                break
+        else:
+            return None
+    return out
+
+
+def _named(text: str, table):
+    """`text` with the code of the row of `table` that reads it, or None."""
+    from stc import text as TX
+    from . import texts as T
+    got = T.matched(text, table)
+    return got if isinstance(got, TX.Coded) and got.code is not None else None
+
+
+def left_codes(why) -> dict:
+    """{why_codes, reason_codes} of why an apartment is left out of a compliance table (`report`: "no interior in
+    use", "its interior cannot be read", with the last run's reason after a colon). `why_codes`: the whole words, part
+    by part as "; " joins them; `reason_codes`: what stands after "no interior in use: " alone (a page that leaves the
+    head out). Each a list of {text, code, params}, [] where a part has no code."""
+    from . import texts as T
+    none = {"why_codes": [], "reason_codes": []}
+    if not isinstance(why, str) or not why:
+        return none
+    head, sep, rest = why.partition(": ")
+    first = _named(head, LEFT_WORDS)
+    if first is None:
+        return none
+    if not sep:
+        return {"why_codes": [T.message_of(first)], "reason_codes": [T.message_of(first)] if first.code == "comply.left.unreadable" else []}
+    reasons = _runs(rest, lambda x: _named(x, FILL_REASONS))
+    if not reasons:
+        return none
+    whole = T.soft(f"{head}: {reasons[0]}", "comply.left.reason", why=T.message_of(first), reason=T.message_of(reasons[0]))
+    return {"why_codes": [T.message_of(whole), *(T.message_of(x) for x in reasons[1:])], "reason_codes": [T.message_of(x) for x in reasons]}
+
+
+def _rule_why(r: dict) -> dict:
+    """{why, why_code} of a rule as its card is served: a rule that names a line in the words a page shows
+    (`checkwords.shown`; a card written before the public name stood in the frame gets it here), its code read from
+    the words as they were written; a rule without a line keeps the agent's own words, without a code."""
+    from stc.text import checkwords as CW
+    why = r.get("why")
+    if not r.get("criterion") or not isinstance(why, str):
+        return {"why_code": None}
+    if why.startswith("the studio has no check that reads this line"):
+        why = "the Design Studio" + why[len("the studio"):]
+    said = CW.shown(why)
+    code = rule_why_code(why)
+    return {"why": said, "why_code": dict(code, text=said) if code else None}
+
+
+def rule_why_code(why) -> dict | None:
+    """{text, code, params} of why a rule that names a line is not checked: the report's own frame around the tools'
+    reason ("the Design Studio has no check that reads this line: no tool knows this line (...)"), the reason inside by its
+    own code where it has one (`stc.text.checkwords`), else as written. `code` None for other words (the agent's)."""
+    from stc.text import checkwords as CW
+    from . import texts as T
+    if not isinstance(why, str) or not why:
+        return None
+    for rx, code in RULE_WHY:
+        m = rx.fullmatch(why)
+        if m is None:
+            continue
+        inner = T.message_of(CW.line_why(m.group("why")))
+        got = T.soft(why, code, why=inner if inner and inner["code"] else m.group("why"))
+        return T.message_of(got)
+    return T.message_of(why)
+
+
+def limit_codes(limit) -> list:
+    """[{text, code, params}] of a rule's limit that is made of cells of the table Room types ("Loggia, number in every
+    apartment 1; Storage room, may be drawn yes"), a cell a part, joined with "; ". [] for any other limit (the numbers
+    of a line, as the line writes them)."""
+    from . import texts as T
+    if not isinstance(limit, str) or not limit:
+        return []
+    out = []
+    for part in limit.split("; "):
+        m = _CELL.fullmatch(part)
+        if m is None:
+            return []
+        word = m.group("value") in CELL_WORDS
+        code = "comply.limit.cell" + (".every" if m.group("every") else ".apt" if m.group("n") else "") + (".word" if word else "")
+        params = {"row": m.group("row"), "column": m.group("column"), "value": m.group("value"), **({"n": int(m.group("n"))} if m.group("n") else {})}
+        got = T.message_of(T.soft(part, code, params))
+        if got["code"] is None:
+            return []
+        out.append(got)
     return out
 
 
 def text_codes(card: dict) -> dict:
-    """A compliance record (`report`, a chat's card) with `words_codes` beside the `words` of every failing apartment
-    (`words_codes`): a copy, made where the card is served, so a stored record stays as it was written and a card of
-    an earlier version gets its codes too."""
+    """A compliance record (`report`, a chat's card) with the codes of its words beside them: `words_codes` beside the
+    `words` of every failing apartment (`words_codes`), a rule's `limit_codes` (a limit made of table cells) and
+    `why_code` (why a rule that names a line is not checked; a rule without a line carries the agent's own words),
+    and per apartment left out `why_codes` and `reason_codes` (`left_codes`). A copy, made where the card is served,
+    so a stored record stays as it was written and a card of an earlier version gets its codes too."""
     out = dict(card)
-    out["rules"] = [dict(r, failing=[dict(f, words_codes=words_codes(f.get("words"))) if isinstance(f, dict) else f for f in r.get("failing") or []])
+    out["rules"] = [dict(r, failing=[dict(f, words_codes=words_codes(f.get("words"))) if isinstance(f, dict) else f for f in r.get("failing") or []],
+                         limit_codes=limit_codes(r.get("limit")), **_rule_why(r))
                     if isinstance(r, dict) else r for r in card.get("rules") or []]
+    ap = card.get("apartments")
+    if isinstance(ap, dict) and isinstance(ap.get("left_out"), list):
+        out["apartments"] = dict(ap, left_out=[dict(x, **left_codes(x.get("why"))) if isinstance(x, dict) else x for x in ap["left_out"]])
     return out
 
 
@@ -781,7 +911,7 @@ def report(p, doc) -> tuple[dict | None, list[str]]:
         x = line_of(files, r["criterion"])
         ok, why = check_state(x)
         if not ok:
-            r.update(checkable=False, why=f"the studio has no check that reads this line: {why}"[:MAX_WHY])
+            r.update(checkable=False, why=f"the Design Studio has no check that reads this line: {why}"[:MAX_WHY])
             continue
         r["checkable"] = True
         edits += own

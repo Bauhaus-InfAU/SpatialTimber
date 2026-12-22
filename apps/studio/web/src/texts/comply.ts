@@ -29,7 +29,7 @@ const MISSED_DE: Record<Missed, (name: string) => string> = {
 };
 
 export const COMPLY = texts({
-  noInterior: ["no interior in use", "kein Grundriss verwendet"],
+  noInterior: ["no interior in use", "kein Grundriss eingesetzt"],
   notMeasured: ["not measured", "nicht gemessen"],
   notChecked: ["not checked", "nicht geprüft"],
   room: ["Room", "Raum"],
@@ -50,6 +50,9 @@ export const COMPLY = texts({
     (document: string, rule: string | null, failing: number, measured: number) =>
       `Regelprüfung: ${document} · ${rule !== null ? `Regel ${rule}` : "alle Regeln"} · ${!measured ? "nichts gemessen" : `${failing} von ${measured} ${plural(measured, "Wohnung", "Wohnungen")} ${plural(failing, "erfüllt", "erfüllen")} sie nicht`}`,
   ],
+  /** the 3D view's paint of the table shown (studio/complyMarks.ts `complyPaint`): its title and the two ends */
+  paintTitle: [(document: string) => `Compliance: ${document}`, (document: string) => `Regelprüfung: ${document}`],
+  passes: ["passes", "erfüllt"],
   tagTitle: [
     (apt: string, room: string | null) => `${apt}${room ? ` · ${room}` : ""}: click selects ${room ? "the room" : "the apartment"} for the chat, Shift adds`,
     (apt: string, room: string | null) => `${apt}${room ? ` · ${room}` : ""}: Klick wählt ${room ? "den Raum" : "die Wohnung"} für den Chat, Umschalt fügt hinzu`,

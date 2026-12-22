@@ -234,7 +234,7 @@ function ReviewTab({ plan, d }: { plan: SheetPlan; d: PlanDetails | undefined })
                 {r.evidence && <span className="ev">{r.evidence}</span>}
               </td>
               <td>
-                <span className={`ds-verd v-${(r.review ?? "").replace(/\s+/g, "-")}`}>{r.review ?? "-"}</span>
+                <span className={`ds-verd v-${(r.review ?? "").replace(/\s+/g, "-")}`}>{r.review ? verdictWord(r.review) : "-"}</span>
                 {r.how && <span className="ds-how">{r.how}</span>}
               </td>
               <td>

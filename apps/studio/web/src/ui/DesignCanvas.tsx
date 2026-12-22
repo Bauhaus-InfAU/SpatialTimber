@@ -122,6 +122,7 @@ import type { LiveFrame } from "../studio/live";
 import type { AptWait } from "../studio/runStage";
 import { supportSquares } from "../studio/supportSquares";
 import { sourceBadge } from "../studio/archive";
+import { useSaid } from "../texts/server";
 import { CANVAS_LAYERS } from "./canvasLayers";
 import { enterRetyping, settleEditor, useEditorApartment, useEditorHidden } from "./editor/EditorLayer";
 import { DoorMarkSvg, RoomLabelSvg, WallsContext, WallsSvg } from "./editor/PlanSvg";
@@ -327,6 +328,7 @@ function DesignCanvasDrawn({
   // the settings of the studio (H087): the zoom levels, the doors' drawn widths, the type colours, the names
   const S = useSettings();
   const tc = useTexts(CANVAS);
+  const saidOf = useSaid();  // a placed plan's source line by its code
   const lang = useLang();
   const [size, setSize] = useState({ w: 1000, h: 700 });
   const [tool, setTool] = useState<Tool>("select");
@@ -1744,7 +1746,7 @@ function DesignCanvasDrawn({
               const others = (sheet?.plans ?? []).filter((q) => q.apartment === apt && q.fits !== false);
               return (
                 <div key={`acc${apt}`} className="sn-accept-tag sn-hit-ignore" style={{ left: at.x, top: at.y }}>
-                  {sourceBadge(x.plan!.source) && <span className="sn-src-badge" title={x.plan!.source_line ?? undefined}>{sourceBadge(x.plan!.source)}</span>}
+                  {sourceBadge(x.plan!.source) && <span className="sn-src-badge" title={x.plan!.source_line ? saidOf(x.plan!.source_line, x.plan!.source_line_code) : undefined}>{sourceBadge(x.plan!.source)}</span>}
                   {others.length > 1 &&
                     others.map((q) => {
                       const qk = q.proposal.split("/").pop()!;

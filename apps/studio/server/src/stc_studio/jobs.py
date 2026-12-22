@@ -394,15 +394,16 @@ def proposal_problem(p, pid: str, sid: str | None = None, apt: str | None = None
     except JobError as e:
         return str(e)
     if apt is not None and a != apt:
-        return f"{pid} is a plan of {a}, not of {apt}"
+        return T.soft(f"{pid} is a plan of {a}, not of {apt}", "job.problem.other_apartment", pid=pid, a=a, apt=apt)
     if sid is not None and job.get("subdivision") not in _lineage(p, sid):
-        return f"{pid} belongs to subdivision {job.get('subdivision')}, not to {sid} or a subdivision it was edited from"
+        return T.soft(f"{pid} belongs to subdivision {job.get('subdivision')}, not to {sid} or a subdivision it was edited from",
+                      "job.problem.other_subdivision", pid=pid, sub=str(job.get("subdivision")), sid=sid)
     if job_state(p, jid, job) != "done":
-        return f"{jid} has not ended done"
+        return T.soft(f"{jid} has not ended done", "refuse.accept.not_done", job=jid)
     if not plan_path(p, pid).is_file():
-        return f"{pid} does not exist"
+        return T.soft(f"{pid} does not exist", "job.problem.missing", pid=pid)
     if not plan_path(p, pid, "measures").is_file():
-        return f"{pid} has no measures"
+        return T.soft(f"{pid} has no measures", "job.problem.no_measures", pid=pid)
     return None
 
 

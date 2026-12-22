@@ -625,7 +625,8 @@ def text_codes(ans: dict) -> dict:
     `note_codes` (the note's parts, joined with "; ") and its target's `why_code`; per apartment of a row the
     `why_code` of its `why` (why the line has no value there: this module's own sentence, or the checker's, named by
     its pattern, `stc.text.checkwords`: "the brief lacks orientation"; there `why` names the parts as a page shows them,
-    "apartment type" for the checker's apartment_type). The labels and the rules' words are
+    "apartment type" for the checker's apartment_type; and why a design rule does not apply stands without the words
+    "not applicable", which the panel says itself, `checkwords.na_short`). The labels and the rules' words are
     aggregate.json's and this module's: each is named by its whole words (`words.exact`). In place."""
     from stc.text import checkwords as CW
     from . import words as WD
@@ -646,6 +647,10 @@ def text_codes(ans: dict) -> dict:
             r["target"]["why_code"] = T.message_of(r["target"].get("why"))
         for e in r.get("per_apartment") or []:
             if isinstance(e, dict):
+                short = CW.na_short(e.get("why")) if e.get("state") == "not applicable" else e.get("why")
+                if short is not e.get("why"):      # the panel says "does not apply" itself: the reason once, without "not applicable"
+                    e["why"], e["why_code"] = str(short), T.message_of(short)
+                    continue
                 e["why_code"] = CW.line_why_code(e.get("why"))
                 e["why"] = CW.shown(e.get("why"))          # what a brief lacks: its parts by their English names
     return ans

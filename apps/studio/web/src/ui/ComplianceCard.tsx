@@ -9,17 +9,13 @@
 // again). Only the newest table can be shown, and only while it is of the state that stands on the plan: a table made
 // before the last change of the criteria or the interiors says so, its switch off and disabled. A failing apartment's
 // line lights its tags on the plan while the pointer is on it, and a click selects the apartment.
-import { complianceNotes, complianceSummary, failWords, limitWords } from "../studio/compliance";
+import { complianceNotes, complianceSummary, failWords, limitWords, ruleName, ruleWhy } from "../studio/compliance";
 import type { ComplianceCard, ComplianceRule } from "../studio/compliance";
 import { hideCompliance, hoverCompliance, offReason, pickRule, selectFailing, showCompliance, useComplyOverlay } from "./useComplyOverlay";
 import { useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 import { useServerTexts } from "../texts/server";
-import { titleSaid } from "../texts/titles";
 
-/** The criterion a rule was checked as, by its title in the language shown (a zone's or a table cell's name, which is
- *  no title of the line, stays as sent). */
-const ruleName = (r: ComplianceRule): string | null => (r.name && r.criterion ? titleSaid("criterion", r.criterion, r.name) : r.name);
 
 /** How a row stands to the plan: `can` the table can be shown, `on` it is shown, `rule` the one rule shown, `hover`
  *  the apartment pointed at on the plan. */
@@ -34,7 +30,7 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
         <span className="sn-comply-rule">{r.rule}</span>
         <span className="sn-comply-what">
           {r.source || ruleName(r)}
-          <small>{t.notCheckedWhy(!!r.criterion, r.why)}</small>
+          <small>{t.notCheckedWhy(!!r.criterion, ruleWhy(r))}</small>
         </span>
         <span className="sn-comply-n">{t.notChecked}</span>
       </li>
@@ -58,7 +54,7 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
       )}
       <span className="sn-comply-what" title={r.source}>
         {ruleName(r)}
-        {r.limit ? `: ${limitWords(r.limit)}` : ""}
+        {r.limit ? `: ${limitWords(r.limit, r.limitCodes)}` : ""}
         <small>{r.source}</small>
       </span>
       <span className="sn-comply-n" title={t.passTitle(r.pass, n, r.fail, r.unknown)}>

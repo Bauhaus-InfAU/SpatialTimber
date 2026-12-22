@@ -11,6 +11,7 @@ import { CHAT } from "../texts/chat";
 import { roomFull } from "../texts/canvas";
 import { dot } from "../texts/performance";
 import { said } from "../texts/server";
+import { nameSaid, titleSaid } from "../texts/titles";
 import type { Code } from "../texts/server";
 
 /** A room a failed rule names: the room's letter in the interior's plan, its name, and the check's numbers when it
@@ -35,6 +36,10 @@ export type ComplianceRule = {
   checkable: boolean;
   /** why it was not checked */
   why: string | null;
+  /** the code of `why` where it is the server's own sentence (a rule that names a line; a server before it: absent) */
+  whyCode?: Code;
+  /** the codes of a `limit` made of cells of the table Room types, a cell a part (else empty or absent) */
+  limitCodes?: readonly Code[] | null;
   pass: number;
   fail: number;
   unknown: number;
@@ -45,7 +50,9 @@ export type ComplianceCard = {
   document: string;
   subdivision: string | null;
   /** `kept`: the apartments the last run of Apartments placed no interior for, which keep the one from before it. */
-  apartments: { total: number; checked: number; ids: string[]; leftOut: { apartment: string; why: string }[]; kept: { apartment: string; why: string }[] };
+  apartments: { total: number; checked: number; ids: string[]; leftOut: { apartment: string; why: string;
+    /** the codes of `why`, part by part, and of the run's reason alone (what stands in brackets after the apartment) */
+    whyCodes?: readonly Code[] | null; reasonCodes?: readonly Code[] | null }[]; kept: { apartment: string; why: string }[] };
   rules: ComplianceRule[];
   /** the checkable rules together: the interiors that pass every one, fail at least one, are not measured */
   all: { rules: number; pass: number; fail: number; unknown: number; failing: { apartment: string; rules: string[] }[]; notMeasured: string[]; locked: string[] };
@@ -110,6 +117,8 @@ function ruleOf(raw: unknown): ComplianceRule | null {
     // a rule counts as checked only when the server says so and names its line: nothing is read as met by default
     checkable: r.checkable === true && !!criterion,
     why: str(r.why),
+    whyCode: (obj(r.why_code) as Code) ?? null,
+    limitCodes: Array.isArray(r.limit_codes) ? (r.limit_codes as Code[]) : null,
     pass: count(r.pass),
     fail: count(r.fail),
     unknown: count(r.unknown),
@@ -137,7 +146,9 @@ export function complianceOf(raw: unknown): ComplianceCard | null {
       leftOut: list(ap.left_out)
         .map(obj)
         .filter((x): x is Raw => !!x && !!str(x.apartment))
-        .map((x) => ({ apartment: str(x.apartment)!, why: str(x.why) ?? "" })),
+        .map((x) => ({ apartment: str(x.apartment)!, why: str(x.why) ?? "",
+          // the codes where the server sent them (a table of a server before them reads as it did)
+          ...(Array.isArray(x.why_codes) ? { whyCodes: x.why_codes as Code[] } : {}), ...(Array.isArray(x.reason_codes) ? { reasonCodes: x.reason_codes as Code[] } : {}) })),
       kept: list(ap.kept)
         .map(obj)
         .filter((x): x is Raw => !!x && !!str(x.apartment))
@@ -180,16 +191,30 @@ export function complianceNotes(c: ComplianceCard): string[] {
   if (none) out.push(t.noteNoCheck(none));
   if (c.all.unknown) out.push(t.noteUnknown(c.all.unknown));
   if (c.all.locked.length) out.push(t.noteLocked(c.all.locked));
-  if (c.apartments.leftOut.length) out.push(t.noteLeftOut(c.apartments.leftOut.map((x) => `${x.apartment}${leftWhy(x.why)}`).join(", ")));
+  if (c.apartments.leftOut.length) out.push(t.noteLeftOut(c.apartments.leftOut.map((x) => `${x.apartment}${leftWhy(x.why, x.reasonCodes)}`).join(", ")));
   if (c.apartments.kept.length) out.push(t.noteKept(c.apartments.kept.map((x) => x.apartment)));
   return out;
 }
 
-/** Why an apartment has no interior in use, in brackets after its name: the last run's reason when it gave one. */
-const leftWhy = (why: string): string => {
-  const w = why.replace(/^no interior in use:?\s*/i, "").replace(/\.$/, "");
+/** Why an apartment has no interior in use, in brackets after its name: the last run's reason when it gave one, in
+ *  the language shown where the server sent the reason's codes. */
+const leftWhy = (why: string, codes?: readonly Code[] | null): string => {
+  const en = why.replace(/^no interior in use:?\s*/i, "").replace(/\.$/, "");      // not-text: the server's words, to leave the head out
+  const w = en && codes?.length ? said(en, codes) : en;
   return w ? ` (${w.length > 160 ? `${w.slice(0, 157)}...` : w})` : "";
 };
+
+/** The criterion a rule was checked as, in the language shown: the line's title by its id; a row of the room tables the
+ *  rule is named by instead ("Storage room") by the tables' own name of the row; a zone's name stays as sent. */
+export function ruleName(r: Pick<ComplianceRule, "name" | "criterion">): string | null {
+  if (!r.name || !r.criterion) return r.name;
+  const title = titleSaid("criterion", r.criterion, r.name);
+  return title !== r.name ? title : nameSaid("cellrow", r.name);
+}
+
+/** Why a rule is not checked, in the language shown: the server's own sentence by its code; the agent's words (a rule
+ *  without a line) as written. */
+export const ruleWhy = (r: Pick<ComplianceRule, "why" | "whyCode">): string | null => (r.why ? said(r.why, r.whyCode ?? undefined) : null);
 
 /** One failing apartment in a line: its rooms with the measured number against the limit, or the check's words. A
  *  room's name in the language shown (German: ui's name of the type, as the marks on the plan say it), a number's
@@ -202,8 +227,9 @@ export function failWords(f: ComplianceFail): string {
   return rooms.length ? rooms.join("; ") : said(f.words, f.wordsCodes ?? undefined);
 }
 
-/** The number a rule was checked at, as the line writes it ("2.5 m"), with the decimal comma on the German page. */
-export const limitWords = (limit: string): string => dot(limit);
+/** The number a rule was checked at, as the line writes it ("2.5 m"), with the decimal comma on the German page; a
+ *  limit made of table cells ("Loggia, number in every apartment 1") in the language shown, by the codes beside it. */
+export const limitWords = (limit: string, codes?: readonly Code[] | null): string => dot(codes?.length ? said(limit, codes) : limit);
 const fmt = (v: number): string => String(Math.round(v * 100) / 100);
 
 /** A failing room as a drawing on the plan needs it: where it is (apartment, interior, the room's letter in that

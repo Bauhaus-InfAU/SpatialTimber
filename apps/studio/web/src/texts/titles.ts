@@ -21,7 +21,7 @@ import { fileLineName } from "./performance";
 import { serverTables } from "./server";
 
 export type LineKind = "criterion" | "goal" | "strategy";
-export type NameKind = "pool" | "poolgroup" | "briefgroup";
+export type NameKind = "pool" | "poolgroup" | "briefgroup" | "cellrow";
 const KIND: Readonly<Record<string, LineKind>> = { criteria: "criterion", goals: "goal", strategies: "strategy" };
 
 /** A title without the full stop a brief file ends it with. */
@@ -44,8 +44,8 @@ export function lineSaid(file: string, id: string | null | undefined, title: str
   return kind ? titleSaid(kind, id, title, l) : title;
 }
 
-/** A name of a registry no project rewords (the pool's criteria by id, its groups and the headings of the brief's
- *  files by their English): German from the table, else `english`. */
+/** A name of a registry no project rewords (the pool's criteria by id, its groups, the headings of the brief's files
+ *  and a row of the room tables by their English): German from the table, else `english`. */
 export function nameSaid(kind: NameKind, key: string, english: string = key, l: Lang = getLang()): string {
   return l === "en" ? english : serverTables(l)?.names?.[kind]?.[key] ?? english;
 }

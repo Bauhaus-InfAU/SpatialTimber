@@ -385,13 +385,15 @@ export type SheetPlan = {
   accepted?: boolean;
   /** drawn for the apartment's current outline (AP20); false: viewable here, never drawn on the canvas or accepted */
   fits?: boolean | null;
-  /** why it cannot be accepted now */
+  /** why it cannot be accepted now (`why_code`: its code, for the language shown) */
   why?: string | null;
+  why_code?: Code;
   /** it has its measures (only such a design can be added to the archive) */
   measured?: boolean;
   /** where it came from (archive jobs, AP22) and the same in words */
   source?: SourceView | null;
   source_line?: string | null;
+  source_line_code?: Code;
   /** the conditions of its candidate: met, not met, judged by the agent */
   conditions?: ConditionRow[];
   /** D3 round 3 (GL-A): the criteria lines it does not meet, heaviest first; [] all met, null never checked */
@@ -529,8 +531,9 @@ export type DesignRow = {
   accepted_before?: { at?: string | null; until?: string | null }[];
   /** drawn for the current outline; false: listed and viewable in its sheet, never applied */
   fits?: boolean | null;
-  /** why it cannot be applied now */
+  /** why it cannot be applied now (`why_code`: its code, for the language shown) */
   why?: string | null;
+  why_code?: Code;
   /** it has its measures (only such a design can be added to the archive) */
   measured?: boolean;
   /** where it came from (archive jobs, AP22) */
