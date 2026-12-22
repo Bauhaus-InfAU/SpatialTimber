@@ -8,7 +8,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { useLang, useTexts } from "@spatialtimber/ui/lang";
 import { DESIGNS } from "../texts/designs";
-import { useSaid } from "../texts/server";
+import { useSaid, useServerTexts } from "../texts/server";
 import { lineName, lineTitle } from "../texts/performance";
 import { nameSaid } from "../texts/titles";
 import { SHOWN_TITLES } from "../studio/perfView";
@@ -16,7 +16,7 @@ import { fileLabel } from "../brief/model";
 import { measureSections, reviewRows } from "../design/model";
 import type { PlanDetails } from "../design/model";
 import type { SheetPlan } from "../studio/contract";
-import { checkChip, checkOf, checkRows, planTabs, verdictWord } from "../studio/sheet";
+import { checkChip, checkOf, checkRows, failureLines, planTabs, verdictWord } from "../studio/sheet";
 import type { CheckFields } from "../studio/sheet";
 import { isPlaced } from "../design/model";
 import { BigImg, Zoomable } from "./PictureZoom";
@@ -156,7 +156,9 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
   const t = useTexts(DESIGNS);
   const c = checkOf(d);
   const chip = checkChip({ ...plan, valid: plan.valid ?? c?.valid ?? null, target: plan.target ?? c?.target ?? null });
+  useServerTexts();
   const rows = checkRows(d);
+  const failures = failureLines(c);
   const nDiff = rows.filter((r) => r.differs).length;
   return (
     <div className="ds-review">
@@ -166,9 +168,9 @@ function CheckTab({ plan, d }: { plan: SheetPlan & CheckFields; d: PlanDetails |
         {nDiff > 0 && <span className="ds-dis-count">{t.linesToolsDiffer(nDiff)}</span>}
       </div>
       <p className="ds-concept">{t.noSecondAgent}</p>
-      {(c?.failures?.length ?? 0) > 0 && (
+      {failures.length > 0 && (
         <ul className="ds-ul no">
-          {c!.failures!.map((x, i) => <li key={i}>{x}</li>)}
+          {failures.map((x, i) => <li key={i}>{x}</li>)}
         </ul>
       )}
       {rows.length > 0 && (

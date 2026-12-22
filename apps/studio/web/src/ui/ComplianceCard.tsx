@@ -9,12 +9,13 @@
 // again). Only the newest table can be shown, and only while it is of the state that stands on the plan: a table made
 // before the last change of the criteria or the interiors says so, its switch off and disabled. A failing apartment's
 // line lights its tags on the plan while the pointer is on it, and a click selects the apartment.
-import { complianceNotes, complianceSummary, failWords, limitWords, ruleName, ruleWhy } from "../studio/compliance";
+import { complianceNotes, complianceSummary, failWords, limitWords, ruleName, ruleSource, ruleWhy } from "../studio/compliance";
 import type { ComplianceCard, ComplianceRule } from "../studio/compliance";
 import { hideCompliance, hoverCompliance, offReason, pickRule, selectFailing, showCompliance, useComplyOverlay } from "./useComplyOverlay";
 import { useTexts } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 import { useServerTexts } from "../texts/server";
+import { documentSaid, ruleNoSaid } from "../texts/titles";
 
 
 /** How a row stands to the plan: `can` the table can be shown, `on` it is shown, `rule` the one rule shown, `hover`
@@ -27,9 +28,9 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
   if (!r.checkable) {
     return (
       <li className="sn-comply-row t-none" data-rule={r.rule}>
-        <span className="sn-comply-rule">{r.rule}</span>
+        <span className="sn-comply-rule">{ruleNoSaid(r.rule)}</span>
         <span className="sn-comply-what">
-          {r.source || ruleName(r)}
+          {ruleSource(r) || ruleName(r)}
           <small>{t.notCheckedWhy(!!r.criterion, ruleWhy(r))}</small>
         </span>
         <span className="sn-comply-n">{t.notChecked}</span>
@@ -47,15 +48,15 @@ function Row({ r, plan }: { r: ComplianceRule; plan: Plan }) {
     >
       {plan.can ? (
         <button type="button" className="sn-comply-rule" aria-pressed={picked} title={t.ruleAloneTitle(picked)} onClick={pick}>
-          {r.rule}
+          {ruleNoSaid(r.rule)}
         </button>
       ) : (
-        <span className="sn-comply-rule">{r.rule}</span>
+        <span className="sn-comply-rule">{ruleNoSaid(r.rule)}</span>
       )}
-      <span className="sn-comply-what" title={r.source}>
+      <span className="sn-comply-what" title={ruleSource(r)}>
         {ruleName(r)}
         {r.limit ? `: ${limitWords(r.limit, r.limitCodes)}` : ""}
-        <small>{r.source}</small>
+        <small>{ruleSource(r)}</small>
       </span>
       <span className="sn-comply-n" title={t.passTitle(r.pass, n, r.fail, r.unknown)}>
         {r.pass} / {n}
@@ -96,7 +97,7 @@ export function ComplianceCardView({ card }: { card: ComplianceCard }) {
   return (
     <div className={`sn-archive sn-comply${card.stale ? " stale" : ""}`} data-compliance={card.id}>
       <div className="sn-comply-head">
-        <span className="sn-options-from">{t.complianceHead(card.document)}</span>
+        <span className="sn-options-from">{t.complianceHead(documentSaid(card.document))}</span>
         <label className="st-toggle sn-comply-switch" title={why ?? t.showSwitchTitle(on)}>
           <input type="checkbox" role="switch" checked={on} disabled={!!why} aria-label={t.showSwitchAria(on)} onChange={(e) => (e.target.checked ? void showCompliance(card.id, null) : hideCompliance())} />
           <span className="track" /> {t.showOnPlan}
@@ -109,7 +110,7 @@ export function ComplianceCardView({ card }: { card: ComplianceCard }) {
           <Row key={r.rule} r={r} plan={plan} />
         ))}
       </ul>
-      {plan.can && <p className="sn-archive-note">{t.ruleAloneNote(on ? plan.rule : null)}</p>}
+      {plan.can && <p className="sn-archive-note">{t.ruleAloneNote(on && plan.rule !== null ? ruleNoSaid(plan.rule) : null)}</p>}
       {complianceNotes(card).map((s) => (
         <p key={s} className="sn-archive-note">
           {s}

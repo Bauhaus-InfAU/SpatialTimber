@@ -456,11 +456,13 @@ def left_codes(why) -> dict:
 def _rule_why(r: dict) -> dict:
     """{why, why_code} of a rule as its card is served: a rule that names a line in the words a page shows
     (`checkwords.shown`; a card written before the public name stood in the frame gets it here), its code read from
-    the words as they were written; a rule without a line keeps the agent's own words, without a code."""
+    the words as they were written; a rule without a line keeps the agent's own words, without a code, or has the code
+    of the regulation the studio holds (`regulations.words_codes`)."""
     from stc.text import checkwords as CW
+    from . import regulations as RG
     why = r.get("why")
     if not r.get("criterion") or not isinstance(why, str):
-        return {"why_code": None}
+        return {"why_code": next(iter(RG.words_codes(why)), None)}
     if why.startswith("the studio has no check that reads this line"):
         why = "the Design Studio" + why[len("the studio"):]
     said = CW.shown(why)
@@ -511,11 +513,13 @@ def limit_codes(limit) -> list:
 def text_codes(card: dict) -> dict:
     """A compliance record (`report`, a chat's card) with the codes of its words beside them: `words_codes` beside the
     `words` of every failing apartment (`words_codes`), a rule's `limit_codes` (a limit made of table cells) and
+    `source_codes` (the rule's own sentence, where it is of a regulation the studio holds: `regulations.source_codes`),
     `why_code` (why a rule that names a line is not checked; a rule without a line carries the agent's own words),
     and per apartment left out `why_codes` and `reason_codes` (`left_codes`). A copy, made where the card is served,
     so a stored record stays as it was written and a card of an earlier version gets its codes too."""
+    from . import regulations as RG
     out = dict(card)
-    out["rules"] = [dict(r, failing=[dict(f, words_codes=words_codes(f.get("words"))) if isinstance(f, dict) else f for f in r.get("failing") or []],
+    out["rules"] = [dict(r, source_codes=RG.source_codes(r.get("source")), failing=[dict(f, words_codes=words_codes(f.get("words"))) if isinstance(f, dict) else f for f in r.get("failing") or []],
                          limit_codes=limit_codes(r.get("limit")), **_rule_why(r))
                     if isinstance(r, dict) else r for r in card.get("rules") or []]
     ap = card.get("apartments")

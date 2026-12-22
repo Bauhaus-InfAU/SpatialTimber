@@ -1,0 +1,1144 @@
+{
+ "bands": [
+  {
+   "upto": 1,
+   "words": "within reach",
+   "words_code": {
+    "code": "shafts.band.within",
+    "params": {},
+    "text": "within reach"
+   }
+  },
+  {
+   "upto": 2,
+   "words": "with a long pipe",
+   "words_code": {
+    "code": "shafts.figure.long_pipe",
+    "params": {},
+    "text": "with a long pipe"
+   }
+  },
+  {
+   "upto": null,
+   "words": "beyond reach",
+   "words_code": {
+    "code": "shafts.figure.beyond",
+    "params": {},
+    "text": "beyond reach"
+   }
+  }
+ ],
+ "cards": [
+  {
+   "all": {
+    "fail": 0,
+    "failing": [],
+    "locked": [],
+    "not_measured": [],
+    "pass": 1,
+    "rules": 1,
+    "unknown": 0
+   },
+   "apartments": {
+    "checked": 1,
+    "ids": [
+     "F1-01"
+    ],
+    "kept": [],
+    "left_out": [],
+    "total": 1
+   },
+   "document": "WFB 2023 (Bavaria), BayMBl. 2023 Nr. 206",
+   "id": 1,
+   "rules": [
+    {
+     "checkable": true,
+     "criterion": "no-walk-through-bedroom",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "no-walk-through-bedroom",
+     "pass": 1,
+     "rule": "7.1",
+     "source": "Binding: Bedrooms and children's rooms are not walk-through rooms: no room is reached only through one of them",
+     "source_codes": [
+      {
+       "code": "reg.force.binding",
+       "params": {
+        "words": {
+         "code": "reg.rule.no_walk_through",
+         "params": {},
+         "text": "Bedrooms and children's rooms are not walk-through rooms: no room is reached only through one of them"
+        }
+       },
+       "text": "Binding: Bedrooms and children's rooms are not walk-through rooms: no room is reached only through one of them"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": true,
+     "criterion": "apartment-living-area",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "apartment-living-area",
+     "pass": 1,
+     "rule": "12.2",
+     "source": "Binding: Living area at least 35 m²; at most 40 m² with one room, 55 m² with two, 75 m² with three, 90 m² with four, 15 m² more per further person",
+     "source_codes": [
+      {
+       "code": "reg.force.binding",
+       "params": {
+        "words": {
+         "code": "reg.rule.living_area.bavaria",
+         "params": {},
+         "text": "Living area at least 35 m²; at most 40 m² with one room, 55 m² with two, 75 m² with three, 90 m² with four, 15 m² more per further person"
+        }
+       },
+       "text": "Binding: Living area at least 35 m²; at most 40 m² with one room, 55 m² with two, 75 m² with three, 90 m² with four, 15 m² more per further person"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": true,
+     "criterion": "min-room-area",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "min-room-area",
+     "pass": 1,
+     "rule": "12.3 (1)",
+     "source": "Should: A bedroom or children's room for one person has at least 10 m², for two persons at least 14 m²",
+     "source_codes": [
+      {
+       "code": "reg.force.should",
+       "params": {
+        "words": {
+         "code": "reg.rule.sleeping_area",
+         "params": {},
+         "text": "A bedroom or children's room for one person has at least 10 m², for two persons at least 14 m²"
+        }
+       },
+       "text": "Should: A bedroom or children's room for one person has at least 10 m², for two persons at least 14 m²"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": true,
+     "criterion": "sleeping-rooms-off-the-hall",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "sleeping-rooms-off-the-hall",
+     "pass": 1,
+     "rule": "12.3 (3), bedrooms",
+     "source": "Should: Bedrooms and children's rooms are reached from a hall",
+     "source_codes": [
+      {
+       "code": "reg.force.should",
+       "params": {
+        "words": {
+         "code": "reg.rule.bedrooms_hall",
+         "params": {},
+         "text": "Bedrooms and children's rooms are reached from a hall"
+        }
+       },
+       "text": "Should: Bedrooms and children's rooms are reached from a hall"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": true,
+     "criterion": "sanitary-rooms-off-the-hall",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "sanitary-rooms-off-the-hall",
+     "pass": 1,
+     "rule": "12.3 (3), bathrooms",
+     "source": "Should: Bathrooms and WCs are reached from a hall",
+     "source_codes": [
+      {
+       "code": "reg.force.should",
+       "params": {
+        "words": {
+         "code": "reg.rule.bathrooms_hall",
+         "params": {},
+         "text": "Bathrooms and WCs are reached from a hall"
+        }
+       },
+       "text": "Should: Bathrooms and WCs are reached from a hall"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": false,
+     "criterion": null,
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": null,
+     "pass": 1,
+     "rule": "12.3 (4)",
+     "source": "Should: Bedrooms and children's rooms do not lie on an access gallery",
+     "source_codes": [
+      {
+       "code": "reg.force.should",
+       "params": {
+        "words": {
+         "code": "reg.rule.access_gallery",
+         "params": {},
+         "text": "Bedrooms and children's rooms do not lie on an access gallery"
+        }
+       },
+       "text": "Should: Bedrooms and children's rooms do not lie on an access gallery"
+      }
+     ],
+     "unknown": 0,
+     "why": "not checked yet: the studio does not tell an access gallery from another facade",
+     "why_code": {
+      "code": "reg.why.access_gallery",
+      "params": {},
+      "text": "not checked yet: the studio does not tell an access gallery from another facade"
+     }
+    },
+    {
+     "checkable": false,
+     "criterion": null,
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": null,
+     "pass": 1,
+     "rule": "12.4",
+     "source": "Binding: New apartments are barrier-free to DIN 18040-2",
+     "source_codes": [
+      {
+       "code": "reg.force.binding",
+       "params": {
+        "words": {
+         "code": "reg.rule.barrier_free",
+         "params": {},
+         "text": "New apartments are barrier-free to DIN 18040-2"
+        }
+       },
+       "text": "Binding: New apartments are barrier-free to DIN 18040-2"
+      }
+     ],
+     "unknown": 0,
+     "why": "not checked yet: the studio has no check of DIN 18040-2 (movement areas, door widths, thresholds)",
+     "why_code": {
+      "code": "reg.why.barrier_free",
+      "params": {},
+      "text": "not checked yet: the studio has no check of DIN 18040-2 (movement areas, door widths, thresholds)"
+     }
+    },
+    {
+     "checkable": true,
+     "criterion": "furniture-quality-threshold",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "furniture-quality-threshold",
+     "pass": 1,
+     "rule": "12.5",
+     "source": "Should: The rooms can be furnished with customary furniture",
+     "source_codes": [
+      {
+       "code": "reg.force.should",
+       "params": {
+        "words": {
+         "code": "reg.rule.furnishable",
+         "params": {},
+         "text": "The rooms can be furnished with customary furniture"
+        }
+       },
+       "text": "Should: The rooms can be furnished with customary furniture"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": true,
+     "criterion": "programme-rooms",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "programme-rooms",
+     "pass": 1,
+     "rule": "12.6",
+     "source": "Should: Every apartment has its own balcony, loggia or terrace of adequate size; the area ceiling may be exceeded by its area",
+     "source_codes": [
+      {
+       "code": "reg.force.should",
+       "params": {
+        "words": {
+         "code": "reg.rule.outdoor_space",
+         "params": {},
+         "text": "Every apartment has its own balcony, loggia or terrace of adequate size; the area ceiling may be exceeded by its area"
+        }
+       },
+       "text": "Should: Every apartment has its own balcony, loggia or terrace of adequate size; the area ceiling may be exceeded by its area"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": true,
+     "criterion": "programme-rooms",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "programme-rooms",
+     "pass": 1,
+     "rule": "12.8",
+     "source": "Should: An apartment with four or more rooms has a second WC, separate from the bathroom",
+     "source_codes": [
+      {
+       "code": "reg.force.should",
+       "params": {
+        "words": {
+         "code": "reg.rule.second_wc",
+         "params": {},
+         "text": "An apartment with four or more rooms has a second WC, separate from the bathroom"
+        }
+       },
+       "text": "Should: An apartment with four or more rooms has a second WC, separate from the bathroom"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": true,
+     "criterion": "programme-rooms",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "programme-rooms",
+     "pass": 1,
+     "rule": "12.9",
+     "source": "Should: Every apartment has storage space of at least 1 m² inside the apartment",
+     "source_codes": [
+      {
+       "code": "reg.force.should",
+       "params": {
+        "words": {
+         "code": "reg.rule.storage",
+         "params": {},
+         "text": "Every apartment has storage space of at least 1 m² inside the apartment"
+        }
+       },
+       "text": "Should: Every apartment has storage space of at least 1 m² inside the apartment"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    }
+   ],
+   "type": "compliance"
+  },
+  {
+   "all": {
+    "fail": 0,
+    "failing": [],
+    "locked": [],
+    "not_measured": [],
+    "pass": 1,
+    "rules": 1,
+    "unknown": 0
+   },
+   "apartments": {
+    "checked": 1,
+    "ids": [
+     "F1-01"
+    ],
+    "kept": [],
+    "left_out": [],
+    "total": 1
+   },
+   "document": "WFB 2026 (Berlin), Amtsblatt für Berlin Nr. 23",
+   "id": 2,
+   "rules": [
+    {
+     "checkable": true,
+     "criterion": "programme-rooms",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "programme-rooms",
+     "pass": 1,
+     "rule": "2.4 (1)",
+     "source": "Binding: A self-contained apartment: its own lockable entrance, a room, a kitchen or kitchenette, a bath or shower and a WC",
+     "source_codes": [
+      {
+       "code": "reg.force.binding",
+       "params": {
+        "words": {
+         "code": "reg.rule.self_contained",
+         "params": {},
+         "text": "A self-contained apartment: its own lockable entrance, a room, a kitchen or kitchenette, a bath or shower and a WC"
+        }
+       },
+       "text": "Binding: A self-contained apartment: its own lockable entrance, a room, a kitchen or kitchenette, a bath or shower and a WC"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": true,
+     "criterion": "apartment-living-area",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "apartment-living-area",
+     "pass": 1,
+     "rule": "2.4 (2)",
+     "source": "Binding: Subsidised living area at most 42.5 m² with one room, 56.5 m² with two, 72.5 m² with three, 84.5 m² with four, 95.5 m² with five",
+     "source_codes": [
+      {
+       "code": "reg.force.binding",
+       "params": {
+        "words": {
+         "code": "reg.rule.living_area.berlin",
+         "params": {},
+         "text": "Subsidised living area at most 42.5 m² with one room, 56.5 m² with two, 72.5 m² with three, 84.5 m² with four, 95.5 m² with five"
+        }
+       },
+       "text": "Binding: Subsidised living area at most 42.5 m² with one room, 56.5 m² with two, 72.5 m² with three, 84.5 m² with four, 95.5 m² with five"
+      }
+     ],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    }
+   ],
+   "type": "compliance"
+  },
+  {
+   "all": {
+    "fail": 0,
+    "failing": [],
+    "locked": [],
+    "not_measured": [],
+    "pass": 1,
+    "rules": 1,
+    "unknown": 0
+   },
+   "apartments": {
+    "checked": 1,
+    "ids": [
+     "F1-01"
+    ],
+    "kept": [],
+    "left_out": [],
+    "total": 1
+   },
+   "document": "demo_rules.pdf",
+   "id": 9,
+   "rules": [
+    {
+     "checkable": true,
+     "criterion": "max-elongation",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": "max-elongation",
+     "pass": 1,
+     "rule": "3.2",
+     "source": "Habitable rooms at most 2.0 times as long as wide",
+     "source_codes": [],
+     "unknown": 0,
+     "why": null,
+     "why_code": null
+    },
+    {
+     "checkable": false,
+     "criterion": null,
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "limit_codes": [],
+     "name": null,
+     "pass": 1,
+     "rule": "5.1",
+     "source": "A lift from four storeys on",
+     "source_codes": [],
+     "unknown": 0,
+     "why": "the studio draws no lift",
+     "why_code": null
+    }
+   ],
+   "type": "compliance"
+  }
+ ],
+ "changes": [
+  {
+   "command": {
+    "do": "criterion",
+    "id": "x",
+    "on": true
+   },
+   "effect": "e",
+   "id": 1,
+   "outcome": null,
+   "source": {
+    "document": "WFB 2023 (Bavaria), BayMBl. 2023 Nr. 206",
+    "rule": "12.3 (3), bathrooms",
+    "words": "Bathrooms and WCs are reached from a hall",
+    "words_codes": [
+     {
+      "code": "reg.rule.bathrooms_hall",
+      "params": {},
+      "text": "Bathrooms and WCs are reached from a hall"
+     }
+    ]
+   },
+   "state": "open",
+   "title": "t",
+   "type": "change",
+   "words": "w"
+  },
+  {
+   "command": {
+    "do": "criterion",
+    "id": "x",
+    "on": true
+   },
+   "effect": "e",
+   "id": 2,
+   "outcome": null,
+   "source": {
+    "document": "WFB 2023 (Bavaria), BayMBl. 2023 Nr. 206",
+    "rule": "12.2",
+    "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum",
+    "words_codes": [
+     {
+      "code": "reg.card.mix.2",
+      "params": {},
+      "text": "Two rooms: living area at most 55 m²"
+     },
+     {
+      "code": "reg.card.outline",
+      "params": {},
+      "text": "the outline is larger by the walls and by the loggia, whose counted half may come on top of the maximum"
+     }
+    ]
+   },
+   "state": "open",
+   "title": "t",
+   "type": "change",
+   "words": "w"
+  },
+  {
+   "command": {
+    "do": "criterion",
+    "id": "x",
+    "on": true
+   },
+   "effect": "e",
+   "id": 3,
+   "outcome": null,
+   "source": {
+    "document": "WFB 2023 (Bavaria), BayMBl. 2023 Nr. 206",
+    "rule": "12.2",
+    "words": "Two rooms: living area at most 55 m²; the outline is larger by the walls and by the loggia, which may come on top",
+    "words_codes": [
+     {
+      "code": "reg.card.mix.2",
+      "params": {},
+      "text": "Two rooms: living area at most 55 m²"
+     },
+     {
+      "code": "reg.card.outline.on_top",
+      "params": {},
+      "text": "the outline is larger by the walls and by the loggia, which may come on top"
+     }
+    ]
+   },
+   "state": "open",
+   "title": "t",
+   "type": "change",
+   "words": "w"
+  },
+  {
+   "command": {
+    "do": "criterion",
+    "id": "x",
+    "on": true
+   },
+   "effect": "e",
+   "id": 4,
+   "outcome": null,
+   "source": {
+    "document": "demo_rules.pdf",
+    "rule": "3.2",
+    "words": "Habitable rooms at most 2.0 times as long as wide",
+    "words_codes": []
+   },
+   "state": "open",
+   "title": "t",
+   "type": "change",
+   "words": "w"
+  }
+ ],
+ "check": {
+  "failures": [
+   "FAIL D1a v2 (quality gate D1 (a) on the Furnisher run of the plan's model (furn2)): apartment.furn2.complete False (needs == True); apartment.furn2.score 83.82 (needs >= 90)",
+   "FAIL D1a Living room 'd': the Sofa fits nowhere; the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall)",
+   "FAIL R8/R9 room 'a' (Bedroom) entered from 'b' (Children), which is not a hub",
+   "a line of another check"
+  ],
+  "failures_codes": [
+   [
+    {
+     "code": "check.failure.score",
+     "params": {
+      "p": 90,
+      "v": 83.82
+     },
+     "text": "Furniture score 83.82, at least 90 required"
+    },
+    {
+     "code": "check.failure.incomplete",
+     "params": {},
+     "text": "not every room is fully furnished"
+    }
+   ],
+   [
+    {
+     "code": "check.item.furniture.1",
+     "params": {
+      "c": "d",
+      "p1": "Sofa",
+      "room": "Living room"
+     },
+     "text": "Living room 'd': the Sofa fits nowhere"
+    },
+    {
+     "code": "check.item.furniture.sizes",
+     "params": {
+      "corner": {
+       "code": "check.sizes.2",
+       "params": {
+        "a": "7 x 8",
+        "b": "8 x 7"
+       },
+       "text": "7 x 8 or 8 x 7"
+      },
+      "middle": {
+       "code": "check.sizes.2",
+       "params": {
+        "a": "8 x 7",
+        "b": "7 x 9"
+       },
+       "text": "8 x 7 or 7 x 9"
+      }
+     },
+     "text": "the furniture program places every piece of this room type in 7 x 8 or 8 x 7 with the door at a corner; 8 x 7 or 7 x 9 with the door in the middle of its wall (squares along the window wall x deep, the door opposite the window wall)"
+    }
+   ],
+   [
+    {
+     "code": "check.failure.entered",
+     "params": {
+      "a": "Children",
+      "c": "a",
+      "d": "b",
+      "room": "Bedroom"
+     },
+     "text": "Bedroom 'a' is entered through Children's room 'b'; it must be entered from the hall, living room or studio"
+    }
+   ],
+   [
+    {
+     "code": null,
+     "params": {},
+     "text": "a line of another check"
+    }
+   ]
+  ],
+  "lines": [],
+  "target": false,
+  "valid": true
+ },
+ "halls": {
+  "codes": {
+   "unit": {
+    "code": "perf.spec.unit.apartment",
+    "params": {},
+    "text": "apartment"
+   },
+   "units": {
+    "code": "perf.spec.units.apartment",
+    "params": {},
+    "text": "apartments"
+   },
+   "value_unit": {
+    "code": "perf.spec.units.hall",
+    "params": {},
+    "text": "halls"
+   }
+  },
+  "compare": "value",
+  "finding": null,
+  "from": 0,
+  "kind": "number",
+  "no": null,
+  "percent": false,
+  "unit": "apartment",
+  "units": "apartments",
+  "value_unit": "halls",
+  "whole": false,
+  "worse": null,
+  "yes": null
+ },
+ "jogs": {
+  "codes": {
+   "unit": {
+    "code": "perf.spec.unit.apartment",
+    "params": {},
+    "text": "apartment"
+   },
+   "units": {
+    "code": "perf.spec.units.apartment",
+    "params": {},
+    "text": "apartments"
+   },
+   "value_unit": {
+    "code": "perf.jogs.unit",
+    "params": {},
+    "text": "places"
+   }
+  },
+  "compare": "value",
+  "finding": null,
+  "from": 0,
+  "kind": "number",
+  "no": null,
+  "percent": false,
+  "unit": "apartment",
+  "units": "apartments",
+  "value_unit": "places",
+  "whole": false,
+  "worse": null,
+  "yes": null
+ },
+ "legends": [
+  {
+   "legend": "Daylight: 2 apartments",
+   "legend_code": {
+    "code": "perf.legend.issues",
+    "params": {
+     "n": 2,
+     "title": "Daylight"
+    },
+    "text": "Daylight: 2 apartments"
+   },
+   "line": "daylight-depth",
+   "title": "Daylight"
+  },
+  {
+   "legend": "Room proportions: no issues",
+   "legend_code": {
+    "code": "perf.legend.no_issues",
+    "params": {
+     "title": "Room proportions"
+    },
+    "text": "Room proportions: no issues"
+   },
+   "line": "room-elongation",
+   "title": "Room proportions"
+  },
+  {
+   "legend": "Simple room shapes: 1 apartment",
+   "legend_code": {
+    "code": "perf.legend.issues",
+    "params": {
+     "n": 1,
+     "title": "Simple room shapes"
+    },
+    "text": "Simple room shapes: 1 apartment"
+   },
+   "line": "room-corners",
+   "title": "Simple room shapes"
+  },
+  {
+   "legend": "Check: all valid",
+   "legend_code": {
+    "code": "perf.legend.all_valid",
+    "params": {
+     "title": "Check"
+    },
+    "text": "Check: all valid"
+   },
+   "line": "check",
+   "title": "Check"
+  },
+  {
+   "legend": "Check: 1 not valid",
+   "legend_code": {
+    "code": "perf.legend.not_valid",
+    "params": {
+     "n": 1,
+     "title": "Check"
+    },
+    "text": "Check: 1 not valid"
+   },
+   "line": "check",
+   "title": "Check"
+  },
+  {
+   "legend": "A line of the project: no issues",
+   "legend_code": {
+    "code": "perf.legend.no_issues",
+    "params": {
+     "title": "A line of the project"
+    },
+    "text": "A line of the project: no issues"
+   },
+   "line": "own-line",
+   "title": "A line of the project"
+  }
+ ],
+ "sleep": {
+  "codes": {
+   "unit": {
+    "code": "perf.spec.unit.apartment",
+    "params": {},
+    "text": "apartment"
+   },
+   "units": {
+    "code": "perf.spec.units.apartment",
+    "params": {},
+    "text": "apartments"
+   },
+   "value_unit": {
+    "code": "perf.spec.value.places",
+    "params": {},
+    "text": "places"
+   }
+  },
+  "compare": "value",
+  "finding": null,
+  "from": 0,
+  "kind": "number",
+  "no": null,
+  "percent": false,
+  "unit": "apartment",
+  "units": "apartments",
+  "value_unit": "places",
+  "whole": false,
+  "worse": null,
+  "yes": null
+ },
+ "stored_cards": [
+  {
+   "all": {
+    "fail": 0,
+    "failing": [],
+    "locked": [],
+    "not_measured": [],
+    "pass": 1,
+    "rules": 1,
+    "unknown": 0
+   },
+   "apartments": {
+    "checked": 1,
+    "ids": [
+     "F1-01"
+    ],
+    "kept": [],
+    "left_out": [],
+    "total": 1
+   },
+   "document": "WFB 2023 (Bavaria), BayMBl. 2023 Nr. 206",
+   "id": 1,
+   "rules": [
+    {
+     "checkable": true,
+     "criterion": "no-walk-through-bedroom",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "no-walk-through-bedroom",
+     "pass": 1,
+     "rule": "7.1",
+     "source": "Binding: Bedrooms and children's rooms are not walk-through rooms: no room is reached only through one of them",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": true,
+     "criterion": "apartment-living-area",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "apartment-living-area",
+     "pass": 1,
+     "rule": "12.2",
+     "source": "Binding: Living area at least 35 m²; at most 40 m² with one room, 55 m² with two, 75 m² with three, 90 m² with four, 15 m² more per further person",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": true,
+     "criterion": "min-room-area",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "min-room-area",
+     "pass": 1,
+     "rule": "12.3 (1)",
+     "source": "Should: A bedroom or children's room for one person has at least 10 m², for two persons at least 14 m²",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": true,
+     "criterion": "sleeping-rooms-off-the-hall",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "sleeping-rooms-off-the-hall",
+     "pass": 1,
+     "rule": "12.3 (3), bedrooms",
+     "source": "Should: Bedrooms and children's rooms are reached from a hall",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": true,
+     "criterion": "sanitary-rooms-off-the-hall",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "sanitary-rooms-off-the-hall",
+     "pass": 1,
+     "rule": "12.3 (3), bathrooms",
+     "source": "Should: Bathrooms and WCs are reached from a hall",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": false,
+     "criterion": null,
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": null,
+     "pass": 1,
+     "rule": "12.3 (4)",
+     "source": "Should: Bedrooms and children's rooms do not lie on an access gallery",
+     "unknown": 0,
+     "why": "not checked yet: the studio does not tell an access gallery from another facade"
+    },
+    {
+     "checkable": false,
+     "criterion": null,
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": null,
+     "pass": 1,
+     "rule": "12.4",
+     "source": "Binding: New apartments are barrier-free to DIN 18040-2",
+     "unknown": 0,
+     "why": "not checked yet: the studio has no check of DIN 18040-2 (movement areas, door widths, thresholds)"
+    },
+    {
+     "checkable": true,
+     "criterion": "furniture-quality-threshold",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "furniture-quality-threshold",
+     "pass": 1,
+     "rule": "12.5",
+     "source": "Should: The rooms can be furnished with customary furniture",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": true,
+     "criterion": "programme-rooms",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "programme-rooms",
+     "pass": 1,
+     "rule": "12.6",
+     "source": "Should: Every apartment has its own balcony, loggia or terrace of adequate size; the area ceiling may be exceeded by its area",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": true,
+     "criterion": "programme-rooms",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "programme-rooms",
+     "pass": 1,
+     "rule": "12.8",
+     "source": "Should: An apartment with four or more rooms has a second WC, separate from the bathroom",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": true,
+     "criterion": "programme-rooms",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "programme-rooms",
+     "pass": 1,
+     "rule": "12.9",
+     "source": "Should: Every apartment has storage space of at least 1 m² inside the apartment",
+     "unknown": 0,
+     "why": null
+    }
+   ],
+   "type": "compliance"
+  },
+  {
+   "all": {
+    "fail": 0,
+    "failing": [],
+    "locked": [],
+    "not_measured": [],
+    "pass": 1,
+    "rules": 1,
+    "unknown": 0
+   },
+   "apartments": {
+    "checked": 1,
+    "ids": [
+     "F1-01"
+    ],
+    "kept": [],
+    "left_out": [],
+    "total": 1
+   },
+   "document": "WFB 2026 (Berlin), Amtsblatt für Berlin Nr. 23",
+   "id": 2,
+   "rules": [
+    {
+     "checkable": true,
+     "criterion": "programme-rooms",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "programme-rooms",
+     "pass": 1,
+     "rule": "2.4 (1)",
+     "source": "Binding: A self-contained apartment: its own lockable entrance, a room, a kitchen or kitchenette, a bath or shower and a WC",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": true,
+     "criterion": "apartment-living-area",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "apartment-living-area",
+     "pass": 1,
+     "rule": "2.4 (2)",
+     "source": "Binding: Subsidised living area at most 42.5 m² with one room, 56.5 m² with two, 72.5 m² with three, 84.5 m² with four, 95.5 m² with five",
+     "unknown": 0,
+     "why": null
+    }
+   ],
+   "type": "compliance"
+  },
+  {
+   "all": {
+    "fail": 0,
+    "failing": [],
+    "locked": [],
+    "not_measured": [],
+    "pass": 1,
+    "rules": 1,
+    "unknown": 0
+   },
+   "apartments": {
+    "checked": 1,
+    "ids": [
+     "F1-01"
+    ],
+    "kept": [],
+    "left_out": [],
+    "total": 1
+   },
+   "document": "demo_rules.pdf",
+   "id": 9,
+   "rules": [
+    {
+     "checkable": true,
+     "criterion": "max-elongation",
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": "max-elongation",
+     "pass": 1,
+     "rule": "3.2",
+     "source": "Habitable rooms at most 2.0 times as long as wide",
+     "unknown": 0,
+     "why": null
+    },
+    {
+     "checkable": false,
+     "criterion": null,
+     "fail": 0,
+     "failing": [],
+     "limit": null,
+     "name": null,
+     "pass": 1,
+     "rule": "5.1",
+     "source": "A lift from four storeys on",
+     "unknown": 0,
+     "why": "the studio draws no lift"
+    }
+   ],
+   "type": "compliance"
+  }
+ ]
+}

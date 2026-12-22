@@ -207,6 +207,7 @@
     "name": "Loggia",
     "rule": "12.6",
     "source": "a loggia in every apartment",
+    "source_codes": [],
     "why": null,
     "why_code": null
    },
@@ -219,6 +220,7 @@
     "name": "Hall width",
     "rule": "12.7",
     "source": "a hall no wider than 2 m",
+    "source_codes": [],
     "why": "the Design Studio has no check that reads this line: no tool knows this line (a line the project added or reworded under a new id); the design agent judges it",
     "why_code": {
      "code": "comply.why.no_check",
@@ -240,6 +242,7 @@
     "limit_codes": [],
     "rule": "5.1",
     "source": "barrier-free access",
+    "source_codes": [],
     "why": "the studio draws no lift",
     "why_code": null
    }
@@ -247,6 +250,7 @@
   "type": "compliance"
  },
  "check": {
+  "failures_codes": [],
   "lines": [
    {
     "file": "criteria",

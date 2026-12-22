@@ -16,7 +16,7 @@ import type { PerfUnitValue, PerfUnits } from "./contract";
 import { numWords, pctWords } from "./perfStrip";
 import type { Target } from "./perfMark";
 import { textsIn } from "@spatialtimber/ui/lang";
-import { PERF, dot, roomSaid, specWord, targetSaid, unitSaid } from "../texts/performance";
+import { PERF, dot, isCount, roomSaid, specWord, targetSaid, unitSaid } from "../texts/performance";
 import type { End, Miss } from "../texts/performance";
 
 /** The sizes in px (mockup E): 10 bars of 10 px, 4 px apart, at most 34 px high in a box 36 px high. */
@@ -108,13 +108,13 @@ export function binOf(v: number, lo: number, step: number): number {
 
 // ── words ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** A unit's value in words: "13.7 %", "6.3 m²", "2 doors", "1 door", "1.5", "50". */
+/** A unit's value in words: "13.7 %", "6.3 m²", "2 doors", "1 door", "1 place", "1.5", "50". */
 export function unitValueWords(v: number, u: Pick<PerfUnits, "percent" | "value_unit" | "whole" | "kind">): string {
   if (u.percent) return pctWords(v);
   const n = numWords(Math.round(v * 100) / 100);
   if (!u.value_unit) return n;
   const vu = specWord(u, "value_unit") ?? u.value_unit;
-  return `${n} ${u.whole ? unitSaid(vu, v) : vu}`;
+  return `${n} ${u.whole || isCount(u.value_unit) ? unitSaid(vu, v) : vu}`;
 }
 
 /** A unit as the panel names it: "F1-04 · Living room 50", "F1-05 · Bathroom", "F1-04 13.7 %". */

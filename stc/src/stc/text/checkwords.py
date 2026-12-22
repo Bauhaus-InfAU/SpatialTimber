@@ -22,13 +22,15 @@ checker's English.
 `why_codes(why)` reads a whole `why` for a page that shows it (the Check tab), part by part as the checker joins them
 with "; ": a rule's status line (its head "R2, R3: fail, pass" by the name table `checkstatus`, the words after it by
 `ITEM_WORDS`: a room under its minimum area or width, kitchens counted wrong, rooms the table does not allow, what
-the furniture finds no place for and the sizes it needs, a hall on the facade, a sleeping room reached through
-another room), the zone counts after "zones: ", a note in brackets at its end (`NOTES`), a zone line's rows ("loggia
+the furniture finds no place for and the sizes it needs, and what each design rule says: a hall on the facade, a
+sleeping room reached through another room, the entrance into a room that is no hall, a private room open to another,
+a wall jog, a hall with much floor per door, a children's room larger than the bedroom, a closed kitchen off the living
+room), the zone counts after "zones: ", a note in brackets at its end (`NOTES`), a zone line's rows ("loggia
 'g': 4.375 m of facade (S 4.375 m)": facade, entry, depth, area), a goal's measures ("zoning-paths: the plan has no
 bedroom or children's room; door-depth: ..."), and the open kitchen's definition. Every part gets a code or none
-does: a page shows the German only when every part has one. Without a row still: the other design rules' words
-(ENTH, ENCL, JOG, HALLD, BEDL and KOPEN when they fail), the notes on a brief's programme and on zones outside the
-rooms, a line whose numbers differ from the tools', and the furniture notes.
+does: a page shows the German only when every part has one. Without a row still: the notes on a brief's programme and
+on zones outside the rooms, a line whose numbers differ from the tools', and the furniture notes. The FAIL lines of a
+check, which name variables of the checker, have a module of their own (`stc.text.failures`).
 
 `fail_words(words)` reads what a failed line says of the whole apartment, for a mark on the plan and a compliance
 table: the status line without its head ("R1: fail: "), part by part (`FAIL_WORDS`: a room of the programme that is
@@ -119,7 +121,12 @@ SOURCES_MORE = {
                                   " (the loggia's {out:g} {M2} counted with half)", " ({lim[n]:g} {M2} and the loggia's counted {allow:g} {M2})"],
     "floorplan/designfiles.py": ["no tool knows this line (a line the project added or reworded under a new id); judge it yourself"],
     "floorplan/cells.py": [" with the door at a corner", " with the door in the middle of its wall", "(squares along the window wall x deep, the door "],
-    "evals/rules.py": [" m of outside wall; a hall lies away from the facade", " is reached only through the "],
+    "evals/rules.py": [" m of outside wall; a hall lies away from the facade", " is reached only through the ", "the entrance opens into the ",
+                       ", not into a hall (a ", "rooms on the entrance opens into a hall, which may be open to the living room)", " is open to the ",
+                       "; it is enclosed by walls with doors only", "a wall steps aside by ", " (grid units); walls continue on one line or ", "step by more",
+                       " m² of floor per door or opening it serves ", " doors and openings); at most ", " is larger than the ",
+                       "; the bedroom is the largest bedroom (swap the two labels)", " is reached only from the ", " and is closed to it (",
+                       "its widest straight opening toward it is ", "it has only a door", "; open it as an open kitchen or give it a door to the hall"],
 }
 
 # What a failed line says of the whole apartment, part by part (`fail_words`). A room is named by the room types
@@ -156,7 +163,15 @@ _C = r"'(?P<c>[^'\s])'"
 _PIECE = r"[A-Za-z]\w*"
 _SZ = r"\d+ x \d+(?: or \d+ x \d+)*"
 _DIRS = rf"[NESW] {_N} m(?:, [NESW] {_N} m)*"
+_OPEN_IT = "open it as an open kitchen or give it a door to the hall"
 _KITCHEN = "a closed kitchen \\(its own window, the width of a kitchen\\)"
+
+
+def _low(group: str) -> str:
+    """A room in small letters inside a sentence ("the living room 'd'"), as the group `group`."""
+    return rf"(?P<{group}>[A-Za-z][^:;()0-9]*?)"
+
+
 ITEM_WORDS = [
     (re.compile(rf"{_ROOM} {_C} (?P<v>{_N}) m² is below (?P<p>{_N}) m²"), "check.item.area_below", {"room": "roomtype"}),
     (re.compile(rf"{_ROOM} {_C} is (?P<v>{_N}) m wide, below (?P<p>{_N}) m"), "check.item.width_below", {"room": "roomtype"}),
@@ -178,6 +193,23 @@ ITEM_WORDS = [
     (re.compile(rf"{_ROOM} {_C} has (?P<m>{_N}) m of outside wall; a hall lies away from the facade"), "check.item.hall_facade", {"room": "roomtype"}),
     (re.compile(rf"{_ROOM} {_C} is reached only through the (?P<via>[a-z][^':;()]*?) '(?P<d>[^'\s])'"), "check.item.sleep_through",
      {"room": "roomtype", "via": "roomlow"}),
+    # the other design rules' words (`rules.builtin_design`: ENTH, ENCL, JOG, HALLD, BEDL, KOPEN)
+    (re.compile(rf"the entrance opens into the {_low('a')} {_C}, not into a hall \(a (?P<n>\d)-room apartment; from (?P<p>\d+) rooms on the entrance opens "
+                r"into a hall, which may be open to the living room\)"), "check.item.entrance_hall", {"a": "roomlow"}),
+    (re.compile(rf"{_ROOM} {_C} is open to the {_low('a')} '(?P<d>[^'\s])'; it is enclosed by walls with doors only"), "check.item.open.1",
+     {"room": "roomtype", "a": "roomlow"}),
+    (re.compile(rf"{_ROOM} {_C} is open to the {_low('a')} '(?P<d>[^'\s])' and the {_low('b')} '(?P<e>[^'\s])'; it is enclosed by walls with doors only"),
+     "check.item.open.2", {"room": "roomtype", "a": "roomlow", "b": "roomlow"}),
+    (re.compile(rf"a wall steps aside by (?P<v>{_N}) m at (?P<at>\[[^\]]*\]) \(grid units\); walls continue on one line or step by more"),
+     "check.item.wall_jog", {}),
+    (re.compile(rf"{_ROOM} {_C} has (?P<v>{_N}) m² of floor per door or opening it serves \((?P<a>{_N}) m², (?P<n>\d+) doors and openings\); "
+                rf"at most (?P<p>{_N}) m²"), "check.item.hall_per_door", {"room": "roomtype"}),
+    (re.compile(rf"{_ROOM} {_C} \((?P<v>{_N}) m²\) is larger than the {_low('b')} '(?P<d>[^'\s])' \((?P<p>{_N}) m²\); the bedroom is the largest "
+                r"bedroom \(swap the two labels\)"), "check.item.children_larger", {"room": "roomtype", "b": "roomlow"}),
+    (re.compile(rf"{_ROOM} {_C} is reached only from the {_low('a')} '(?P<d>[^'\s])' and is closed to it \(it has only a door\); {_OPEN_IT}"),
+     "check.item.kitchen_closed.door", {"room": "room", "a": "roomlow"}),
+    (re.compile(rf"{_ROOM} {_C} is reached only from the {_low('a')} '(?P<d>[^'\s])' and is closed to it \(its widest straight opening toward it is "
+                rf"(?P<m>{_N}) m\); {_OPEN_IT}"), "check.item.kitchen_closed.opening", {"room": "room", "a": "roomlow"}),
     # a zone line's row, after "loggia 'g': " (`zones.judge`: facade, entry, depth, area)
     (re.compile(rf"(?P<tot>{_N}) m of facade \((?P<dirs>{_DIRS})\)"), "check.zone.facade", {"dirs": "compass"}),
     (re.compile(r"no piece of the zone's outline is facade"), "check.zone.no_facade", {}),

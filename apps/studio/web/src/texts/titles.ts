@@ -21,7 +21,7 @@ import { fileLineName } from "./performance";
 import { serverTables } from "./server";
 
 export type LineKind = "criterion" | "goal" | "strategy";
-export type NameKind = "pool" | "poolgroup" | "briefgroup" | "cellrow";
+export type NameKind = "pool" | "poolgroup" | "briefgroup" | "cellrow" | "regrule" | "regdocument";
 const KIND: Readonly<Record<string, LineKind>> = { criteria: "criterion", goals: "goal", strategies: "strategy" };
 
 /** A title without the full stop a brief file ends it with. */
@@ -44,11 +44,19 @@ export function lineSaid(file: string, id: string | null | undefined, title: str
   return kind ? titleSaid(kind, id, title, l) : title;
 }
 
-/** A name of a registry no project rewords (the pool's criteria by id, its groups, the headings of the brief's files
- *  and a row of the room tables by their English): German from the table, else `english`. */
+/** A name of a registry no project rewords (the pool's criteria by id, its groups, the headings of the brief's files,
+ *  a row of the room tables, a regulation document the studio holds and the number of one of its rules, by their
+ *  English): German from the table, else `english`. */
 export function nameSaid(kind: NameKind, key: string, english: string = key, l: Lang = getLang()): string {
   return l === "en" ? english : serverTables(l)?.names?.[kind]?.[key] ?? english;
 }
+
+/** The number of a rule as shown: a number with a word in it of a regulation the studio holds ("12.3 (3), bedrooms") in
+ *  the language shown, any other as the document has it. The English stays the rule's key everywhere. */
+export const ruleNoSaid = (rule: string, l: Lang = getLang()): string => nameSaid("regrule", rule, rule, l);
+/** A document's name as shown: a regulation the studio holds by its name in the language shown ("WFB 2023 (Bayern),
+ *  ..."), any other as it was given. */
+export const documentSaid = (document: string, l: Lang = getLang()): string => nameSaid("regdocument", document, document, l);
 
 /** What `entryTitle` reads of an entry of the brief. */
 type Entry = { id?: string | null; text: string; origin?: "master" | "changed" | "own"; master_text?: string; titled?: boolean };

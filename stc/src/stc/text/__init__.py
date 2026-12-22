@@ -26,7 +26,8 @@ The rule: an English string stc returns never changes without the template of it
 How a sentence gets its code where it is worded (merge 2): the f-string stays and is wrapped, `coded(f"...", code,
 n=3)`, which gives the same string as a `Coded` (a `str` that knows its code and values, only if the template gives the
 string again); `joined` keeps the parts of a sentence made of several; `matched` names words made elsewhere by their
-pattern (`checkwords`: the checker's own words of the three stamped files). `message_of` and `messages_of` read the
+pattern (`checkwords`: the checker's own words of the three stamped files); `failures` says a check's FAIL lines
+anew, in plain sentences of both languages. `message_of` and `messages_of` read the
 code where an answer is built: `{text, code, params}`, beside the English field as `<field>_code` or `<field>_codes`.
 
 The long texts (the sentences of the standard's criteria, goals, strategies and measures, the studio's pool) have
@@ -88,7 +89,9 @@ def names(lang: str = "en") -> dict:
     standard's goals and strategies, as `criterion`), `briefgroup` (the headings of the standard's four files, by the
     English heading), `pool` and `poolgroup` (the studio's pool of criteria of the Floor and Apartments steps, by a
     criterion's id and by a group's English name), `briefpart` (the parts of a brief a check's line can lack, by the
-    checker's ids: orientation, edges, entrance, apartment_type; English names them for a reader, "apartment type")."""
+    checker's ids: orientation, edges, entrance, apartment_type; English names them for a reader, "apartment type"),
+    `piecename` (the furniture pieces with ui's English names too, for a plain sentence: `failures`), `regdocument` and
+    `regrule` (a regulation document the studio holds and the number of its rule with a word in it, by their English)."""
     en, lo = _doc("en")["names"], _doc(lang)["names"]
     return {k: dict(t, **(lo.get(k) or {})) for k, t in en.items()}
 

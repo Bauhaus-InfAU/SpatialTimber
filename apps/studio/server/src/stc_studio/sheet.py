@@ -222,12 +222,15 @@ def _check_codes(chk):
     """A plan's check file with `why_code` beside the `why` of every line (the checker's own words, named by their
     pattern, `stc.text.checkwords`: why a line does not apply, why it could not be judged) and `why_codes`, the same
     words part by part as "; " joins them (`checkwords.why_codes`: a rule's status line with the words after it, a
-    zone line's rows, a goal's measures; every part has a code or the one message has none): a copy, the file stays as
-    it is, the checker's English, which the designing agent reads."""
+    zone line's rows, a goal's measures; every part has a code or the one message has none), and `failures_codes`, the
+    FAIL lines in plain sentences without a rule's id or a variable of the checker (`stc.text.failures`: per failure its
+    parts, `text` the English a page shows): a copy, the file stays as it is, the checker's English, which the designing
+    agent reads."""
     if not isinstance(chk, dict) or not isinstance(chk.get("lines"), list):
         return chk
     from stc.text import checkwords as CW
-    return dict(chk, lines=[dict(ln, why_code=CW.line_why_code(ln.get("why")), why_codes=CW.why_codes(ln.get("why")), why=CW.shown(ln.get("why")))
+    from stc.text import failures as FA
+    return dict(chk, failures_codes=FA.failure_codes(chk.get("failures")), lines=[dict(ln, why_code=CW.line_why_code(ln.get("why")), why_codes=CW.why_codes(ln.get("why")), why=CW.shown(ln.get("why")))
                             if isinstance(ln, dict) else ln
                             for ln in chk["lines"]])
 

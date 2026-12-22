@@ -391,6 +391,12 @@ def test_a_whole_why_part_by_part_for_the_check_tab():
         "HALLF: nicht erfüllt: Flur „e“ hat 1,25 m Außenwand; ein Flur soll nicht an der Fassade liegen"
     assert de("SLEEPH: fail: Bedroom 'a' is reached only through the living room 'e'; Children's room 'h' is reached only through the living room 'e'") == \
         "SLEEPH: nicht erfüllt: Schlafzimmer „a“ ist nur über Wohnzimmer „e“ erreichbar; Kinderzimmer „h“ ist nur über Wohnzimmer „e“ erreichbar"
+    # the fourth round: the other design rules (each made by the checker: `test_text_failures.py`)
+    assert de("KOPEN: fail: Kitchen 'h' is reached only from the living room 'd' and is closed to it (it has only a door); open it as an open kitchen "
+              "or give it a door to the hall") == \
+        "KOPEN: nicht erfüllt: Küche „h“ ist nur über Wohnzimmer „d“ erreichbar und dorthin geschlossen (nur eine Tür); als offene Küche zeichnen oder eine Tür zum Flur vorsehen"
+    assert de("HALLD: fail: Hall 'h' has 2.50 m² of floor per door or opening it serves (10.00 m², 4 doors and openings); at most 2 m²") == \
+        "HALLD: nicht erfüllt: Flur „h“ hat 2,50 m² Fläche je Tür oder Öffnung (10,00 m², 4 Türen und Öffnungen), Höchstwert 2 m²"
     # a zone line's rows: one zone, several zones in one line, the directions of a facade by their German letters
     assert de("loggia 'g': 4.375 m of facade (S 4.375 m)") == "Loggia „g“: 4,375 m Fassade (S 4,375 m)"
     assert de("loggia 'b': 4.375 m of facade (N 2.5 m, E 1.875 m)") == "Loggia „b“: 4,375 m Fassade (N 2,5 m, O 1,875 m)"
@@ -423,8 +429,7 @@ def test_a_whole_why_part_by_part_for_the_check_tab():
     for why in ("R2, R3: fail, pass: bedroom 'a' 8.5 m2, needs 9.04", "R2: fail: Loft 'c' 3.1 m² is below 3.42 m²",
                 "R2: fail: Bathroom 'c' 3.1 m² is below 3.42 m²; something else", "R1: pass (a `programme` part is not read by the checker)",
                 "D1a: fail: Living room 'b': the Hammock fits nowhere", "loggia 'g': entered from 'x' (not a room), the line asks for the Living room",
-                "KOPEN: fail: Kitchen 'h' is reached only from the living room 'd' and is closed to it (it has only a door); open it as an open kitchen "
-                "or give it a door to the hall"):
+                "ENCL: fail: Bedroom 'b' is open to the winter garden 'g'; it is enclosed by walls with doors only"):
         assert wc(why) == [{"text": why, "code": None, "params": {}}], why
     assert wc(None) == [] and wc("") == []
     # the tables: every row's code is a sentence with its German, the states and the directions have their names

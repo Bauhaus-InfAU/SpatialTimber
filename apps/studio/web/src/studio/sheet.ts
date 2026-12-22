@@ -142,7 +142,10 @@ export function checkedNote(sh: JobSheet): string | null {
 type CheckLine = { file?: string; id?: string; covered?: boolean; verdict?: string | null; how?: string | null; why?: string | null; why_code?: Code;
   /** the same words part by part, as "; " joins them (a rule's status line, a zone line's rows; a server before them: absent) */
   why_codes?: Code[] | null };
-type CheckDoc = { valid?: boolean | null; target?: boolean | null; failures?: string[]; lines?: CheckLine[] };
+type CheckDoc = { valid?: boolean | null; target?: boolean | null; failures?: string[];
+  /** the same failures in plain sentences, each part by part (`stc.text.failures`: `text` is the English a page shows,
+   *  the checker's own line stays in `failures`); a server before them: absent */
+  failures_codes?: Code[][] | null; lines?: CheckLine[] };
 
 const NOT_MET = "not met";            // not-text: a verdict's value as the check file writes it; `verdictWord` says it
 const LEFT_TO_JUDGE = "left to judge";   // not-text: the value of a line no tool covers; `verdictWord` says it
@@ -169,6 +172,14 @@ export function checkRows(d: (PlanDetails & { check?: CheckDoc | null }) | null 
       const design = status.get(key) ?? null;
       return { key, file: l.file!, id: l.id!, name: lineSaid(l.file!, l.id, d?.lines?.[key] ?? l.id!), tools, why: l.why ? said(l.why, l.why_codes?.length ? l.why_codes : l.why_code) : null, design, differs: judged(tools) && judged(design) && tools !== design };
     });
+}
+
+/** What the check found wrong, a sentence each, in the language shown: the server's plain sentences ("Furniture score
+ *  83.82, at least 90 required; not every room is fully furnished"), never the checker's rule ids and variables; from a
+ *  server before them the checker's lines as they are. */
+export function failureLines(c: CheckDoc | null | undefined): string[] {
+  if (!c?.failures_codes) return c?.failures ?? [];
+  return c.failures_codes.map((parts) => said(parts.map((p) => p?.text ?? "").join("; "), parts));
 }
 
 /** The check file of a plan's details, if the server sent it. */
