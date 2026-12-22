@@ -47,6 +47,7 @@ import { DesignsButton, SheetIcon, designsButtonWidth } from "../NameTag";
 import { OriginPill, UnmetBadge, originWidth } from "./OriginChip";
 import { Icon } from "../Header";
 import { EDITOR } from "../../texts/editor";
+import { starWords } from "../../studio/starHint";
 import { saidError } from "../../texts/server";
 
 // ── the session of a subdivision's walls ──
@@ -895,7 +896,10 @@ export function FloorHtml({ view }: { view: EditorView }) {
       const box = screenBox(toScreen(fi, [Math.min(...cells.map((q) => q[0])), Math.min(...cells.map((q) => q[1]))]), toScreen(fi, [Math.max(...cells.map((q) => q[0])) + 1, Math.max(...cells.map((q) => q[1])) + 1]));
       const unit = view.model.layouts[fi].units.find((x) => x.id === a.unit);
       const area = rowsNow.find((r) => r.id === selApt)?.area ?? unit?.area ?? null;
-      const [id, type, m2] = aptChip({ id: selApt, type: a.type, area });
+      // the star of the plan's label beside the type, its sentence under the chip while the type is the plan's own
+      const star = unit && a.type === unit.typeName ? starWords(unit) : null;
+      const [id, name, m2] = aptChip({ id: selApt, type: a.type, area });
+      const type = star ? `${name}*` : name;
       const open = s.list === selApt;
       // the design sheet icon beside it (H084): the sheet of the accepted design's task, when there is one
       const sheet = view.openSheet ? view.sheetFor?.(selApt) ?? null : null;
@@ -915,6 +919,7 @@ export function FloorHtml({ view }: { view: EditorView }) {
             <ChipSvg name="chevron" />
             <span className="a">· {m2}</span>
           </button>
+          {star && !open && <span className="ex-tip why sn-starnote" role="note">{star}</span>}
           {origin && <UnmetBadge origin={origin} />}
           {origin && <OriginPill origin={origin} />}
           {view.noteFor?.(selApt) && <span className="ex-amber" title={view.noteFor(selApt) ?? undefined}>{tx.supportMidFacade}</span>}
