@@ -139,6 +139,7 @@ import { SketchMark } from "./SketchLayer";
 import { WallsProposalHtml, WallsProposalSvg } from "./WallsProposalLayer";
 import { legendLines, usePerfCanvas, usePerfLit } from "./PerfLayer";
 import { LookLegend } from "./MeasureMarks";
+import { saysTitleAgain } from "../studio/measureLook";
 import { rampWords } from "./DaylightLayer";
 import { legendWords } from "../studio/daylight";
 import { HatchMark } from "./HatchMark";
@@ -1423,7 +1424,7 @@ function DesignCanvasDrawn({
       ))}
       {/* what the plan's colours and marks mean, in ui's marks as under the Archive's plan (one measure shown) */}
       {perfLegend.length === 1 && perfPaint && perf && perfPaint.line === perf.line && (
-        <span className="pf-legend-marks">
+        <span className="pf-legend-marks" data-once={saysTitleAgain(perfPaint, perfLegend[0].text) ? "" : undefined}>
           <LookLegend paint={perfPaint} daylight={{ ramp: rampWords(), hatch: legendWords(S.daylight?.depth ?? DEFAULT_SETTINGS.daylight.depth).hatch }} />
         </span>
       )}

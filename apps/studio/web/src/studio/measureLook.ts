@@ -150,6 +150,13 @@ export function rampLegend(p: Pick<Paint, "line" | "title" | "ends">): { label: 
   return { label: look === "furniture" ? T.furniturePerRoom : p.title, lo: T.rampPoor(p.ends.poor), hi: T.rampGood(p.ends.good) };
 }
 
+/** Whether the ramp's name only says the chip's title again ("Trennung von Tag- und Schlafbereich: 10 Wohnungen", then
+ *  the same name): the chip shows it once. A ramp with a name of its own ("Möblierbarkeit je Raum") keeps it. */
+export function saysTitleAgain(p: Pick<Paint, "line" | "title" | "ends"> | null, title: string): boolean {
+  const r = p ? rampLegend(p) : null;
+  return !!r && "label" in r && title.startsWith(`${r.label}:`);
+}
+
 /** What the shafts' plan says of its rooms' colours beside ui's marks (the shaft, the drain): the reach of a wet
  *  room's pipe, from its poor end to its good end. */
 export function reachWords(p: Pick<Paint, "ends">): string | null {
