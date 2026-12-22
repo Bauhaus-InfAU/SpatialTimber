@@ -40,6 +40,7 @@ import { CanvasFoot } from "@spatialtimber/ui";
 import { FOOT_PX, footDrawn, setCanvasHost } from "./canvasHost";
 import { ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
 import { useLang, useTexts } from "@spatialtimber/ui/lang";
+import { StarHint } from "./StarHint";
 import { useCanvasWords } from "./useCanvasWords";
 import { CANVAS, shapesSaid } from "../texts/canvas";
 import { FullScreenButton } from "./FullScreen";
@@ -217,6 +218,8 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
           {(u, width) => <DimsSvg dims={placedOverall(overallDimLines(contours, drawnFloors, offset, planDimOff(outerOff, hasFrame, detailOf(cellPx(s.transform.metresAcross, width), null, S.zoom), u), u), u, roofLabelBoxes(b.site, u))} u={u} className="dz-overall-dims" />}
         </PlanOverlay>
         {b.site && <RoofGuide site={b.site} transform={s.transform} />}
+        {/* what an apartment's star means, where the pointer rests on it */}
+        <StarHint host={host} transform={s.transform} layouts={herLayouts ?? null} offset={offset} off={hidden || planOff || !!s.draft || !!(sel && sel.rolling)} />
         {!planOff && plain && !readOnly && <SelectionBar s={s} transform={s.transform} onFind={v3.search} onGrid={v3.grid} />}
         {!outer && <SiteLayer v={v3} s={s} onPicked={say} />}
 

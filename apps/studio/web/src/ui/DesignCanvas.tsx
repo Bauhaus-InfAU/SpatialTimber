@@ -61,6 +61,7 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import type { CSSProperties, ReactNode } from "react";
 import { aptType } from "@spatialtimber/ui";
 import { useLang, useTexts } from "@spatialtimber/ui/lang";
+import { StarHint } from "./StarHint";
 import { useCanvasWords } from "./useCanvasWords";
 import { CANVAS, roomWord, shapesSaid } from "../texts/canvas";
 import { bandOf, clipOf, floorsShown, shiftView, unshiftView } from "../studio/floorView";
@@ -1971,6 +1972,8 @@ function DesignCanvasDrawn({
             <span className="t">{outlines.line}</span>
           </div>
         )}
+        {/* what an apartment's star means, where the pointer rests on it */}
+        <StarHint host={wrap} transform={transform} layouts={herLayouts} offset={offset} hide={floor && band ? (i) => !floor.rolling && !shownSet!.has(i) : undefined} off={hidden || !!inside || !!outlines || tool !== "select"} />
         {/* D3 round 3: the map's attribution one small line under the chat bar */}
         {building.site && <div className="sn-credit"><GroundCredit site={building.site} /></div>}
         {outlines ? (
