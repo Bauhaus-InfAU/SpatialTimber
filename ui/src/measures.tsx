@@ -5,7 +5,7 @@ import type { RangeSpec } from "./range";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { MEASURE_RAMP } from "./plan";
-import { withGerman } from "./lang";
+import { texts, useTexts, withGerman } from "./lang";
 import type { RoomGroup } from "./plan";
 
 /** Ten blocks for a value 0..1 (null: not known, all empty): round(value * 10) blocks filled, each in its step of the
@@ -54,6 +54,8 @@ export function MeasureShare({ share }: { share: number | null }) {
 
 /** One measure of one item: its `label`, the `value` large with its `unit`, ten blocks for `share` 0..1 (how good, the
  *  app computes it), and `compare` under it ("better than 64 % of 3r"). */
+const PERF_T = texts({ letGo: ["Click again to let go", "Erneut klicken, um loszulassen"] });
+
 export function PerformanceCard({ label, value, unit, share, compare, look = "stack", bar = "solid", steps, step, selected, onClick, note, range, meter: own, limit, waiting = false, action }: { label: ReactNode; value: ReactNode; unit?: ReactNode; share: number | null; compare?: ReactNode; look?: "stack" | "row"; bar?: "solid" | "blocks" | "steps" | "share" | "range"; steps?: number; step?: number | null; selected?: boolean; onClick?: () => void; note?: ReactNode;
   /** with bar "range": what the picked card's bar opens into (RangeBar: the ramp, histogram, marker, range handles);
    *  not picked, the card keeps its plain bar */
@@ -91,8 +93,9 @@ export function PerformanceCard({ label, value, unit, share, compare, look = "st
   // picks the measure; `selected` marks the one shown on the plans (highlight border and wash).
   // an opened range card (its bar takes the pointer): the head, the name and the value line, stays the toggle, so a
   // second click lets the measure go (one panel behaviour, 2026-12-15)
+  const tx = useTexts(PERF_T);
   const hit = (head: ReactNode) => open && onClick
-    ? <button type="button" className="st-perf-hit" aria-pressed={!!selected} title="Click again to let go" onClick={onClick}>{head}</button>
+    ? <button type="button" className="st-perf-hit" aria-pressed={!!selected} title={tx.letGo} onClick={onClick}>{head}</button>
     : head;
   const body = look === "row"
     ? <>{hit(<span className="st-perf-head"><span className="st-perf-name">{named}</span><span className="st-perf-num" data-words={words ? "" : undefined}>{value}{unit ? <> <span className="st-perf-unit">{unit}</span></> : null}</span></span>)}
