@@ -14,8 +14,9 @@ the studio's own (G2's best, the Furnisher on what passes the plan rules), the s
    try; F1-01 the best of its tries, named in the run's message with the lines it breaks), each design's source says
    where it came from; the others stay empty
    with the engine's reason; the layouts are kept in the project, nothing in the archive.
-2. `test_off_the_fill_never_calls_the_service`: with the default settings the same run asks the service nothing and
-   places nothing.
+2. `test_without_the_source_the_generator_is_the_last_resort` (2026-12-24): with the default settings the same
+   apartments, which nothing else can fill, get their layouts too; one that has an interior, also a failing one, is not
+   asked for; without the service the run ends, they stay empty and it says so.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ import pytest
 from stc import config
 from stc_studio import app as A
 from stc_studio import candidates as C
+from stc_studio import comply as CP
 from stc_studio import fill as F
 from stc_studio import generator as GE
 from stc_studio import jobs as J
@@ -125,13 +127,71 @@ def test_a_fill_places_generated_layouts(env):
     assert len(kept) == 3 and 7 + g3["received"] <= n <= 12
 
 
-def test_off_the_fill_never_calls_the_service(env):
+def test_without_the_source_the_generator_is_the_last_resort(env):
+    """2026-12-24: every apartment gets at least one layout. The source is not ticked and nothing else is there."""
     p, s = env["p"], env["standin"]
     assert FX.ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty", "pipeline": settings(False)}) == {"run": "F1"}
     st = FX.wait_fill(p)
     assert st["state"] == "done", st
     log = FX.ok("fill_read", {"folder": str(p), "subdivision": "S1"})
-    assert s.prepares == [] and s.submits == [] and s.reads == 0
-    assert log["filled"] == 0 and "generator" not in log and "generator" not in log["seconds"]
-    assert all("generated" not in a for a in log["apartments"])
-    assert not (p / GE.KEPT_DIR).exists()
+    by = {a["apartment"]: a for a in log["apartments"]}
+    assert log["filled"] == 3 and log["generator"]["ran"] is True and log["generator"]["last_resort"] is True
+    assert by["F1-02"]["chosen_complies"] is True and by["F1-01"]["chosen_complies"] is False and by["F1-01"]["chosen_broken"]
+    assert log["not_complying"] == ["F1-01"]
+    # the one that does not comply is marked by the page like any other (`comply.failing_in_use`), with what it fails
+    marks = CP.failing_in_use(p, "S1")
+    assert list(marks) == ["F1-01"] and {x["criterion"] for x in marks["F1-01"]["reasons"]} >= set(by["F1-01"]["chosen_broken"])
+    # an outline the service cannot take stays empty, with both reasons
+    assert by["F2-02"]["chosen"] is None and "the layout generator cannot take this outline" in by["F2-02"]["reason"]
+
+
+def test_an_apartment_with_an_interior_is_not_asked_for(env, monkeypatch):
+    """The last resort comes after the fallback: an apartment that has a candidate, also a failing one, is left alone."""
+    p, s = env["p"], env["standin"]
+
+    def fallback(p_, sid, ins, cands, *a, **kw):
+        for apt in ins:
+            cands[apt]["complying"] = [{"id": "x"}]
+        return {}
+    seen = []
+    monkeypatch.setattr(F, "_fallback_step", fallback)
+    monkeypatch.setattr(F, "_generator_step", lambda *a, **kw: seen.append(kw.get("how")) or {"ran": False})
+    monkeypatch.setattr(F, "request_of", lambda *a, **kw: (_ for _ in ()).throw(F.FillError("far enough")))
+    FX.ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty", "pipeline": settings(False)})
+    FX.wait_fill(p)
+    assert seen == [None, GE.from_kept] and s.submits == []
+
+
+def test_a_kept_layout_that_complies_comes_before_a_failing_interior(env, monkeypatch):
+    """The second run finds the layouts of the first: the complying ones are taken before the fallback, nothing is generated for them."""
+    p, s = env["p"], env["standin"]
+    FX.ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty", "pipeline": settings(False)})
+    FX.wait_fill(p)
+    n = len(s.submits)
+    left = {}
+    real = F._fallback_step
+
+    def fallback(p_, sid, ins, cands, *a, **kw):
+        left["missing"] = GE.missing(ins, cands)
+        return real(p_, sid, ins, cands, *a, **kw)
+    monkeypatch.setattr(F, "_fallback_step", fallback)
+    st = json.loads((p / "subdivisions" / "S1" / "state.json").read_text(encoding="utf-8"))
+    for a in st["apartments"].values():
+        a["accepted"] = None
+    (p / "subdivisions" / "S1" / "state.json").write_text(json.dumps(st), encoding="utf-8")
+    FX.ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty", "pipeline": settings(False)})
+    FX.wait_fill(p)
+    assert "F1-02" not in left["missing"] and "F1-01" in left["missing"]        # F1-01 has none that complies: the fallback first
+    assert all("f0-162" not in [x["key"] for x in b["apartments"]] for b in s.submits[n:])
+    by = {a["apartment"]: a for a in FX.ok("fill_read", {"folder": str(p), "subdivision": "S1"})["apartments"]}
+    assert by["F1-02"]["chosen_complies"] is True and by["F1-02"]["generated"]["kept"] >= 1 and by["F1-02"]["generated"]["asked"] == 0
+
+
+def test_no_service_the_apartments_stay_empty_and_the_run_says_so(env, monkeypatch):
+    p = env["p"]
+    monkeypatch.setenv(LC.URL_ENV, LS.dead_url())
+    FX.ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty", "pipeline": settings(False)})
+    st = FX.wait_fill(p)
+    assert st["state"] == "done", st
+    log = FX.ok("fill_read", {"folder": str(p), "subdivision": "S1"})
+    assert log["filled"] == 0 and any("the layout generator does not answer" in w for w in log["warnings"])

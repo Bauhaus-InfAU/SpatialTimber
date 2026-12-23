@@ -636,7 +636,7 @@ def regulation(p, rid: str | None, act: str | None) -> int:
         if not rid:
             print(RG.list_text())
             return 0
-        said = ""
+        said, how = "", None
         from . import uploads as UP
         if UP.ID_RE.match(rid):
             u, d, how = RG.upload_of(p, rid)
@@ -648,8 +648,9 @@ def regulation(p, rid: str | None, act: str | None) -> int:
             said = f"{rid} ({u.get('name')}) is a document the studio holds ({how}): its checked rules are used.\n"
         else:
             d = RG.get(rid)
+            how = RG.attached(p, d)             # the architect's own document, also when it is asked for by its id
         if act is None:
-            print(said + RG.show_text(p, d))
+            print(said + RG.show_text(p, d, how))
             return 0
         if act == "comply":
             rep, probs = CP.report(p, RG.comply_of(d))
@@ -685,8 +686,11 @@ def regulation(p, rid: str | None, act: str | None) -> int:
                 print(f"GROUP of {len(g['members'])} {what} cards with Apply all. {(g.get('count') or {}).get('words') or ''}".rstrip())
         if not done:
             return 2
-        print(said + f"SAY TO THE ARCHITECT: \"{RG.held_words(d)}\"")
+        print(said + f"SAY TO THE ARCHITECT: \"{RG.source_words(d, how)}\"")
+        print(f"Validity: {d['validity']['words']}")
         print(f"{d['mix_note']}")
+        print("In a German reply the page's words: the button of a group is \"Alle übernehmen\", of the run card \"Übernehmen\"; "
+              "an interior is \"Grundriss\", a floor plan \"Geschossgrundriss\"")
         print(f"{done} card(s) under your reply when your turn has ended. NOTHING is changed until the architect presses Apply: say "
               "that the cards are there, never that the change was made")
         return 0

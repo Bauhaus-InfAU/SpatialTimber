@@ -396,6 +396,10 @@ FILL_REASONS = [
     (re.compile(r"(?P<n>\d+) complying interiors?, none could be laid onto the building for the structural engine"), "fill.reason.not_laid"),
     (re.compile(r"the engine chose no interior"), "fill.reason.not_chosen"),
     (re.compile(r"the engine chose (?P<cid>\S+), which is not among the apartment's candidates"), "fill.reason.not_candidate"),
+    # what the layout generator, asked last, could not do (`generator`)
+    (re.compile(r"the layout generator does not answer at (?P<url>\S+); the run went on without it"), "generator.why.no_answer"),
+    (re.compile(r"the layout generator cannot generate now \(model (?P<state>.+)\); the run went on without it"), "generator.why.model"),
+    (re.compile(r"the layout generator gave no layout with the right rooms in (?P<n>\d+) tr(?:y|ies)"), "generator.why.no_layout"),
 ]
 LEFT_WORDS = [(re.compile(r"no interior in use"), "comply.left.no_interior"), (re.compile(r"its interior cannot be read"), "comply.left.unreadable")]
 # why a rule with a line is not checked (`report`): the frame, and inside it the tools' own reason where it has a code

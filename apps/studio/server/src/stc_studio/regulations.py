@@ -27,7 +27,9 @@ server only ever sees the ranges shown (`ranking.sizes_of`).
 The PDF files are not part of the code. They lie in `<hub>/local/demo/regulations/<folder>/<name>` or in the folder the
 environment name `STC_STUDIO_REGULATIONS` gives; nothing is fetched from the internet, at no time. The rules were read
 from those files by hand and checked; a file sent to the chat that is one of them (the same bytes, or its title and
-dates in its text) gets these rules, any other document is read by the agent and not verified.
+dates in its text) gets these rules, any other document is read by the agent and not verified. Our own summary of a
+document (2026-12-24, a PDF in English or German for the chat, kept outside git) is known by its mark `summary.marks`
+and gets these rules only while every one of them stands in it word for word (`_is_summary`).
 
 The agent's desk verb `regulation` (`desk.py`) prints the list, one document's rules with the project's state, and
 writes the outbox files `{regulation: <id>, part: criteria | mix}` (kind `change`) and `{regulation: <id>}` (kind
@@ -143,15 +145,45 @@ def held_words(d: dict) -> str:
     return f"{copy}. Nothing was fetched from the internet."
 
 
+SUMMARY = "SpatialTimber's own summary of it; every rule stands in it word for word as the studio holds it"
+
+
+def summary_words(d: dict) -> str:
+    """The sentence of `held_words` for our own summary of document `d` that the architect attached (2026-12-24)."""
+    return (f"The document is SpatialTimber's own summary of the {d['title']} ({d['gazette']}): its {len(d['rules'])} rules are the "
+            "ones the studio holds, checked against the official text.")
+
+
+def source_words(d: dict, how: str | None = None) -> str:
+    """`held_words`, or `summary_words` when the upload was told as our own summary (`match_upload`'s `how`)."""
+    return summary_words(d) if how == SUMMARY else held_words(d)
+
+
+def _is_summary(d: dict, flat: str) -> bool | None:
+    """Whether `flat` (a text, its white space single) is our own summary of `d`: None when it does not say so, else
+    whether every rule stands in it in the registry's words (English, or their German in `stc.text`). A summary with a
+    number changed is not the held rules: it is read by the agent like any other document."""
+    from stc import text as TX
+    if not any(m in flat for m in (d.get("summary") or {}).get("marks") or []):
+        return None
+    de = TX.own("de")
+    german = [de.get((words_codes(r["words"]) or [{}])[0].get("code")) for r in d["rules"]]
+    return all(" ".join(r["words"].split()) in flat for r in d["rules"]) or all(x and " ".join(x.split()) in flat for x in german)
+
+
 def match_upload(u: dict, text: str | None = None) -> tuple[dict | None, str | None]:
-    """The held document an upload is: (document, how it was told: "the same file" | "its title and dates") or (None,
-    None). `u`: the upload's record (`sha256`); `text`: its text as converted."""
+    """The held document an upload is: (document, how it was told: "the same file" | our own summary (`SUMMARY`) | "its
+    title and dates") or (None, None). `u`: the upload's record (`sha256`); `text`: its text as converted."""
     sha = str(u.get("sha256") or "").lower()
     for d in registry():
         if sha and sha == d["file"]["sha256"]:
             return d, "the same file, byte for byte"
     flat = " ".join((text or "").split())
     if flat:
+        for d in registry():
+            own = _is_summary(d, flat)
+            if own is not None:
+                return (d, SUMMARY) if own else (None, None)
         for d in registry():
             marks = d["file"].get("marks") or []
             if marks and all(" ".join(m.split()) in flat for m in marks):
@@ -174,6 +206,23 @@ def upload_of(p, uid: str) -> tuple[dict, dict | None, str | None]:
         text = f.read_text(encoding="utf-8", errors="replace")[:400_000]
     d, how = match_upload(u, text)
     return u, d, how
+
+
+def attached(p, d: dict) -> str | None:
+    """How the newest upload of project `p` that is document `d` was told (`match_upload`), None without one."""
+    from . import uploads as UP
+    try:
+        ids = [u["id"] for u in UP.available(p)]
+    except Exception:   # noqa: BLE001  (no uploads that can be read)
+        return None
+    for uid in sorted(ids, key=lambda x: int(x[1:]), reverse=True):
+        try:
+            _u, got, how = upload_of(p, uid)
+        except RegulationError:
+            continue
+        if got is not None and got["id"] == d["id"]:
+            return how
+    return None
 
 
 # ------------------------------------------------------------------------------------------ cards and the table --
@@ -331,7 +380,7 @@ def list_text() -> str:
     for d in registry():
         h = held_file(d)
         pdf = "PDF held" if h["there"] and h["same"] else ("another PDF in the folder" if h["there"] else "PDF not on this machine")
-        until = f", its text names {_day(d['validity']['until'])} as its end" if d["validity"].get("until") else ""
+        until = f", valid until {_day(d['validity']['until'])}" if d["validity"].get("until") else ""
         out.append(f"- {d['id']}: {d['title']}, {d['issuer']}, {d['gazette']} of {_day(d['date'])}{until}; {len(d['rules'])} rules; {pdf}")
     out.append("One document: regulation <id>. Nothing is fetched from the internet.")
     return "\n".join(out)
@@ -358,11 +407,11 @@ def state_of(p, d: dict) -> list[dict]:
     return out
 
 
-def show_text(p, d: dict) -> str:
+def show_text(p, d: dict, how: str | None = None) -> str:
     out = [f"{d['title']} ({d['short']}), {d['issuer']}; {d['gazette']}, gazette of {_day(d['date'])}, notice of {_day(d['notice'])}.",
            f"Validity: {d['validity']['words']}",
            f"Scope: {d['scope']}",
-           f"SAY TO THE ARCHITECT: \"{held_words(d)}\"",
+           f"SAY TO THE ARCHITECT: \"{source_words(d, how)}\"",
            f"Rules ({len(d['rules'])}):"]
     for r in state_of(p, d):
         line = f"- {r['rule']} [{r['force']}; {STATUS_WORDS[r['status']]}] {r['words']}."

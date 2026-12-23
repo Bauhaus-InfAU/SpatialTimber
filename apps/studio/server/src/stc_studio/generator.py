@@ -2,9 +2,11 @@
 The architect's answers of 2026-12-12; G1 converter `stc.floorplan.generated`, G2 repair and ranking `generated_repair`,
 `generated_rank`; the service apps/layout/INTERFACE.md, called through `layout_client`).
 
-When it runs. Only when the run's sources hold "generated" (step 2's "Layout generator"; off by default, so a run
-without it is today's run), and only for the apartments of the run that have no candidate after the archive (shape
-and outline tiers), the stretched step, the sources filter and the room locks. Apartments of one group
+When it runs. With "generated" among the run's sources (step 2's "Layout generator"; off by default) for the apartments
+of the run that have no candidate after the archive (shape and outline tiers), the stretched step, the sources filter
+and the room locks, before the fallback. Without it only as the last resort (`last_resort`, 2026-12-24, the project
+lead: every apartment gets at least one layout, also one that does not comply): for the apartments that are still
+without a candidate after the fallback, because no interior of their shape was there to judge. Apartments of one group
 (`candidates.group_key`: the same brief in the archive's frame) are asked for once, by their first apartment, and share
 what it gets, as they share the archive's judging.
 
@@ -17,7 +19,8 @@ How (`step`):
 3. Kept layouts first: every layout generated before for the same input (`kept_path`: `<project>/generated/`, keyed
    by input_sha256) is judged again under the project's criteria now, without the GPU. Only an apartment that still
    needs more is asked for new layouts, with new seeds (never a seed kept for that input), "Most tries per apartment"
-   (`generator.tries`) of them.
+   (`generator.tries`) of them. The export goes out with a fixed time of export (`input_of`), so the same apartment of
+   the same floor plan has the same input_sha256 in every project and every run.
 4. One job for every such apartment, interleaved by the service (one sample of each in turn). Each sample is kept the
    moment it arrives and judged (`judge_try`, G2's "best": the layout converted three ways, no repair, repair strict,
    repair bold; the hard filter on the room count; each distinct plan measured without furniture and judged by the
@@ -116,6 +119,89 @@ def keep(p, input_sha: str, result: dict, unit: str | None = None) -> None:
         return
     have.append({k: result.get(k) for k in KEPT_FIELDS if k in result})
     Q.dump(kept_path(p, input_sha), {"format": FORMAT, "input_sha256": input_sha, "unit_id": unit, "results": have})
+
+
+def input_of(export: dict, briefs: dict | None = None) -> dict:
+    """The service's input (form a) of a subdivision's export. The time of the export is the one thing in it that says
+    nothing about the building, and the input's SHA-256 covers it: with a fixed one a layout kept for an apartment is
+    found again when the same floor plan is made anew (a project started over, a copy).
+
+    `briefs` {unit id: the apartment's brief}: an outline with a corner beside the 0.625 m grid (a wall along a core,
+    4.75 m instead of 5 m) is given as the studio itself draws it for the archive and for every designer: the cells of
+    its brief (`on_grid`). The service refuses such an outline and rounds nothing by itself."""
+    doc = dict(export, exportedAt="2026-01-01T00:00:00.000Z")
+    if briefs:
+        doc["options"] = [dict(o, floors=[dict(f, units=[on_grid(u, briefs.get(u.get("id"))) for u in f.get("units") or []])
+                                          for f in o.get("floors") or []]) for o in doc.get("options") or []]
+    return {"export": doc}
+
+
+def on_grid(unit: dict, brief: dict | None) -> dict:
+    """The unit `unit` of an export with its outline on the cells of `brief`, its entrance on the moved wall; the unit
+    itself when every corner is on the grid already or when the rounded outline is not the brief's."""
+    G = 0.625
+    cf = ((((brief or {}).get("extra") or {}).get("canonical_frame") or {}).get("value")) or {}
+    rings = unit.get("rings") or []
+    if not cf or len(rings) != 1:
+        return unit
+    sx, sy, ox, oy = (float(cf[k]) for k in ("sx", "sy", "ox", "oy"))
+    at = [((sx * q["x"] - ox) / G, (sy * q["y"] - oy) / G) for q in rings[0]]       # corners in cells of the brief
+    if all(abs(v - round(v)) < 1e-6 for q in at for v in q):
+        return unit
+    to = [(round(x), round(y)) for x, y in at]
+    if _cells_in(to) != _cells_of(brief):
+        return unit
+    world = [{"x": round(sx * (x * G + ox), 6), "y": round(sy * (y * G + oy), 6)} for x, y in to]
+    out = dict(unit, rings=[world])
+    ent = unit.get("entrance")
+    if isinstance(ent, dict) and ent.get("a") and ent.get("b"):
+        for k in range(len(at)):        # the wall the entrance lies on moved: the entrance moves with it
+            (p, q), (p2, _q2) = (rings[0][k - 1], rings[0][k]), (world[k - 1], world[k])
+            for ax, al in (("x", "y"), ("y", "x")):
+                lo, hi = sorted((p[al], q[al]))
+                if abs(p[ax] - q[ax]) < 1e-6 and all(abs(ent[e][ax] - p[ax]) < 1e-3 and lo - 1e-3 <= ent[e][al] <= hi + 1e-3 for e in ("a", "b")):
+                    out["entrance"] = dict(ent, a=dict(ent["a"], **{ax: p2[ax]}), b=dict(ent["b"], **{ax: p2[ax]}))
+    return out
+
+
+def briefs_by_unit(p, sid: str) -> dict:
+    """{unit id: brief} of every apartment of the subdivision (all of them, so the input does not hang on which are asked)."""
+    out = {}
+    for a, u in C.units_of(p, sid).items():
+        try:
+            out[u.get("unit")] = _pj().apartment_brief(p, sid, a)
+        except Exception:   # noqa: BLE001  (an apartment without a brief is given as the export has it)
+            continue
+    return out
+
+
+def measured(p, sid: str, ins: list, cands: dict, files, zones, pool) -> None:
+    """The full facts of every generated layout that does not comply, as for the fallback's plans: with them the
+    apartment is marked and says what it fails once the layout is in use (`candidates.near_measured`)."""
+    for apt in ins:
+        for x in (cands.get(apt) or {}).get("complying") or []:
+            if x.get("fit") == FIT and x.get("complies") is False:
+                try:
+                    C.near_measured(p, _pj().apartment_brief(p, sid, apt), {"placement": {"plan": x["plan"]}}, files, zones, pool)
+                except Exception:   # noqa: BLE001  (the layout is placed all the same)
+                    continue
+
+
+def _cells_of(brief: dict) -> set:
+    rows = (brief.get("outline") or {}).get("rows") or []
+    return {(i, len(rows) - 1 - r) for r, row in enumerate(rows) for i, ch in enumerate(row) if ch == "."}
+
+
+def _cells_in(ring: list) -> set:
+    """The cells inside a rectilinear ring of whole grid points."""
+    xs, ys = [x for x, _ in ring], [y for _, y in ring]
+    out = set()
+    for j in range(min(ys), max(ys)):
+        cuts = sorted(ring[k][0] for k in range(len(ring)) if ring[k - 1][0] == ring[k][0]
+                      and min(ring[k - 1][1], ring[k][1]) <= j < max(ring[k - 1][1], ring[k][1]))
+        for a, b in zip(cuts[::2], cuts[1::2]):
+            out |= {(i, j) for i in range(a, b)}
+    return out if xs else set()
 
 
 def fresh_seeds(n: int, avoid) -> list[int]:
@@ -261,10 +347,12 @@ def missing(ins: list, cands: dict) -> list:
 
 
 def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *, say=None, should_stop=None,
-         judge=judge_try) -> dict:
+         judge=judge_try, share: int | None = None, kept_only: bool = False) -> dict:
     """The generator's step of a fill run on `cands` (changed in place; module text). `say(**state)` gets the progress
     (`fill._set`'s keywords); `should_stop()` True stops the job and keeps what came; `judge` the judging of one try
-    (the tests' stand-in). Never raises for the service: what fails is said in words in the answer."""
+    (the tests' stand-in); `share`: about this many layouts asked for in all, so the more apartments the service can take,
+    the fewer tries each gets (two at least, never more than the run's tries); `kept_only`: only the layouts kept
+    from before are looked at, and only one that complies is taken (`from_kept`). Never raises for the service: what fails is said in words in the answer."""
     say = say or (lambda **kw: None)
     stop_ = should_stop or (lambda: False)
     cfg = settings_of(sset)
@@ -294,6 +382,8 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
 
     say(message=T.coded(f"Layout generator: asking for layouts for {n} apartment{'s' if n != 1 else ''}", "generator.msg.asking", n=n))
     h = LC.health()
+    if kept_only and (h is None or h.get("ok") is False):
+        return run
     if h is None:
         return out_all(T.coded(f"the layout generator does not answer at {LC.base_url()}; the run went on without it",
                                "generator.why.no_answer", url=LC.base_url()))
@@ -307,7 +397,7 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
         export = json.loads((_pj().subdivision_dir(p, sid) / "export.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return out_all(T.coded(f"the export of {sid} cannot be read for the layout generator", "generator.why.no_export", sid=sid))
-    inp = {"export": export}
+    inp = input_of(export, briefs_by_unit(p, sid))
     units = [a.unit for a in apts.values() if a.unit]
     try:
         prep = {x.get("key"): x for x in LC.prepare(inp, units)}
@@ -333,10 +423,13 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
                 break
         if a.enough():
             a.done = True
-    ask = [a for a in by_unit.values() if not a.done]
+    ask = [] if kept_only else [a for a in by_unit.values() if not a.done]
     job = None
     wait_s = 0.0
     if ask and not stop_():
+        if share:
+            for a in ask:
+                a.tries = max(2, min(a.tries, share // len(ask)))
         specs = []
         for a in ask:
             seeds = fresh_seeds(a.tries, [r.get("seed") for r in read_kept(p, a.input_sha)])
@@ -358,12 +451,46 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
             _poll(p, job, ask, by_unit, judge, files, zones, lim, say, stop_, run, cfg)
             wait_s = time.time() - t_w
     for a in apts.values():
-        _apply(p, sid, cands, a, choose(a))
+        if a.complying() or not kept_only:
+            _apply(p, sid, cands, a, choose(a))
     gpu = sum(a.gpu_s for a in apts.values())
     cpu = sum(a.cpu_s for a in apts.values())
     run["received"] = sum(len(a.new) for a in apts.values())
     run["seconds"] = {"gpu": round(gpu, 1), "cpu": round(cpu, 1), "wait": round(wait_s, 1), "wall": round(time.time() - t0, 1)}
     return run
+
+
+def from_kept(p, sid: str, ins: list, cands: dict, files, zones) -> dict:
+    """Before the fallback: a layout kept from an earlier run (or with a project's start) that complies now is better than
+    the nearest archive plan that does not. Nothing is generated; without kept layouts the service is not asked at all."""
+    if not (Path(p) / KEPT_DIR).is_dir() or not missing(ins, cands):
+        return {"ran": False}
+    return step(p, sid, ins, cands, files, zones, {"sources": [SOURCE], "generator": {"tries": TRIES_DEFAULT, "collect": 1}}, kept_only=True)
+
+
+LAST_ROUNDS = 3              # the last resort asks again for an apartment that got no layout with the right rooms
+LAST_SAMPLES = 20            # and asks for about this many layouts per round over all its shapes (3.3 s of GPU each)
+
+
+def last_resort(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, **kw) -> dict:
+    """The generator for the apartments nothing else fills, whatever the run's sources (module text): `step` with the
+    layout generator on, the first complying layout ends an apartment, else its best one is taken. Up to `LAST_ROUNDS`
+    rounds; many shapes share `LAST_SAMPLES`, at least two each. The answer is `step`'s, summed over the rounds."""
+    gen = {"tries": settings_of(sset)["tries"], "collect": 1}
+    total = None
+    for _ in range(LAST_ROUNDS):
+        out = step(p, sid, ins, cands, files, zones, {"sources": [SOURCE], "generator": gen}, share=LAST_SAMPLES, **kw)
+        if total is None:
+            total = out
+        elif out.get("ran"):
+            for k in ("asked", "received"):
+                total[k] = (total.get(k) or 0) + (out.get(k) or 0)
+            total["seconds"] = {k: round((total.get("seconds") or {}).get(k, 0) + v, 1) for k, v in (out.get("seconds") or {}).items()}
+            total["warnings"] = list(total.get("warnings") or []) + [w for w in out.get("warnings") or [] if w not in (total.get("warnings") or [])]
+        # nothing was asked for: every apartment has one now, the service cannot take the rest, or it is not there
+        if not out.get("ran") or not out.get("received") or not missing(ins, cands) or (kw.get("should_stop") or (lambda: False))():
+            break
+    return dict(total, last_resort=True)
 
 
 def _limits(files) -> dict:

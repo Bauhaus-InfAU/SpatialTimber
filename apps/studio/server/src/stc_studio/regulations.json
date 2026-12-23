@@ -21,14 +21,20 @@
    "date": "2023-05-03",
    "notice": "2023-04-13",
    "validity": {
-    "until": "2025-12-31",
+    "until": "2026-12-31",
     "extension": {
      "until": "2026-12-31",
      "notice": "2025-12-01",
      "gazette": "BayMBl. 2025 Nr. 566",
      "held": false
     },
-    "words": "The held gazette text names 31 December 2025; an extension notice of 1 December 2025 (BayMBl. 2025 Nr. 566) names 31 December 2026; the studio does not hold that notice."
+    "successor": {
+     "title": "Bayerisches Wohnraumförderprogramm (BayWP)",
+     "gazette": "BayMBl. 2026 Nr. 434",
+     "date": "2026-10-21",
+     "from": "2027-01-01"
+    },
+    "words": "Valid until 31 December 2026. From 1 January 2027 a new programme applies in Bavaria, the Bayerisches Wohnraumförderprogramm (BayWP, BayMBl. 2026 Nr. 434); it keeps the rule on walk-through rooms and drops most of the others on the plan of an apartment."
    },
    "source": "https://www.verkuendung-bayern.de/baymbl/2023-206/",
    "file": {
@@ -41,6 +47,9 @@
      "BayMBl. 2023 Nr. 206",
      "13. April 2023"
     ]
+   },
+   "summary": {
+    "marks": ["Summary by SpatialTimber", "Zusammenfassung von SpatialTimber"]
    },
    "scope": "Subsidised rental housing in Bavaria. Only the rules on the plan of an apartment are held (numbers 7.1 and 12); the rules on grants, rents, tenants and procedure are not.",
    "rules": [
