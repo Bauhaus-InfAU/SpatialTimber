@@ -119,7 +119,7 @@ type MenuId = "rooms" | "designs" | "stop";
 
 export function App() {
   const { state: engine } = useEngine();
-  const { view, apply } = useSession();
+  const { view: served, apply } = useSession();
   const [outline, setOutline] = useState<Outline>(SHAPES[0].outline);
   const [gen, setGen] = useState<Gen>({ rooms: SHAPES[0].rooms, designs: 10, stop: null });
   const [mode, setMode] = useState<Mode>("processed");
@@ -144,7 +144,7 @@ export function App() {
     const fresh = () => api.reset(SHAPES[0].outline).then(apply).catch((e) => setErr(sayOf(e)));
     api.state(0, -1, 0).then((x) => {
       if (!x.outline) { fresh(); return; }
-      first.current = true; setOutline(x.outline); apply(x);
+      first.current = true; setOutline(x.outline); setSent(JSON.stringify(x.outline)); apply(x);
       const last = x.runs.length ? x.runs[x.runs.length - 1] : null;
       if (last) setGen({ rooms: last.rooms, designs: last.designs, stop: last.stop_after_valid });
       if (last && (last.state === "starting" || last.state === "running")) setFollow(true);
@@ -154,12 +154,16 @@ export function App() {
   // a changed outline starts from scratch: the server clears the designs
   const okey = JSON.stringify(outline);
   const first = useRef(true);
+  const [sent, setSent] = useState(okey);   // the outline the served designs belong to
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     setSel(null); setFollow(false);
-    const t = setTimeout(() => api.outline(outline).then(apply).catch(() => undefined), 300);
+    const key = okey;
+    const t = setTimeout(() => api.outline(outline).then((v) => { apply(v); setSent(key); }).catch(() => undefined), 300);
     return () => clearTimeout(t);
   }, [okey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // until the server has the new outline, its designs and runs belong to the old one: none are shown over the new outline
+  const view = served && okey !== sent ? { ...served, designs: [], runs: [] } : served;
 
   const designs = view?.designs ?? [];
   const runs = view?.runs ?? [];
@@ -191,7 +195,7 @@ export function App() {
   const restart = () => {
     setOutline(SHAPES[0].outline); setGen({ rooms: SHAPES[0].rooms, designs: 10, stop: null }); setSel(null); setFollow(false); setPinned(null); setMode("processed"); setSort("rank"); setErr(null); setRange(null);
     first.current = true; setFitKey((f) => f + 1);
-    api.reset(SHAPES[0].outline).then(apply).catch(() => undefined);
+    api.reset(SHAPES[0].outline).then((v) => { apply(v); setSent(JSON.stringify(SHAPES[0].outline)); }).catch(() => undefined);
   };
   const pick = (n: number) => { setSel(n); setFollow(false); };
   // the panel's order: the valid ones as sorted, then the others; the pager on the canvas steps through it
