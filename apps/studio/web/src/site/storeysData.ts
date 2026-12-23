@@ -6,7 +6,7 @@
 // canvas pays nothing for it; no module of three is imported (tests/bundle3d.test.ts).
 import { useCallback, useSyncExternalStore } from "react";
 import type { CanvasModel } from "../studio/anchor";
-import type { SelectionItem } from "../studio/contract";
+import type { AptFails, SelectionItem } from "../studio/contract";
 import type { FloorInput, FloorShapes, WallsLook } from "../studio/walls";
 import type { DoorWidths } from "../studio/settings";
 import type { XY } from "../design/model";
@@ -27,6 +27,8 @@ export type StoreysData = {
   /** the cores of the building (plan metres) */
   cores: readonly XY[][];
   selection: SelectionItem[];
+  /** the apartments whose interior in use does not comply, with the reasons (studio/failMarks.ts `failsOf`): their tags */
+  fails?: Readonly<Record<string, AptFails>>;
   onSelect: (s: SelectionItem[]) => void;
 };
 

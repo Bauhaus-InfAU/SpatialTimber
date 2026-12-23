@@ -31,6 +31,8 @@ import { buildExtension, EXT_M, Writer, storeysShown, wallSlabs } from "./build"
 import { firstSolid, hitAlong, isClick, pickSlab, tipOf } from "./hover";
 import type { See } from "./hover";
 import { colours, dashColour, unitAt } from "./colours";
+import { fails3d } from "./failTags";
+import { FailTags3D } from "./FailTags3D";
 import { buildDetail, detailedOf, previewColours, previewOf, wallsOf } from "./detail";
 import type { DetailStorey } from "./detail";
 import { textsIn, useLang } from "@spatialtimber/ui/lang";
@@ -185,6 +187,14 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
     return (apt: string) => m.get(apt) ?? null;
   }, [data.model]);
   const C = useMemo(() => colours({ dark, typeOf, selection: data.selection, paint, lit, walls }), [dark, typeOf, data.selection, paint, lit, walls]);
+  // the apartments that do not comply carry the plan's tag, always on, while no measure and no walls analysis is on the
+  // model (as the plan's mark gives way to them)
+  const lang = useLang();
+  const tagged = !paint && !walls;
+  const failItems = useMemo(
+    () => (tagged ? fails3d(data, built.h) : []),
+    [tagged, data.fails, data.model, data.floors, data.selection, built.h, lang], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const side = palette("A", dark).side;
   // context K3 (EXTENSION_3D context): while apartments are selected (and the walls' utilisation is not shown) the rest
   // steps back behind the detail; the full view keeps the bold dash
@@ -437,7 +447,6 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
     setHover({ i, apt: "", room: null, wall: k, at: [p.x, p.y, p.z] });
   };
 
-  const lang = useLang();
   const tip = useMemo(() => {
     if (!hover) return null;
     if (hover.wall !== undefined) {
@@ -671,6 +680,9 @@ export function Extension3D({ built, frame, spread, sel, data, busy }: {
           </group>
         );
       })}
+      {failItems.length > 0 && (
+        <FailTags3D items={failItems} groups={groups} shown={shown} hot={hoverApt} onPick={(apartment, design, shift) => data.onSelect(pick(data.selection, { apartment, room: null, design }, shift))} />
+      )}
     </group>
   );
 }
