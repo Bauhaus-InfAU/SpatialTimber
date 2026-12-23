@@ -16,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File setup\start_studio.ps1
 
 Then open http://127.0.0.1:8765/. `setup\stop_studio.ps1` stops it. The script sets every variable the server reads (below) and serves the built page (`web/dist`); build it first with `npm run build` in `web/`.
 
-The studio needs two resident services for a full Run, both started by the launcher: Structure Check on port 8775 (the structure model; without it the Walls step and the structure scores say they are not available) and, only when the source "Layout generator" is ticked, the Layout Generator on port 8773.
+The studio needs two resident services for a full Run, both started by the launcher: Structure Check on port 8775 (the structure model; without it the Walls step and the structure scores say they are not available) and the Layout Generator on port 8773. The Layout Generator draws a layout for an apartment the archive has no plan for (with its source ticked it is asked earlier, before a plan that does not comply is taken); without it such an apartment stays empty and the Run says so.
 
 A second studio for trying things out runs on another port with its own data folders, never on the data of the served one:
 
@@ -63,6 +63,12 @@ python -m stc_studio keep-start "<project folder>"
 ```
 
 From then on "Start over" in the header makes that project empty again: a new project with the same name, made from the kept start, opens in its place, also while a run is still working. The used one stays on disk with everything in it, in the same projects folder, and leaves the list of projects. Every use therefore leaves one folder behind (10 to 30 MB); they are the ones whose `project.json` has `started_over`, and they can be moved away or deleted at any time. In every other project "Start over" closes the project, as before.
+
+Layouts the Layout Generator made are kept in the project's folder `generated/`. A start that holds them gives every visitor the same layout for the same apartment at once, without a new one being drawn.
+
+### A document in the chat
+
+The chat reads an attached PDF and reports from its text. A document the studio holds checked rules for (`regulations.json`) is known by its bytes, by its title, gazette and date, or, for our own summary of it, by every rule standing in it word for word; its cards are built from the checked rules, and the chat names what differs in the document. Any other document is the chat's own reading, and the page says so above its cards. The WFB 2023 were valid until 31 December 2026; the studio keeps them as its example and says what followed.
 
 ## Test it
 
