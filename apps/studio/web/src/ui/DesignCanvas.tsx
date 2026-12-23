@@ -735,8 +735,8 @@ function DesignCanvasDrawn({
   const select3d = useCallback((x: SelectionItem[]) => selectRef.current(x), []);
   useEffect(() => {
     const drawnWalls = walls.length === wallFloors.length ? walls.map((w, i) => ({ input: wallFloors[i].input, look, widths: S.doors, shapes: w.shapes, doors: w.doors })) : undefined;
-    publishStoreys({ sid, model, floors: wallFloors, look, widths: S.doors, cores: coreRings, selection, onSelect: select3d, walls: drawnWalls });
-  }, [sid, model, wallFloors, look, S.doors, coreRings, selection, select3d, walls]);
+    publishStoreys({ sid, model, floors: wallFloors, look, widths: S.doors, cores: coreRings, selection, onSelect: select3d, walls: drawnWalls, fails });
+  }, [sid, model, wallFloors, look, S.doors, coreRings, selection, select3d, walls, fails]);
   useEffect(() => () => publishStoreys(null), []);
   // what her canvas draws (H084): every apartment in its type's colour with her label, and her entrance at the drawn
   // width; an apartment whose plan the overlay draws has its doors drawn by the overlay only (its entrance as the plan
