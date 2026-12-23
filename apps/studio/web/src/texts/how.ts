@@ -136,7 +136,7 @@ export const HOW = texts({
   s5Step1: ["Find every interior with the same outline, mirrored too; first those with the same facades and entrance wall.", "Alle Grundrisse mit gleichem Umriss suchen, auch gespiegelt; zuerst die mit gleichen Fassaden und gleicher Eingangswand."],
   s5Step2: ["Judge each: the plan rules first (rooms, sizes, windows, doors), then the furniture test; only a full pass counts.", "Jeden prüfen: erst die Kriterien (Räume, Größen, Fenster, Türen), dann die Möblierung; es zählt nur, was alles besteht."],
   s5Step3: ["Stop at 12 that comply with different walls; with fewer than 3, try archive interiors stretched to fit as well.", "Bei 12, die die Kriterien mit verschiedenen Wänden erfüllen, aufhören; bei weniger als 3 auch angepasste (gestreckte)."],
-  s5Step4: ["Still none: the layout model if allowed (5 tries, judged the same way); failing that, the nearest one, marked.", "Noch keiner: falls zugelassen der Layout Generator (5 Versuche, ebenso geprüft); sonst der nächstliegende, markiert."],
+  s5Step4: ["Still none: the nearest one, marked. No interior of its shape at all: the layout model draws one (5 tries, judged the same way).", "Noch keiner: der nächstliegende, markiert. Gar keiner mit ihrem Zuschnitt: Der Layout Generator zeichnet einen (5 Versuche, ebenso geprüft)."],
   s5Step5: ["Choose one interior at a time: the one the structure model says strains the building least; fewer shafts break ties.", "Je einen Grundriss wählen: den, der das Gebäude laut Tragwerksmodell am wenigsten beansprucht; sonst weniger Schächte."],
   s5Step6: ["Then swap interiors while the total of shafts (50 %) and structural stability (50 %) falls, up to 3 rounds.", "Dann Grundrisse tauschen, solange die Summe aus Schächten (50 %) und Standsicherheit (50 %) sinkt, bis zu 3 Runden."],
   inArchive: ["Interiors in the archive", "Grundrisse im Archiv"],
@@ -253,8 +253,8 @@ export const HOW = texts({
   limBerlinText: ["The site picker knows one city model; anywhere else the building is drawn by hand.", "Die Wahl des Grundstücks kennt ein einziges Stadtmodell; anderswo wird das Gebäude von Hand gezeichnet."],
   limEmpty: ["Not every apartment gets an interior", "Nicht jede Wohnung erhält einen Grundriss"],
   limEmptyText: [
-    "An outline the archive has no interior for stays empty unless the layout model is allowed; its layout may break a rule, and the log says which.",
-    "Ein Umriss, für den das Archiv keinen Grundriss hat, bleibt leer, sofern der Layout Generator nicht zugelassen ist; dessen Grundriss kann ein Kriterium verletzen, und das Protokoll nennt, welches.",
+    "An outline the archive has no interior for gets one from the layout model; it may break a rule and is then marked. It stays empty only when the layout model does not run or cannot take the outline.",
+    "Ein Umriss, für den das Archiv keinen Grundriss hat, erhält einen vom Layout Generator; dieser kann ein Kriterium verletzen und ist dann markiert. Leer bleibt er nur, wenn der Layout Generator nicht läuft oder den Umriss nicht verarbeiten kann.",
   ],
   limProof: ["No structural proof", "Kein Standsicherheitsnachweis"],
   limProofText: [

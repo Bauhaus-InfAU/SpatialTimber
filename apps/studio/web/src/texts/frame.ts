@@ -26,13 +26,13 @@ const SOURCE_EN: Record<SourceId, [string, string]> = {
   archive: ["Archive as drawn", "mirrored ones included"],
   stretched: ["Archive stretched to the outline", "tops up an apartment with fewer than 3 as drawn"],
   project: ["This project's designs", "by hand or by an agent"],
-  generated: ["Layout generator", "new layouts for the apartments nothing else fills"],
+  generated: ["Layout generator", "before a layout that does not comply; without the tick only where an apartment would stay empty"],
 };
 const SOURCE_DE: Record<SourceId, [string, string]> = {
   archive: ["Archiv wie gezeichnet", "auch gespiegelte"],
   stretched: ["Archiv, an den Umriss angepasst", "ergänzt eine Wohnung mit weniger als 3 wie gezeichnet"],
   project: ["Entwürfe dieses Projekts", "von Hand oder von einem Agenten"],
-  generated: ["Layout Generator", "neue Grundrisse für Wohnungen, die sonst leer bleiben"],
+  generated: ["Layout Generator", "vor einem Grundriss, der die Kriterien nicht erfüllt; ohne Haken nur, wo eine Wohnung sonst leer bliebe"],
 };
 const VIEW_EN: Record<ViewId, string> = { plan: "Plan", "3d": "3D", variants: "Variants" };
 const VIEW_DE: Record<ViewId, string> = { plan: "Grundriss", "3d": "3D", variants: "Variantenbaum" };

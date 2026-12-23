@@ -299,3 +299,61 @@ def test_the_judge_lives_in_stc_and_judges_the_same(proj):
     assert GE.ALL_OPS is GJ.ALL_OPS and GE.TIDY_OPS is GJ.TIDY_OPS and GE.BEST_OF is GJ.BEST_OF and GE.ways is GJ.ways
     assert GJ.failing_keys({"outcome": "rejected", "failed": [{"id": "a"}, {"id": "a"}], "valid": False}) == ["a", "not valid"]
     assert GJ.failing_keys({"outcome": "unreadable"}) == ["unreadable"] == C._failing_keys({"outcome": "unreadable"})
+
+
+def test_the_input_does_not_hang_on_the_time_of_the_export():
+    """A layout kept for an apartment is found again when the same floor plan is made anew."""
+    a = {"format": "x", "exportedAt": "2026-12-23T09:31:00.071Z", "units": [1]}
+    b = dict(a, exportedAt="2026-12-24T10:00:00.000Z")
+    assert GE.input_of(a) == GE.input_of(b) and GE.input_of(a)["export"]["units"] == [1]
+    assert a["exportedAt"] == "2026-12-23T09:31:00.071Z"
+    assert GE.input_of(dict(a, units=[2])) != GE.input_of(a)
+
+
+def test_the_last_resort_asks_again_for_what_is_still_missing(monkeypatch):
+    calls = []
+    cands = {f"A{i}": {"complying": []} for i in range(8)}
+
+    def step(p, sid, ins, cs, files, zones, sset, **kw):
+        calls.append((sset["sources"], sset["generator"], kw["share"], len(GE.missing(ins, cs))))
+        for x in GE.missing(ins, cs)[:-1]:
+            cs[x]["complying"] = [{"id": x}]
+        return {"ran": True, "asked": 4, "received": 4, "warnings": [], "seconds": {"gpu": 1.0}}
+    monkeypatch.setattr(GE, "step", step)
+    out = GE.last_resort(None, "S1", list(cands), cands, None, None, {"sources": ["archive"], "generator": {"tries": 5, "collect": 3}})
+    assert calls == [(["generated"], {"tries": 5, "collect": 1}, GE.LAST_SAMPLES, n) for n in (8, 1, 1)]
+    assert out["last_resort"] is True and out["asked"] == 12 and out["seconds"]["gpu"] == 3.0
+    calls.clear()
+    monkeypatch.setattr(GE, "step", lambda *a, **kw: calls.append(1) or {"ran": True, "asked": 0, "received": 0, "seconds": {}})
+    GE.last_resort(None, "S1", list(cands), cands, None, None, None)      # the service can take none of them: asked once
+    assert calls == [1]
+
+
+def off_grid():
+    """An L of 6 x 4 cells mirrored in x, its inner wall at 2.4 cells where the studio's brief has 2 (made up)."""
+    G = 0.625
+    ring = [(0, 0), (6, 0), (6, 2.4), (4, 2.4), (4, 4), (0, 4)]
+    w = lambda x, y: {"x": -(x * G + 1.0), "y": y * G}   # noqa: E731
+    unit = {"id": "u1", "rings": [[w(x, y) for x, y in ring]], "entrance": {"a": w(4.4, 2.4), "b": w(5.6, 2.4)}}
+    brief = {"outline": {"rows": ["....##", "....##", "......", "......"]},
+             "extra": {"canonical_frame": {"value": {"sx": -1, "sy": 1, "ox": 1.0, "oy": 0}}}}
+    return unit, brief, w
+
+
+def same(a, b):
+    return all(abs(a[k] - b[k]) < 1e-6 for k in "xy")
+
+
+def test_an_outline_beside_the_grid_is_given_as_the_studio_draws_it():
+    unit, brief, w = off_grid()
+    out = GE.on_grid(unit, brief)
+    assert all(same(q, w(*p)) for q, p in zip(out["rings"][0], [(0, 0), (6, 0), (6, 2), (4, 2), (4, 4), (0, 4)]))
+    assert same(out["entrance"]["a"], w(4.4, 2)) and same(out["entrance"]["b"], w(5.6, 2))      # on the moved wall
+    assert unit["rings"][0][2] == w(6, 2.4)                                                        # the export itself is not changed
+    assert GE.on_grid(out, brief) is out                                                            # on the grid: as it is
+    # never another shape than the brief's, and nothing without a brief
+    assert GE.on_grid(unit, dict(brief, outline={"rows": ["....##", "......", "......", "......"]})) is unit
+    assert GE.on_grid(unit, None) is unit
+    ex = {"exportedAt": "x", "options": [{"index": 0, "floors": [{"floor": 0, "units": [unit, {"id": "u2", "rings": []}]}]}]}
+    got = GE.input_of(ex, {"u1": brief})["export"]["options"][0]["floors"][0]["units"]
+    assert got[0] == out and got[1] == {"id": "u2", "rings": []}

@@ -46,6 +46,8 @@ import structure_double as SD   # noqa: E402
 import fill_fixture as FX   # noqa: E402
 from fill_fixture import COMPLY, FAILS, call, ok, request_of, wait_fill, wait_structure   # noqa: E402,F401
 
+# 2026-12-24: an apartment nothing fills is asked of the layout generator as the last resort; in the tests nothing answers there
+NO_SERVICE = "; the layout generator does not answer at http://127.0.0.1:9; the run went on without it"
 ROOT = config.resolve_home().path  # rebuild R1: the data root (the clone was the home)
 REAL_CLIENT = FX.REAL_CLIENT
 REAL_JUDGE_FACTS = C.judge_facts   # likewise (H230: one judge per set of files)
@@ -138,11 +140,11 @@ def test_fill_places_the_chosen_interiors(env):
     # (each title with its code beside it since the German version, merge 2)
     assert by["F1-01"]["failing"][0]["title_code"] == {"text": "Minimum room widths.", "code": "problem.line.dot", "params": {"line": "min-room-width"}}
     assert by["F1-02"]["complying"] == 2
-    assert by[FAILS]["chosen"] is None and by[FAILS]["reason"] == "2 interiors of this shape, none complies"
+    assert by[FAILS]["chosen"] is None and by[FAILS]["reason"] == "2 interiors of this shape, none complies" + NO_SERVICE
     assert _plain(by[FAILS]["failing"]) == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 2}]
     assert _plain(log["failing"]) == [{"id": "min-room-width", "title": "Minimum room widths.", "count": 3}]          # the run: every interior once per line
     assert log["details"] == [] or all(isinstance(x, str) for x in log["details"])
-    assert by["F1-04"]["chosen"] is None and by["F1-04"]["reason"] == "no interior of this shape in the archive" and by["F1-04"]["fitting"] == 0
+    assert by["F1-04"]["chosen"] is None and by["F1-04"]["reason"] == "no interior of this shape in the archive" + NO_SERVICE and by["F1-04"]["fitting"] == 0
     # the designs in use: the job carries fill; measured; listed by the designs route
     job = J.load_job(p, "J1")
     assert job["kind"] == "archive" and job["agent"]["name"] == "placer" and job["fill"]["run"] == "F1" and job["fill"]["by"] == "fill"
@@ -976,7 +978,7 @@ def test_a_fill_leaves_out_what_fails_on_its_own_shape(env, monkeypatch):
     assert by["F1-02"]["fitting"] == 1 and by["F1-02"]["own_shape"]["own_fails"] == 1 and by["F1-02"]["complying"] == 1
     assert by["F1-02"]["own_shape"]["own_fails_placed"] == 1           # the fixture's placements ignore skip: the guard drops it
     assert by[FAILS]["fitting"] == 0 and by[FAILS]["judged"] == 0
-    assert by[FAILS]["reason"] == "2 interiors of this shape in the archive, none complies on its own shape under the project's files"
+    assert by[FAILS]["reason"] == "2 interiors of this shape in the archive, none complies on its own shape under the project's files" + NO_SERVICE
     units = {u["apartment"]: u for u in request_of(p)["units"]}
     assert [c["id"] for c in units["F1-02"]["candidates"]] == ["dF1-021:id"]
     assert by["F1-01"]["own_shape"]["own_not_checked"] == 2                # not in the judgement: searched as before
@@ -1143,7 +1145,7 @@ def test_the_fill_skips_what_fails_on_its_own_shape_before_placing(tmp_path, mon
     assert by[A_]["own_shape"]["own_fails"] == 1 and by[A_]["own_shape"]["own_fails_placed"] == 0      # counted, not placed
     assert by[A_]["fitting"] == 1 and [c for c in by[A_]["chosen"].split(":")][0] == f"d{A_}1"
     assert by[B_]["fitting"] == 0 and by[B_]["own_shape"]["own_fails"] == 2
-    assert by[B_]["reason"] == "2 interiors of this shape in the archive, none complies on its own shape under the project's files"
+    assert by[B_]["reason"] == "2 interiors of this shape in the archive, none complies on its own shape under the project's files" + NO_SERVICE
     assert by["F1-01"]["fitting"] == 2 and by["F1-01"]["own_shape"]["own_fails"] == 0
 
 

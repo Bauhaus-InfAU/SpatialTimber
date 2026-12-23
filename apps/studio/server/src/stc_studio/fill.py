@@ -17,8 +17,10 @@ A fill run gives every apartment in scope an interior chosen by the structure en
    the nearest of the interiors judged for it that do not comply (the fewest criteria lines not met, never one with
    the wrong rooms for its type) as its one candidate, so it is filled and said not to comply (the log's row:
    `chosen_complies` false, `chosen_broken`, `fallback {candidate, lines, reasons}`; the log's `fallback` and
-   `not_complying` list the apartments); an apartment stays empty only when no interior of its shape or outline with
-   the right rooms was there to judge;
+   `not_complying` list the apartments); 2026-12-24, the last resort (`generator.last_resort`): an apartment that has
+   nothing after that, because no interior of its shape or outline with the right rooms was there to judge, gets a
+   layout of the layout generator also when "generated" is not ticked; an apartment stays empty only when the layout
+   service does not run, cannot take its outline or gives no layout with the right rooms;
 2. choosing: one request `stc-structure-request@1` with stages `["fill", "reloop"]` (an apartment out of scope that has
    a design in use enters with that design as its single `fixed` candidate; an apartment without a candidate stays
    empty) through `stc.structure.client`; no single candidate or apartment can make the engine refuse the request
@@ -66,7 +68,8 @@ locked, any other is). H342: a lock by hand (`locks`) counts the same: a locked 
                                             fallback (the apartments filled by the fallback), not_complying (the
                                             apartments filled with an interior that does not comply: those and the
                                             generated layouts that break lines),
-                                            generator (G3, when on: asked, received, seconds {gpu, cpu, wait, wall}),
+                                            generator (G3, when it ran; `last_resort` true when only because nothing
+                                            else was there: asked, received, seconds {gpu, cpu, wait, wall}),
                                             filled, empty, options (the plans of the run's job, A, B and C),
                                             reused (the apartments filled with a design they already listed),
                                             failing [{id, title, count}] (also per apartment),
@@ -632,6 +635,11 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         fallback = _fallback_step(p, sid, ins, cands, files, zones, own, pool, sset["sources"])     # 2026-12-20: the nearest failing one
         if fallback:
             secs["fallback"] = round(time.time() - t_fb, 1)
+        if not GE.settings_of(sset)["on"] and GE.missing(ins, cands):       # 2026-12-24: no apartment stays empty while a layout can be made
+            gen = _generator_step(p, sid, ins, cands, files, zones, sset, r, last=True)
+            if gen.get("seconds") is not None:
+                secs["generator"] = gen["seconds"]
+        GE.measured(p, sid, ins, cands, files, zones, pool)         # a generated layout that does not comply is marked like any other
         with _LOCK:
             r["cands"] = cands          # H280: the live route draws the interiors the engine places from them
         fixed = {apt: C.design_candidate(p, sid, apt, pid) for apt, pid in outs.items()}
@@ -886,11 +894,12 @@ def _fallback_step(p: Path, sid: str, ins: list, cands: dict, files, zones, own:
     return out
 
 
-def _generator_step(p: Path, sid: str, ins: list, cands: dict, files, zones, sset: dict, r: dict) -> dict:
+def _generator_step(p: Path, sid: str, ins: list, cands: dict, files, zones, sset: dict, r: dict, last: bool = False) -> dict:
     """G3: the layout generator's step (`generator.step`) for the apartments still without a candidate; never fails the
-    run (an error is said in words and the apartments stay as they are)."""
+    run (an error is said in words and the apartments stay as they are). `last`: after the fallback, whatever the
+    sources (`generator.last_resort`)."""
     try:
-        out = GE.step(p, sid, ins, cands, files, zones, sset, say=lambda **kw: _set(p, sid, r, **kw))
+        out = (GE.last_resort if last else GE.step)(p, sid, ins, cands, files, zones, sset, say=lambda **kw: _set(p, sid, r, **kw))
         if out.get("ran"):          # H352: the apartments the generator gave candidates are counted on the canvas too
             counts = dict(r.get("counts") or {})
             counts.update({a: len(cands[a]["complying"]) for a in ins if a in cands and cands[a].get("generated")})
