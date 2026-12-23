@@ -40,6 +40,7 @@ import { CanvasFoot } from "@spatialtimber/ui";
 import { FOOT_PX, footDrawn, setCanvasHost } from "./canvasHost";
 import { ZOOM_STEP, pxPerM, zoomAt } from "../studio/canvasNav";
 import { useLang, useTexts } from "@spatialtimber/ui/lang";
+import { CORE_LABEL_PX } from "../studio/coreLabel";
 import { StarHint } from "./StarHint";
 import { useCanvasWords } from "./useCanvasWords";
 import { CANVAS, shapesSaid } from "../texts/canvas";
@@ -174,7 +175,7 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
   };
   return (
     <section className={`sd-col sd-centre sn-planlayer${hidden ? " sn-off" : ""} ${reveal}`} aria-hidden={hidden || undefined}>
-      <div ref={host} className={`sd-viewer viewer-surface sn-pgrid-on sn-plan-dims st-zc${readOnly ? " sn-own-dims" : ""}`} style={{ "--st-foot": `${FOOT_PX}px` } as CSSProperties} onPointerDownCapture={onPressCapture}>
+      <div ref={host} className={`sd-viewer viewer-surface sn-pgrid-on sn-plan-dims st-zc${readOnly ? " sn-own-dims" : ""}${pxPerM(s.transform, box.w) < CORE_LABEL_PX ? " sn-core-small" : ""}`} style={{ "--st-foot": `${FOOT_PX}px` } as CSSProperties} onPointerDownCapture={onPressCapture}>
         {/* the map under the plan (H326, IN92): streets, plots, the buildings around */}
         {b.site && <GroundMap site={b.site} transform={s.transform} hidden={hidden} keepOut={keepOut} opacity={sel ? sel.pose.map : 1} />}
         <PlanGrid transform={s.transform} />
