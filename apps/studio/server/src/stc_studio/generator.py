@@ -347,11 +347,12 @@ def missing(ins: list, cands: dict) -> list:
 
 
 def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *, say=None, should_stop=None,
-         judge=judge_try, share: int | None = None) -> dict:
+         judge=judge_try, share: int | None = None, kept_only: bool = False) -> dict:
     """The generator's step of a fill run on `cands` (changed in place; module text). `say(**state)` gets the progress
     (`fill._set`'s keywords); `should_stop()` True stops the job and keeps what came; `judge` the judging of one try
     (the tests' stand-in); `share`: about this many layouts asked for in all, so the more apartments the service can take,
-    the fewer tries each gets (two at least, never more than the run's tries). Never raises for the service: what fails is said in words in the answer."""
+    the fewer tries each gets (two at least, never more than the run's tries); `kept_only`: only the layouts kept
+    from before are looked at, and only one that complies is taken (`from_kept`). Never raises for the service: what fails is said in words in the answer."""
     say = say or (lambda **kw: None)
     stop_ = should_stop or (lambda: False)
     cfg = settings_of(sset)
@@ -381,6 +382,8 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
 
     say(message=T.coded(f"Layout generator: asking for layouts for {n} apartment{'s' if n != 1 else ''}", "generator.msg.asking", n=n))
     h = LC.health()
+    if kept_only and (h is None or h.get("ok") is False):
+        return run
     if h is None:
         return out_all(T.coded(f"the layout generator does not answer at {LC.base_url()}; the run went on without it",
                                "generator.why.no_answer", url=LC.base_url()))
@@ -420,7 +423,7 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
                 break
         if a.enough():
             a.done = True
-    ask = [a for a in by_unit.values() if not a.done]
+    ask = [] if kept_only else [a for a in by_unit.values() if not a.done]
     job = None
     wait_s = 0.0
     if ask and not stop_():
@@ -448,12 +451,21 @@ def step(p, sid: str, ins: list, cands: dict, files, zones, sset: dict | None, *
             _poll(p, job, ask, by_unit, judge, files, zones, lim, say, stop_, run, cfg)
             wait_s = time.time() - t_w
     for a in apts.values():
-        _apply(p, sid, cands, a, choose(a))
+        if a.complying() or not kept_only:
+            _apply(p, sid, cands, a, choose(a))
     gpu = sum(a.gpu_s for a in apts.values())
     cpu = sum(a.cpu_s for a in apts.values())
     run["received"] = sum(len(a.new) for a in apts.values())
     run["seconds"] = {"gpu": round(gpu, 1), "cpu": round(cpu, 1), "wait": round(wait_s, 1), "wall": round(time.time() - t0, 1)}
     return run
+
+
+def from_kept(p, sid: str, ins: list, cands: dict, files, zones) -> dict:
+    """Before the fallback: a layout kept from an earlier run (or with a project's start) that complies now is better than
+    the nearest archive plan that does not. Nothing is generated; without kept layouts the service is not asked at all."""
+    if not (Path(p) / KEPT_DIR).is_dir() or not missing(ins, cands):
+        return {"ran": False}
+    return step(p, sid, ins, cands, files, zones, {"sources": [SOURCE], "generator": {"tries": TRIES_DEFAULT, "collect": 1}}, kept_only=True)
 
 
 LAST_ROUNDS = 3              # the last resort asks again for an apartment that got no layout with the right rooms

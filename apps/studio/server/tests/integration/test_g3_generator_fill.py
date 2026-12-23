@@ -155,11 +155,36 @@ def test_an_apartment_with_an_interior_is_not_asked_for(env, monkeypatch):
         return {}
     seen = []
     monkeypatch.setattr(F, "_fallback_step", fallback)
-    monkeypatch.setattr(F, "_generator_step", lambda *a, **kw: seen.append(kw.get("last", False)) or {"ran": False})
+    monkeypatch.setattr(F, "_generator_step", lambda *a, **kw: seen.append(kw.get("how")) or {"ran": False})
     monkeypatch.setattr(F, "request_of", lambda *a, **kw: (_ for _ in ()).throw(F.FillError("far enough")))
     FX.ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty", "pipeline": settings(False)})
     FX.wait_fill(p)
-    assert seen == [False] and s.submits == []
+    assert seen == [None, GE.from_kept] and s.submits == []
+
+
+def test_a_kept_layout_that_complies_comes_before_a_failing_interior(env, monkeypatch):
+    """The second run finds the layouts of the first: the complying ones are taken before the fallback, nothing is generated for them."""
+    p, s = env["p"], env["standin"]
+    FX.ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty", "pipeline": settings(False)})
+    FX.wait_fill(p)
+    n = len(s.submits)
+    left = {}
+    real = F._fallback_step
+
+    def fallback(p_, sid, ins, cands, *a, **kw):
+        left["missing"] = GE.missing(ins, cands)
+        return real(p_, sid, ins, cands, *a, **kw)
+    monkeypatch.setattr(F, "_fallback_step", fallback)
+    st = json.loads((p / "subdivisions" / "S1" / "state.json").read_text(encoding="utf-8"))
+    for a in st["apartments"].values():
+        a["accepted"] = None
+    (p / "subdivisions" / "S1" / "state.json").write_text(json.dumps(st), encoding="utf-8")
+    FX.ok("fill_start", {"folder": str(p), "subdivision": "S1", "scope": "empty", "pipeline": settings(False)})
+    FX.wait_fill(p)
+    assert "F1-02" not in left["missing"] and "F1-01" in left["missing"]        # F1-01 has none that complies: the fallback first
+    assert all("f0-162" not in [x["key"] for x in b["apartments"]] for b in s.submits[n:])
+    by = {a["apartment"]: a for a in FX.ok("fill_read", {"folder": str(p), "subdivision": "S1"})["apartments"]}
+    assert by["F1-02"]["chosen_complies"] is True and by["F1-02"]["generated"]["kept"] >= 1 and by["F1-02"]["generated"]["asked"] == 0
 
 
 def test_no_service_the_apartments_stay_empty_and_the_run_says_so(env, monkeypatch):

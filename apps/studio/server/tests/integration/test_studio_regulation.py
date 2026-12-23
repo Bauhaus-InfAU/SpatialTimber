@@ -385,10 +385,11 @@ def test_the_registry_is_complete_and_names_only_what_the_studio_has(env):
     assert by["12.6"]["zone"] == "Loggia" and by["12.9"]["zone"] == "Storage room" and by["12.9"]["also_on"] == ["storage-room-entry"]
     assert [r["rule"] for r in bav["rules"] if r["criterion"] is None] == ["12.3 (4)", "12.4"]
     assert len(bav["cards"]["criteria"]) == 16 and [m["type"] for m in bav["cards"]["mix"]] == ["1r", "2r", "3r", "4r", "5r"]
-    assert bav["validity"]["until"] == "2025-12-31" and bav["validity"]["extension"] == {
+    # 2026-12-24: they end before the fair, and it is said with what follows them
+    assert bav["validity"]["until"] == "2026-12-31" and bav["validity"]["extension"] == {
         "until": "2026-12-31", "notice": "2025-12-01", "gazette": "BayMBl. 2025 Nr. 566", "held": False}
-    assert bav["validity"]["words"] == ("The held gazette text names 31 December 2025; an extension notice of 1 December 2025 "
-                                        "(BayMBl. 2025 Nr. 566) names 31 December 2026; the studio does not hold that notice.")
+    assert bav["validity"]["successor"]["from"] == "2027-01-01" and bav["validity"]["successor"]["gazette"] == "BayMBl. 2026 Nr. 434"
+    assert bav["validity"]["words"].startswith("Valid until 31 December 2026. From 1 January 2027 a new programme applies in Bavaria")
     # our own words, not the gazette's, and nothing of a machine
     raw = Path(RG.__file__).with_name("regulations.json").read_text(encoding="utf-8")
     for german in ("mindestens", "höchstens", "sollen", "Wohnfläche"):
@@ -444,6 +445,39 @@ def test_an_upload_is_told_by_its_bytes_or_by_its_title_and_dates(env):
         RG.upload_of(p, "U99")
 
 
+def summary_text(lang: str, change=None) -> str:
+    """Our own summary of the Bavarian rules as a PDF's text comes out: the mark, the gazette, each rule cut into lines."""
+    from stc import text as TX
+    d = RG.get(BAV)
+    de = TX.own("de")
+    rules = [r["words"] if lang == "en" else de[RG.words_codes(r["words"])[0]["code"]] for r in d["rules"]]
+    if change:
+        rules = [r.replace(*change) for r in rules]
+    mark = d["summary"]["marks"][0 if lang == "en" else 1]
+    head = f"{mark}\nWohnraumförderungsbestimmungen 2023 (WFB 2023) vom 13. April 2023, BayMBl. 2023 Nr. 206\n"
+    return head + "\n".join(r.replace(" and ", "\nand ").replace(" und ", " \nund ") for r in rules)
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_our_own_summary_is_known_while_every_rule_stands_in_it(design, capsys, lang):
+    p = design["p"]
+    got, how = RG.match_upload({"sha256": "0" * 64}, summary_text(lang))
+    assert got["id"] == BAV and how == RG.SUMMARY
+    # one number changed: not the held rules any more, although its title, gazette and date stand in it
+    assert RG.match_upload({"sha256": "0" * 64}, summary_text(lang, ("14 m²", "16 m²"))) == (None, None)
+    u = UP.add(p, "rules.txt", base64.b64encode(summary_text(lang).encode("utf-8")).decode("ascii"))
+    UP.wait(p, u["id"])
+    assert DK.regulation(p, u["id"], "propose") == 0
+    out = capsys.readouterr().out
+    assert "SAY TO THE ARCHITECT: \"The document is SpatialTimber's own summary of the Wohnraumförderungsbestimmungen 2023 (WFB 2023) (BayMBl. 2023 Nr. 206): its 11 rules" in out
+    assert "I use the copy" not in out and "Validity: Valid until 31 December 2026." in out and "21 card(s) under your reply" in out
+    # asked for by its id after that: still the document the architect attached
+    assert DK.regulation(p, BAV, "propose") == 0
+    out = capsys.readouterr().out
+    assert "The document is SpatialTimber's own summary" in out and "I use the" not in out and "Alle übernehmen" in out
+    assert UP.add(p, "again.txt", base64.b64encode(summary_text(lang).encode("utf-8")).decode("ascii"))["id"] == u["id"]      # attached twice: the same upload
+
+
 def test_the_desk_verb(design, capsys):
     p = design["p"]
     assert DK.regulation(p, None, None) == 0
@@ -457,7 +491,7 @@ def test_the_desk_verb(design, capsys):
     assert "- 12.3 (3), bathrooms [should; check exists but off]" in out and "Line sanitary-rooms-off-the-hall (the project does not hold this line yet)." in out
     assert "Cards the studio proposes: 16 criteria cards and 5 apartment mix cards" in out
     assert "- 7.1 [binding; check exists but off]" in out and "Line no-walk-through-bedroom (the project does not hold this line yet)." in out
-    assert "- 12.8 [should; applied]" in out and "names 31 December 2026; the studio does not hold that notice." in out
+    assert "- 12.8 [should; applied]" in out and "Validity: Valid until 31 December 2026. From 1 January 2027" in out
     assert not list(DK.outbox_dir(p).glob("*.json"))            # looking writes nothing
     assert DK.regulation(p, "hamburg", None) == 2 and "REFUSED: no regulation 'hamburg' is held" in capsys.readouterr().out
     # propose: two outbox files that only name the document and the part
@@ -494,6 +528,7 @@ def test_the_desk_verb(design, capsys):
     part = rules[rules.index("## A regulation the studio holds"):rules.index("## Changes to the studio itself")]
     assert "comply with the regulations" in part and "Apply all on both groups, then the run card" in part and '{"do": "run", "steps": "due"}' in part
     assert "change step 1 (Floor)" in part and "change step 2 (Apartments)" in part and "a loggia and a storage room in every apartment" in part
+    assert "applied in Munich until 31 December 2026, never the current ones" in part
     assert "Never offer a part of the set" in part and "the loggia and the storage room among them" not in rules
     assert len(rules.encode("utf-8")) < 39500           # the rules go into every prompt: additions stay short (raised from 39000 when the language line and the regulation paragraph met)
 

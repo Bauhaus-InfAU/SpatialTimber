@@ -631,12 +631,16 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
         gen = _generator_step(p, sid, ins, cands, files, zones, sset, r)     # G3: the layout generator for the rest
         if gen.get("seconds") is not None:
             secs["generator"] = gen["seconds"]
+        else_kept = None if GE.settings_of(sset)["on"] else _generator_step(p, sid, ins, cands, files, zones, sset, r, how=GE.from_kept)
+        if else_kept and any(c.get("generated") for c in cands.values()):
+            gen = else_kept
+            secs["generator"] = gen.get("seconds")
         t_fb = time.time()
         fallback = _fallback_step(p, sid, ins, cands, files, zones, own, pool, sset["sources"])     # 2026-12-20: the nearest failing one
         if fallback:
             secs["fallback"] = round(time.time() - t_fb, 1)
         if not GE.settings_of(sset)["on"] and GE.missing(ins, cands):       # 2026-12-24: no apartment stays empty while a layout can be made
-            gen = _generator_step(p, sid, ins, cands, files, zones, sset, r, last=True)
+            gen = _generator_step(p, sid, ins, cands, files, zones, sset, r, how=GE.last_resort)
             if gen.get("seconds") is not None:
                 secs["generator"] = gen["seconds"]
         GE.measured(p, sid, ins, cands, files, zones, pool)         # a generated layout that does not comply is marked like any other
@@ -894,12 +898,16 @@ def _fallback_step(p: Path, sid: str, ins: list, cands: dict, files, zones, own:
     return out
 
 
-def _generator_step(p: Path, sid: str, ins: list, cands: dict, files, zones, sset: dict, r: dict, last: bool = False) -> dict:
+def _generator_step(p: Path, sid: str, ins: list, cands: dict, files, zones, sset: dict, r: dict, how=None) -> dict:
     """G3: the layout generator's step (`generator.step`) for the apartments still without a candidate; never fails the
-    run (an error is said in words and the apartments stay as they are). `last`: after the fallback, whatever the
-    sources (`generator.last_resort`)."""
+    run (an error is said in words and the apartments stay as they are). `how`: whatever the sources, before the
+    fallback a kept layout that complies (`generator.from_kept`), after it the last resort (`generator.last_resort`)."""
     try:
-        out = (GE.last_resort if last else GE.step)(p, sid, ins, cands, files, zones, sset, say=lambda **kw: _set(p, sid, r, **kw))
+        say = lambda **kw: _set(p, sid, r, **kw)   # noqa: E731
+        if how is GE.from_kept:
+            out = how(p, sid, ins, cands, files, zones)
+        else:
+            out = (how or GE.step)(p, sid, ins, cands, files, zones, sset, say=say)
         if out.get("ran"):          # H352: the apartments the generator gave candidates are counted on the canvas too
             counts = dict(r.get("counts") or {})
             counts.update({a: len(cands[a]["complying"]) for a in ins if a in cands and cands[a].get("generated")})
