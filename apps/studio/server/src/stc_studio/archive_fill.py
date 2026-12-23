@@ -62,7 +62,7 @@ MIN_LEFT_MIN = 3.0          # no task is started with less of the run's time lef
 MEASURE_MIN = 1.5           # what a job needs after its agent (collect, measure, check, picture)
 QUOTED = re.compile(r" '[^'\s]'")
 DEFAULTS = {"agents": 3, "side_by_side": 1, "max_attempts": 2, "max_usd": 10.0, "max_min": 60.0, "est_usd": 2.0,
-            "first_effort": "low", "first_min": 8.0, "retry_effort": "medium", "retry_min": 15.0, "model": None,
+            "first_effort": "low", "first_min": 8.0, "retry_effort": "medium", "retry_min": 15.0, "design_checks": 5, "model": None,
             "adapt_effort": "medium", "adapt_min": 8.0, "adapt_repairs": 1, "adapt_checks": 9, "place": False, "limit": None,
             "only": [], "variants": 1}
 
@@ -656,7 +656,8 @@ class Run:
             retry = min(float(o["retry_min"]), left - first - MEASURE_MIN)
             again = self.runs_used(it) + side + 1 <= int(o["max_attempts"]) and retry >= MIN_LEFT_MIN
             doc = {"design.parallel": side, "design.first_min": round(first, 2), "design.retry_min": round(max(1.0, retry), 2),
-                   "design.retries": 1 if again else 0, "effort.design": o["first_effort"], "effort.design_retry": o["retry_effort"]}
+                   "design.retries": 1 if again else 0, "design.max_checks": int(o.get("design_checks") or DEFAULTS["design_checks"]),
+                   "effort.design": o["first_effort"], "effort.design_retry": o["retry_effort"]}
         if o.get("model"):
             doc["model.design"] = o["model"]
         return doc
@@ -991,6 +992,8 @@ def add_arguments(sp) -> None:
     sp.add_argument("--first-min", type=float, help=f"fill: the time limit of the first attempt in minutes (default {DEFAULTS['first_min']:g})")
     sp.add_argument("--retry-effort", help=f"fill: the effort of the retry (default {DEFAULTS['retry_effort']})")
     sp.add_argument("--retry-min", type=float, help=f"fill: the time limit of the retry in minutes (default {DEFAULTS['retry_min']:g})")
+    sp.add_argument("--design-checks", type=int, help="fill: different drawings one designer run may check "
+                                                      f"(default {DEFAULTS['design_checks']})")
     sp.add_argument("--adapt-effort", help=f"adapt: the effort of the task (default {DEFAULTS['adapt_effort']})")
     sp.add_argument("--adapt-min", type=float, help=f"adapt: the time limit of one task in minutes (default {DEFAULTS['adapt_min']:g})")
     sp.add_argument("--adapt-repairs", type=int, help=f"adapt: repair rounds within a task (default {DEFAULTS['adapt_repairs']})")
@@ -1006,7 +1009,7 @@ def add_arguments(sp) -> None:
 
 def options_of(a) -> dict:
     o = {k: getattr(a, k, None) for k in ("agents", "max_attempts", "max_usd", "max_min", "est_usd", "side_by_side", "first_effort",
-                                          "first_min", "retry_effort", "retry_min", "adapt_effort", "adapt_min", "adapt_repairs", "model",
+                                          "first_min", "retry_effort", "retry_min", "design_checks", "adapt_effort", "adapt_min", "adapt_repairs", "model",
                                           "place", "limit", "variants")}
     o["only"] = list(a.only) or None
     if o["variants"] is not None and not 1 <= o["variants"] <= 6:
@@ -1014,6 +1017,8 @@ def options_of(a) -> dict:
     for k in ("agents", "max_attempts", "side_by_side"):
         if o[k] is not None and not 1 <= o[k] <= 12:
             raise FillError(f"--{k.replace('_', '-')} must be between 1 and 12")
+    if o["design_checks"] is not None and not 3 <= o["design_checks"] <= 24:
+        raise FillError("--design-checks must be between 3 and 24")
     for k in ("first_effort", "retry_effort", "adapt_effort"):
         if o[k] is not None and o[k] not in ("low", "medium", "high", "xhigh", "max"):
             raise FillError(f"--{k.replace('_', '-')} must be one of low, medium, high, xhigh, max")
