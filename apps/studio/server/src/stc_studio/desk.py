@@ -636,19 +636,36 @@ def regulation(p, rid: str | None, act: str | None) -> int:
         if not rid:
             print(RG.list_text())
             return 0
-        said, how = "", None
+        said, how, uid = "", None, None
         from . import uploads as UP
         if UP.ID_RE.match(rid):
             u, d, how = RG.upload_of(p, rid)
             if d is None:
                 print(f"{rid} ({u.get('name')}) is NOT a document the studio holds. Read it yourself and map its rules with change "
-                      "and comply as for any document; say to the architect that these rules are your reading of the document, "
-                      "not verified by the studio")
+                      "and comply as for any document (\"A document with rules\"; a size of the table Room types by a room_type card, an "
+                      "area of an apartment type by a mix_area card); say to the architect that these rules are your reading of the "
+                      "document, not verified by the studio")
+                f = UP.upload_dir(p, rid) / "text.md"
+                near = RG.not_in_summary(f.read_text(encoding="utf-8", errors="replace")) if f.is_file() else None
+                if near:
+                    print(f"It looks like SpatialTimber's own summary of the {near[0]['short']}, but these rules read differently in it: "
+                          f"{', '.join(near[1])}. Tell the architect which, with both numbers; the studio's: "
+                          + "; ".join(f"{r['rule']} {r['words']}" for r in near[0]["rules"] if r["rule"] in near[1]))
+                print(f"SAY TO THE ARCHITECT: \"{RG.OWN_READING}\"")
+                print(RG.document_text(p, rid))
                 return 0
+            uid = rid
             said = f"{rid} ({u.get('name')}) is a document the studio holds ({how}): its checked rules are used.\n"
         else:
             d = RG.get(rid)
-            how = RG.attached(p, d)             # the architect's own document, also when it is asked for by its id
+            uid, how = RG.attached(p, d)        # the architect's own document, also when it is asked for by its id
+        if uid is not None and act != "comply":     # the chat reports from the document itself, compared with the checked rules
+            print(RG.document_text(p, uid, d))
+            print("Report the rules as you read them in this document. Compare them with the studio's rules (12.2 and the like): name "
+                  "every difference, a number or a rule that is missing or added, or say that you found none. The cards follow the "
+                  "studio's checked rules.")
+            if act == "propose":
+                print(RG.show_text(p, d, how))
         if act is None:
             print(said + RG.show_text(p, d, how))
             return 0

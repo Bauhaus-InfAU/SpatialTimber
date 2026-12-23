@@ -464,18 +464,43 @@ def test_our_own_summary_is_known_while_every_rule_stands_in_it(design, capsys, 
     got, how = RG.match_upload({"sha256": "0" * 64}, summary_text(lang))
     assert got["id"] == BAV and how == RG.SUMMARY
     # one number changed: not the held rules any more, although its title, gazette and date stand in it
-    assert RG.match_upload({"sha256": "0" * 64}, summary_text(lang, ("14 m²", "16 m²"))) == (None, None)
+    other = summary_text(lang, ("14 m²", "16 m²"))
+    assert RG.match_upload({"sha256": "0" * 64}, other) == (None, None)
+    assert RG.not_in_summary(other)[1] == ["12.3 (1)"] and RG.not_in_summary(summary_text(lang)) is None and RG.not_in_summary("House rules") is None
+    c = UP.add(p, "changed.txt", base64.b64encode(other.encode("utf-8")).decode("ascii"))
+    UP.wait(p, c["id"])
+    assert DK.regulation(p, c["id"], "propose") == 0
+    out = capsys.readouterr().out
+    assert "is NOT a document the studio holds" in out and "read differently in it: 12.3 (1)" in out and "16 m²" in out      # its own text
+    assert f'SAY TO THE ARCHITECT: "{RG.OWN_READING}"' in out and "CARD:" not in out
     u = UP.add(p, "rules.txt", base64.b64encode(summary_text(lang).encode("utf-8")).decode("ascii"))
     UP.wait(p, u["id"])
     assert DK.regulation(p, u["id"], "propose") == 0
     out = capsys.readouterr().out
-    assert "SAY TO THE ARCHITECT: \"The document is SpatialTimber's own summary of the Wohnraumförderungsbestimmungen 2023 (WFB 2023) (BayMBl. 2023 Nr. 206): its 11 rules" in out
+    assert "SAY TO THE ARCHITECT: \"I read your document: it is SpatialTimber's own summary of the Wohnraumförderungsbestimmungen 2023 (WFB 2023) (BayMBl. 2023 Nr. 206). Its 11 rules" in out
+    # what it says is so: the document's text comes with the answer, to report from and to compare
+    assert "THE DOCUMENT (the whole text of " in out and RG.get(BAV)["summary"]["marks"][0 if lang == "en" else 1] in out and "name every difference" in out
     assert "I use the copy" not in out and "Validity: Valid until 31 December 2026." in out and "21 card(s) under your reply" in out
     # asked for by its id after that: still the document the architect attached
     assert DK.regulation(p, BAV, "propose") == 0
     out = capsys.readouterr().out
-    assert "The document is SpatialTimber's own summary" in out and "I use the" not in out and "Alle übernehmen" in out
+    assert "THE DOCUMENT (" in out and "it is SpatialTimber's own summary" in out and "I use the" not in out and "Alle übernehmen" in out
     assert UP.add(p, "again.txt", base64.b64encode(summary_text(lang).encode("utf-8")).decode("ascii"))["id"] == u["id"]      # attached twice: the same upload
+
+
+def test_a_long_document_gives_the_pages_its_rules_stand_on(design, capsys):
+    p, d = design["p"], RG.get(BAV)
+    pages = [f"## Page {n}\n{'filler ' * 400}rule text of page {n}" for n in range(1, 13)]
+    text = "Wohnraumförderungsbestimmungen 2023 vom 13. April 2023, BayMBl. 2023 Nr. 206\n" + "\n".join(pages)
+    u = UP.add(p, "gazette.txt", base64.b64encode(text.encode("utf-8")).decode("ascii"))
+    UP.wait(p, u["id"])
+    assert d["file"]["pages"] == [5, 7, 8]
+    got = RG.document_text(p, u["id"], d)
+    assert all(f"rule text of page {n}\n" in got for n in (5, 7, 8)) and "rule text of page 6" not in got and "pages 5, 7, 8 of" in got
+    assert "rule text of page 12" not in RG.document_text(p, u["id"]) and "the rest is in view/uploads/" in RG.document_text(p, u["id"])
+    assert DK.regulation(p, u["id"], "propose") == 0
+    out = capsys.readouterr().out
+    assert "in the official text you attached" in out and "rule text of page 7" in out and "21 card(s) under your reply" in out
 
 
 def test_the_desk_verb(design, capsys):
