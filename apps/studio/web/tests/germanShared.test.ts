@@ -93,8 +93,8 @@ test("the page's own lines in App: the run's words, what Apply says, the panel's
   assert.equal(sD.takingFirstOption, "die erste Variante wird übernommen");
   assert.equal(oE.appliedFloor("S5", "G1-3"), "S5 (G1-3) is in use: Apartments and Walls are empty until they run for it");
   assert.equal(oD.appliedFloor("S5", "G1-3"), "S5 (G1-3) wird verwendet: Die Schritte Wohnungen und Wände bleiben leer, bis sie dafür berechnet werden");
-  assert.equal(oE.appliedDesign("A", "F2-03"), "A is in use for F2-03: Walls is out of date");
-  assert.equal(oD.appliedDesign("A", "F2-03"), "A ist in F2-03 eingesetzt: Der Schritt Wände ist veraltet");
+  assert.equal(oE.appliedDesign("A", "F2-03"), "A is in use for F2-03, which is now locked: Walls is out of date");
+  assert.equal(oD.appliedDesign("A", "F2-03"), "A ist in F2-03 eingesetzt, die Wohnung ist jetzt gesperrt: Der Schritt Wände ist veraltet");
   assert.deepEqual([textsIn(PERF, "en").panel, textsIn(PERF, "de").panel], ["Performance", "Kennwerte"]);
   assert.deepEqual([textsIn(FRAME, "en").projectOpened("Haus A"), textsIn(FRAME, "de").projectOpened("Haus A")], ["Opened Haus A", "Haus A geöffnet"]);
 });

@@ -101,7 +101,11 @@ export type AddWhat = "outline" | "core" | "support" | "supports";
 /** The building's own words for the one undo (H308): an edit made, its building before and after. */
 export type BuildingRecord = (before: BuildingInputs, after: BuildingInputs) => void;
 
-export function useBuilding(opts: { locked: boolean; active: boolean; onChange: (b: BuildingInputs) => void; say: (msg: string, err?: boolean) => void; folder?: string | null; fitArea?: () => { width: number; left: number } | null; onRecord?: BuildingRecord; shares?: Mix | null; sameFloors?: boolean; keptHold?: boolean }) {
+/** Asked before a change of the building is made: null when it may go on at once, else the visitor's answer (a change that
+ *  would drop the locks of the design in use, ui/LocksDialog.tsx). */
+export type MayChange = (before: BuildingInputs, after: BuildingInputs) => Promise<boolean> | null;
+
+export function useBuilding(opts: { locked: boolean; active: boolean; onChange: (b: BuildingInputs) => void; say: (msg: string, err?: boolean) => void; folder?: string | null; fitArea?: () => { width: number; left: number } | null; onRecord?: BuildingRecord; shares?: Mix | null; sameFloors?: boolean; keptHold?: boolean; mayChange?: MayChange }) {
   const { locked, active, say } = opts;
   // Floor's setting "Same plan on every floor" (the pipeline's settings): the engine plans one floor and repeats it. A
   // catalogue is all of one kind; a switch drops the one held and the next Generate makes the other (below)
@@ -137,6 +141,11 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
   lockedRef.current = locked;
   const onRecordRef = useRef(opts.onRecord);
   onRecordRef.current = opts.onRecord;
+
+  const mayChangeRef = useRef(opts.mayChange);
+  mayChangeRef.current = opts.mayChange;
+  /** the changes that wait for the visitor's answer, in order (a drag sends many), and the answer they wait for */
+  const held = useRef<{ edits: { fn: (b: BuildingInputs) => BuildingInputs; then?: () => void }[]; answer: Promise<boolean> } | null>(null);
 
   const [building, setBuildingRaw] = useState<BuildingInputs>(seedBuilding);
   const buildingRef = useRef(building);
@@ -182,16 +191,35 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
 
   /** Every change of the building: the last Generate no longer fits; the change goes to the server. Fixed: ignored.
    *  Recorded in the studio's one history (H308, studio/undo.ts; a drag's changes merge there into one step) unless
-   *  `record` is false. */
-  const setBuilding = useCallback((fn: (b: BuildingInputs) => BuildingInputs, record = true) => {
+   *  `record` is false. A change that would drop locks waits for the visitor's answer (`mayChange`) and is made after a
+   *  yes, with the changes that came meanwhile; `then` runs once the change is made (what a caller says or shows of it). */
+  const setBuilding = useCallback((fn: (b: BuildingInputs) => BuildingInputs, then?: () => void, sure = false) => {
     if (lockedRef.current) return;
+    if (held.current) {
+      held.current.edits.push({ fn, then });
+      return;
+    }
     const prev = buildingRef.current;
     const made = fn(prev);
-    if (made === prev) return;
+    if (made === prev) {
+      then?.();
+      return;
+    }
     // 2026-12-10: no support may stand off the outline or inside a core; whatever changed the building, the
     // supports that would are placed again with it, in the same step of the one undo
     const next = supportsOnOutline(made, () => nextId("support"));
-    if (record) onRecordRef.current?.(prev, next);
+    const answer = sure ? null : mayChangeRef.current?.(prev, next) ?? null;
+    if (answer) {
+      const wait = { edits: [{ fn, then }], answer };
+      held.current = wait;
+      void answer.then((yes) => {
+        if (held.current !== wait) return;
+        held.current = null;
+        if (yes) setBuilding((b) => wait.edits.reduce((x, e) => e.fn(x), b), () => wait.edits.forEach((e) => e.then?.()), true);
+      });
+      return;
+    }
+    onRecordRef.current?.(prev, next);
     buildingRef.current = next;
     setBuildingRaw(next);
     workerRef.current?.terminate();
@@ -201,6 +229,12 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
     setCatalog(null);
     setOptions([]);
     onChangeRef.current(next);
+    then?.();
+  }, []);
+  /** Whether the last change was made: at once, or after the visitor's answer to the question it waits for. */
+  const settled = useCallback(async (): Promise<boolean> => {
+    const h = held.current;
+    return h ? await h.answer : true;
   }, []);
 
   /** A building read from a project: shown as it is, the browser emptied, the view fitted. */
@@ -366,8 +400,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
         // spacing around it (the hand ones that still fit kept, IN93), as `reanchor` does for the outline itself
         const nb = r.building;
         return { ...nb, supportPoints: placeSupportsKeeping(nb, handSupportsThatFit(nb), supportSpanOf(nb), () => nextId("support")) };
-      });
-      if (words) say(words);
+      }, () => words && say(words));
     },
     [setBuilding, contours, say],
   );
@@ -422,8 +455,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
         const r = withParams(b, patch, (p) => nextId(p));
         words = r.words;
         return r.building;
-      });
-      if (words) say(words);
+      }, () => words && say(words));
     },
     [setBuilding, say],
   );
@@ -435,8 +467,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
         const r = placeChain(b, layer, { nextId: (p) => nextId(p) });
         words = r.words;
         return r.building;
-      });
-      if (words) say(words);
+      }, () => words && say(words));
     },
     [setBuilding, say],
   );
@@ -494,11 +525,10 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
   /** The starting building again (her seed); undoable. */
   const startFromTemplate = useCallback(() => {
     const seed = seedBuilding();
-    setBuilding(() => seed);
+    setBuilding(() => seed, () => setTransform(fitOf(seed.shapes, 1)));
     setDraft(null);
     setSelectedId(null);
     setSelectedSupportId(null);
-    setTransform(fitOf(seed.shapes, 1));
   }, [setBuilding]);
 
   // ── support points ───────────────────────────────────────────────────────
@@ -1013,6 +1043,7 @@ export function useBuilding(opts: { locked: boolean; active: boolean; onChange: 
   return {
     locked,
     building,
+    settled,
     setBuilding,   // H286: a pick in 3D writes the site and the proposed outline (src/site/apply.ts)
     load,
     prepared,

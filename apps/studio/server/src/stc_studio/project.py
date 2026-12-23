@@ -1021,8 +1021,10 @@ def open_project(folder) -> dict:
             hook(p)
     except ImportError:
         pass
+    from . import start_state as SS
     u = in_use(doc)
     return {"folder": str(p), "project": dict(doc, current=u["subdivision"], building_in_use=u["building"]), "subdivisions": subs,
+            "can_start_over": SS.has(p),
             "current": u["subdivision"], "building_in_use": u["building"], "buildings": version_list(doc),
             "subdivision": current_subdivision(p, doc)}
 
@@ -1037,6 +1039,8 @@ def list_projects() -> dict:
             except (OSError, ValueError):
                 continue
             if not doc or not FM.same(doc.get("format"), FORMAT):
+                continue
+            if doc.get("started_over"):     # another project follows it (`start_state.start_over`): kept, not listed
                 continue
             out.append({"folder": str(d), "name": doc.get("name"), "updated": doc.get("updated"),
                         "subdivisions": len(doc.get("subdivisions") or []), "current": in_use(doc)["subdivision"]})

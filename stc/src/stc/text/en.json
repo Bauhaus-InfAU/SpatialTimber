@@ -413,6 +413,7 @@
   "refuse.project.folder_full": "{dir} is not empty and holds no project; choose a new or empty folder",
   "refuse.project.none": "{dir} holds no studio project",
   "refuse.project.old": "{dir} holds no project of the current studio",
+  "refuse.project.no_start": "this project has no start to go back to",
   "refuse.project.old_brief": "the old project has no brief for {names}; save it in the current studio first",
   "refuse.building.answering": "the orchestrator is answering; the building waits until it has answered (or stop it)",
   "refuse.building.fixed": "the building is fixed once a subdivision is chosen (AP18); go back to the building step to start a new version of it",

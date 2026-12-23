@@ -505,14 +505,16 @@ def _apartment_states(p, sid: str) -> dict:
 
 
 def accept(p, proposals=None, job: str | None = None, all_: bool = False, subdivision: str | None = None,
-           record: bool = True) -> dict:
+           record: bool = True, by_hand: bool = False) -> dict:
     """The architect accepts plans: `proposals` (ids), or every apartment's single plan of `job` (`all_`; not for a set of
     candidates). Per apartment the accepted entry moves to the history and the comments on the old design are
     outdated. Any earlier design can be accepted again. Refused while the job is not done, a plan has no measures, or
     the apartment's outline has changed since the plan was drawn (AP20: it stays listed and viewable). The accept goes
     into `subdivision`, else the subdivision the architect works on when the job's lies in its lineage (`target_subdivision`).
     Each subdivision whose designs in use changed gets a variant of its own (`variants.record`, H278), unless `record`
-    is False (a fill records its whole run as one variant at its end)."""
+    is False (a fill records its whole run as one variant at its end).
+    `by_hand` (the page's accept): a design a run offered or placed and the architect picks is locked by hand with it, so the
+    next run keeps what they picked; any other design they pick is locked by itself (IN20, `locks.lock_of`)."""
     p = Path(p)
     if all_:
         if not job:
@@ -564,6 +566,8 @@ def accept(p, proposals=None, job: str | None = None, all_: bool = False, subdiv
                     e.setdefault("history", []).append(dict(old, until=t))
                 e["accepted"] = {"proposal": pid, "at": t, "outline_key": key}
                 LK.after_accept(e)      # H342: a new design in use: the automatic lock speaks again, no longer taken out
+                if by_hand and LK.needs_hand_lock(p, pid):
+                    e["lock"] = True
                 changed.add(sid)
                 if isinstance(old, dict) and old.get("proposal"):
                     outdated.append((sid, apt, old["proposal"]))
@@ -654,7 +658,7 @@ def _accept(query, body):
     body = body or {}
     p = J._project(body)
     return 200, accept(p, body.get("proposals"), job=body.get("job"), all_=body.get("all") is True,
-                       subdivision=body.get("subdivision") or None)
+                       subdivision=body.get("subdivision") or None, by_hand=True)
 
 
 def _accept_brief(query, body):

@@ -212,6 +212,7 @@ export const EDITOR = texts({
   cannotRedo: [(what: string, why: string) => `Cannot redo ${what}: ${why}`, (what: string, why: string) => `Wiederholen nicht möglich (${what}): ${why}`],
   undone: [(what: string) => `Undone: ${what}`, (what: string) => `Rückgängig gemacht: ${what}`],
   redone: [(what: string) => `Redone: ${what}`, (what: string) => `Wiederholt: ${what}`],
+  locksKept: ["the locks were kept", "die Sperren wurden behalten"],
   subdivisionBeingChosen: ["a subdivision is being chosen", "eine Aufteilung wird gerade gewählt"],
   madeOnOtherBuilding: [
     (on: string | null, inUse: string) => `it was made on building ${on}, and building ${inUse} is in use now`,

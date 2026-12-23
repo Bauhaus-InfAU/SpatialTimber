@@ -8,7 +8,9 @@ import { DESIGNS } from "../texts/designs";
 import { pointInPolygon } from "../building/her";
 import type { Point2D } from "../building/her";
 import type { AptDesigns, SelectionItem } from "./contract";
+import type { BuildingInputs } from "../building/model";
 import type { CanvasModel } from "./anchor";
+import { supportsOnly } from "./chain";
 
 /** Who locked an apartment: the architect by hand, or IN20 (a design they chose, edited or had redesigned). */
 export type LockBy = "hand" | "auto" | null;
@@ -126,6 +128,13 @@ export function selectionWords(apts: readonly string[], marks: Record<string, Ap
   const n = takeOutOf(apts, marks).length;
   const t = textsIn(DESIGNS);
   return { head: t.nSelected(apts.length), lock: all ? t.unlockAll : t.lockAll, takeOut: n ? (n === apts.length ? t.takeOut : t.takeOutN(n)) : null };
+}
+
+/** How many apartments lose a lock when the building changes from `before` to `after`: those locked, whole or with one of
+ *  their rooms. None when only the supports change (that keeps the design, studio/chain.ts `supportsOnly`). */
+export function locksLost(before: BuildingInputs, after: BuildingInputs, marks: Record<string, AptMark>): number {
+  const n = Object.values(marks).filter((m) => m.locked || m.rooms.length > 0).length;
+  return n && !supportsOnly(before, after) ? n : 0;
 }
 
 // ── the box ──

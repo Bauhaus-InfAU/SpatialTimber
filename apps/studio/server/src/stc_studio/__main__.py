@@ -2,6 +2,7 @@
 
     python -m stc_studio serve [--port 8765] [--home PATH] [--quiet]
     python -m stc_studio build [--install]
+    python -m stc_studio keep-start <folder> ...         (start_state.py: "Start over" makes these projects empty again)
     python -m stc_studio archive-fill fill|adapt|copy|report|stop ...   (archive_fill.py, docs/ARCHIVE_FILL.md)
 """
 from __future__ import annotations
@@ -20,6 +21,8 @@ def main(argv=None) -> int:
     bp = sub.add_parser("build", help="build the page into apps/studio/web/dist (served at /)")
     from .cli import configure
     configure("build", bp)
+    kp = sub.add_parser("keep-start", help="keep a project nothing was run in as its own start, so Start over makes it empty again")
+    kp.add_argument("folder", nargs="+", help="a project folder, or its name in the projects folder")
     fp = sub.add_parser("archive-fill", help="fill or adapt the Apartment Archive with design agents (a throwaway copy of the archive)")
     from . import archive_fill
     archive_fill.add_arguments(fp)
@@ -29,6 +32,15 @@ def main(argv=None) -> int:
         return app.run(port=a.port, home_option=a.home, quiet=a.quiet)
     if a.cmd in ("build", "archive-fill"):
         return a.func(a)
+    if a.cmd == "keep-start":
+        from . import start_state
+        for f in a.folder:
+            try:
+                print(f"kept: {start_state.keep(f)['folder']}")
+            except ValueError as e:
+                print(f"not kept: {e}", file=sys.stderr)
+                return 1
+        return 0
     ap.print_help()
     return 2
 

@@ -172,6 +172,7 @@ body { margin: 0; background: var(--st-ground); font-family: var(--st-sans); col
 /* project dialog */
 .sd-modal { position: fixed; inset: 0; background: rgba(20, 20, 19, .28); display: grid; place-items: center; z-index: 50; }
 .sd-dialog { width: min(620px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; box-shadow: var(--st-shadow-float); }
+.sn-locksask { width: min(440px, calc(100vw - 32px)); }
 .sd-dialog-head { display: flex; flex-direction: column; gap: 4px; }
 .sd-projects { display: flex; flex-direction: column; gap: 2px; max-height: 200px; overflow: auto; }
 .sd-proj { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; background: none; border: 0; border-radius: var(--st-r-sm); cursor: pointer; text-align: left; font: 500 13px var(--st-sans); color: var(--st-ink-2); }

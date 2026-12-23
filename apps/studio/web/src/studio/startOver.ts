@@ -4,7 +4,8 @@
 import { textsIn } from "@spatialtimber/ui/lang";
 import { FRAME } from "../texts/frame";
 
-/** The question in the language shown now. */
-export const startOverAsk = (): string => textsIn(FRAME).startOverAsk;
+/** The question in the language shown now. `empties`: the project has a kept start (the server's `start_state`), so
+ *  Start over makes it empty again for the next visitor and opens it, in place of closing it. */
+export const startOverAsk = (empties = false): string => (empties ? textsIn(FRAME).startOverEmptyAsk : textsIn(FRAME).startOverAsk);
 /** The English source (texts/frame.ts), for the template's test. */
 export const START_OVER_ASK = textsIn(FRAME, "en").startOverAsk;

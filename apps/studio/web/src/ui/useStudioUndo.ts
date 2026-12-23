@@ -17,7 +17,7 @@ import type { SaveTarget, Shown } from "../studio/stages";
 import { installUndoKeys, mergeable, studioUndo } from "../studio/undo";
 import type { Entry, Outcome } from "../studio/undo";
 import { EDITOR } from "../texts/editor";
-import type { Building, BuildingRecord } from "./useBuilding";
+import type { Building, BuildingRecord, MayChange } from "./useBuilding";
 
 /** A drag sends a change per pointer move: changes at most this far apart are one step of the undo. */
 export const BUILDING_MERGE_MS = 600;
@@ -63,6 +63,8 @@ type Ctx = {
   created: MutableRefObject<{ id: string; from: string } | null>;
   choosing: boolean;
   saveBuilding: (b: BuildingInputs, target: SaveTarget | null) => void;
+  /** asked before the building in use changes (ui/LocksDialog.tsx): null when it may */
+  mayChange?: MayChange;
   /** open a subdivision and show the Building step (the page's `openSubdivision(id, true)`) */
   openSubdivision: (id: string) => Promise<boolean>;
   /** show the Building step (an undone change of the building is shown where it was made) */
@@ -93,6 +95,8 @@ export function useBuildingUndo(ctx: Ctx): BuildingRecord {
         const ok = await c.openSubdivision(st.sub);
         return ok ? "done" : { refused: textsIn(EDITOR).subdivisionNotOpened(st.sub) };
       }
+      const answer = c.mayChange?.(c.b.building, st.b) ?? null;
+      if (answer && !(await answer)) return { refused: textsIn(EDITOR).locksKept };
       c.b.restore(st.b, (y) => c.saveBuilding(y, st.target));
       c.showBuilding();
       return "done";

@@ -54,6 +54,16 @@ The Tasks and the running task stay on the canvas while the chat is locked, and 
 
 What the lock does not do. It guards the page and the server, not the disk: four digits have only 10,000 combinations, so anyone who can read `chat_pin.json` in the studio's own state can find the PIN from the hash within seconds, and that includes the chat's agent once the chat is open. Wrong PINs are counted for the whole server, not for each visitor, and the wait stays at 30 seconds however often it is reached. The person showing the studio types the PIN in themselves; it belongs in no file, no test and no message.
 
+### A project for many demonstrations
+
+A prepared project (a building with its programme and criteria, nothing run yet) can serve one visitor after the other. Keep it once as its own start, with the studio's Python and the studio's projects folder in `STC_STUDIO_PROJECTS` (or give full paths):
+
+```
+python -m stc_studio keep-start "<project folder>"
+```
+
+From then on "Start over" in the header makes that project empty again: a new project with the same name, made from the kept start, opens in its place, also while a run is still working. The used one stays on disk with everything in it, in the same projects folder, and leaves the list of projects. Every use therefore leaves one folder behind (10 to 30 MB); they are the ones whose `project.json` has `started_over`, and they can be moved away or deleted at any time. In every other project "Start over" closes the project, as before.
+
 ## Test it
 
 Page (Node 20.11):
@@ -92,6 +102,7 @@ server/src/stc_studio/
                         the measures of every interior and of the building
   project.py, designs.py, jobs.py
                         projects, building versions, designs and the jobs that make them
+  start_state.py        a project's kept start, and making it empty again ("Start over")
   chat.py, prompts/, job_agents.json, orchestrator_agents.json, orchestrator_rules.md, job_protocol.md
                         the studio's chat and the agents it can start (their instructions are plain text here)
   site.py, ground.py    the site: the city model and the map under the plan

@@ -154,6 +154,9 @@ import { fitBoxOf } from "./fit";
 import { FOOT_PX, canvasHost } from "./canvasHost";
 import { askStorey, storeyShown, storeysTaken } from "../site/storeyAsk";
 import { startOverAsk } from "../studio/startOver";
+import { LocksDialog, useLocksAsk } from "./LocksDialog";
+import { saidError } from "../texts/server";
+import type { LocksNow } from "./LocksDialog";
 import { textsIn, useTexts } from "@spatialtimber/ui";
 import { FRAME } from "../texts/frame";
 import { useServerTexts } from "../texts/server";
@@ -186,8 +189,15 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // Start over (ui's template, 2026-12-13): the building's waiting change saved first, then the project closed (the
   // browser forgets it, the folder stays as it is) and the page mounted anew by the root: the opening state of a first
   // visit. A change the server did not take keeps the page as it is (nothing is lost without a word).
-  const { flushBuilding, closeProject, say } = p;
+  // A project with a kept start (the server's `start_state`, the fair's Start projects) is made empty again instead: the
+  // next visitor's project, from that start, opens when the page mounts anew; the old one stays saved, off the list.
+  const { flushBuilding, closeProject, startAgain, say } = p;
+  const empties = !!opened?.canStartOver;
   const startOver = useCallback(() => {
+    if (empties) {
+      startAgain().then(() => onRestart?.(), (e) => say(tFrame.startOverFailed(saidError(e)), true));
+      return;
+    }
     void flushBuilding().then((saved) => {
       if (!saved) {
         say(tFrame.startOverNotSaved, true);
@@ -196,7 +206,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       closeProject();
       onRestart?.();
     });
-  }, [flushBuilding, closeProject, say, onRestart, tFrame]);
+  }, [empties, startAgain, flushBuilding, closeProject, say, onRestart, tFrame]);
   const folder = opened?.folder ?? null;
   const [ws, dispatch] = useReducer(stageReducer, initialWorkspace);
   const design = ws.stage === "design" && !!opened;
@@ -217,7 +227,10 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // H341: the pipeline's settings, stored with the project; Floor's shares order the options of a Generate
   const [critStamp, setCritStamp] = useState("");
   const pipe = usePipeline(folder, critStamp, p.say);
-  const b = useBuilding({ locked: !!opened && (!shown?.edit || choosing), active: !design && !outlineSid[0] && !layer, onChange: (x) => p.saveBuilding(x, saveTarget(shown)), say: p.say, folder, onRecord: (x, y) => recordRef.current?.(x, y), shares: pipe.settings.floor.mix, sameFloors: pipe.settings.floor.sameFloors, keptHold: !pipe.loaded });
+  // a change of the building that would remove the locks of the design in use is asked about first (ui/LocksDialog.tsx)
+  const locksNow = useRef<LocksNow>({ key: "", leaves: false, marks: () => ({}) });
+  const locksAsk = useLocksAsk(() => locksNow.current);
+  const b = useBuilding({ mayChange: locksAsk.mayChange, locked: !!opened && (!shown?.edit || choosing), active: !design && !outlineSid[0] && !layer, onChange: (x) => p.saveBuilding(x, saveTarget(shown)), say: p.say, folder, onRecord: (x, y) => recordRef.current?.(x, y), shares: pipe.settings.floor.mix, sameFloors: pipe.settings.floor.sameFloors, keptHold: !pipe.loaded });
   useStillView(midRef, b.transform, b.setTransform);
   // Q1 (T033, the architect: "the outline cannot be released"): leaving a layer clears the building's selection on the plan
   const layerWas = useRef<Layer | null>(null);
@@ -721,7 +734,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     }
   };
   recordRef.current = useBuildingUndo({
-    b, opened, shown, created: p.created, choosing, saveBuilding: p.saveBuilding,
+    b, opened, shown, created: p.created, choosing, saveBuilding: p.saveBuilding, mayChange: locksAsk.mayChange,
     openSubdivision: async (id) => {
       openBuildingTab();
       return openSubdivision(id, true);
@@ -861,6 +874,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // 6B (IN79, H288): a click in the tree picks one variant for the preview beside it (a second click lets it go)
   const tick = (id: string) => setTicked((t) => (t[0] === id ? [] : [id]));
   // H342: Delete and L on the plan, each a step of the one undo (ui/useAptActions.ts)
+  locksNow.current = { key: projectKey, leaves: !!opened?.current && shown?.edit === "new", marks: () => marksOf(designs.map) };
   const aptActs = useAptActions({
     folder: opened?.folder ?? null,
     sid: opened?.current ?? null,
@@ -1703,6 +1717,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       if (c.mix) b.setTypes(types.map((t) => ({ ...t, share: c.mix!.find((m) => m.name === t.name)!.share })));
       const patch = { ...(c.storeys !== undefined ? { floors: c.storeys } : {}), ...(c.per_core !== undefined ? { apartmentsPerCore: c.per_core } : {}), ...(c.corridor !== undefined ? { corridorWidth: c.corridor } : {}) };
       if (Object.keys(patch).length) b.setProgram(patch);
+      if (!(await b.settled())) return refusedSaid((t) => t.chLocksKept);
       // the page saves a change of the building a moment later; saved now, so the card says what it started
       if (!(await p.flushBuilding())) return refusedOr(p.lastError(t0), (t) => t.chBuildingNotSaved);
       await pageDrawn();
@@ -1780,6 +1795,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       const was = opened?.buildingInUse ?? null;
       const t0 = Date.now();
       b.setTypes(types.map((t) => (t.name === c.type ? { ...t, minArea: c.min, targetArea: c.target, maxArea: c.max } : t)));
+      if (!(await b.settled())) return refusedSaid((t) => t.chLocksKept);
       if (!(await p.flushBuilding())) return refusedOr(p.lastError(t0), (t) => t.chBuildingNotSaved);
       await pageDrawn();
       const now = latest.current.opened?.buildingInUse ?? null;
@@ -1832,7 +1848,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     <SettingsContext.Provider value={settings}>
     <DocSheetContext.Provider value={setDocOpen}>
     <div className="sd-app sn-r2">
-      <Header name={opened?.project.name ?? null} folder={folder ? shownFolder(folder, p.info?.projects_root ?? null) : null} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk() : undefined} lock={chatLock.lock} />
+      <Header name={opened?.project.name ?? null} folder={folder ? shownFolder(folder, p.info?.projects_root ?? null) : null} onNew={openNew} onOpen={openOpen} theme={theme} onStartOver={onRestart ? startOver : undefined} startOverAsk={opened ? startOverAsk(empties) : undefined} lock={chatLock.lock} />
       {opened && (
         <PipelineBar
           brief={{ ready: bState.ready, missing: bState.count, changed, line: bWords.line, title: bWords.title, onClick: onBrief }}
@@ -2083,6 +2099,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           {docOpen && <ResearchSheet key={`${docOpen.kind}:${docOpen.id}`} folder={opened.folder} doc={docOpen} onClose={closeDoc} />}
         </div>
       )}
+      {locksAsk.n !== null && <LocksDialog n={locksAsk.n} onAnswer={locksAsk.answer} />}
       {showDialog && (
         <ProjectDialog
           mode={showDialog}

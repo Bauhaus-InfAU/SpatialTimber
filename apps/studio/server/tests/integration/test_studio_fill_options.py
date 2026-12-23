@@ -15,8 +15,8 @@ measuring of the plans, the accept and the designs route are the real ones.
    choose interiors the apartments already list: no plan and no job is written, the designs in use stay, the log
    names each reused design, and every apartment keeps its three rows.
 3. `test_more_of`: which candidates are offered beside the chosen one (the rule, without a project).
-4. `test_a_listed_design_not_in_use_is_put_in_use`: with an option put in use by hand, the next fill that chooses the
-   interior of plan A puts that plan A in use again and writes no row.
+4. `test_a_listed_design_not_in_use_is_put_in_use`: an option put in use by hand is locked with the pick, so the next fill
+   keeps it; unlocked, the next fill that chooses the interior of plan A puts that plan A in use again and writes no row.
 5. `test_a_reused_design_is_topped_up_to_three`: an apartment that lists one interior keeps it and gets plans B and C
    of the run's job, a job without a plan A for it.
 6. `test_changed_project_files_give_a_new_row`: after a change of the brief files the listed designs were measured
@@ -283,6 +283,12 @@ def test_a_listed_design_not_in_use_is_put_in_use(env):
     ok("accept", {"folder": str(p), "proposals": ["J1/F1-02/B"], "subdivision": "S1"})
     assert F.designs_in_use(p, "S1")["F1-02"] == "J1/F1-02/B"
     rows0 = [r["id"] for r in _listed(p, "F1-02")]
+    # 2026-12-23: what the architect picks among a run's options is locked with the pick, on its variant too
+    lock = lambda: ok("designs", {"folder": str(p), "subdivision": "S1"})["apartments"]["F1-02"]["lock"]    # noqa: E731
+    assert lock() == {"locked": True, "by": "hand"} and _nodes(p)[-1]["locks"] == {"F1-02": True}
+    assert "F1-02" not in F.scope_of(p, "S1", "unlocked")[0], "a run leaves it as it is"
+    ok("apartments_lock", {"folder": str(p), "subdivision": "S1", "apartments": {"F1-02": None}})
+    assert lock() == {"locked": False, "by": None}
     s, log = _fill(p, "unlocked")
     by = {a["apartment"]: a for a in log["apartments"]}
     # the engine chose the interior of plan A (the project's design as a candidate): that plan is in use again

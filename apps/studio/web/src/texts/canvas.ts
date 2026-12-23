@@ -369,7 +369,8 @@ export const CANVAS = texts({
   earlier: ["earlier", "früher"],
   openSheetAt: [(sheet: string, job: string, variant: string) => `Open the ${sheet} of ${job} at ${variant}`, (_sheet: string, job: string, variant: string) => `Auftragsblatt von ${job} bei ${variant} öffnen`],
   sheetName: [(sheet: string) => sheet, (_sheet: string) => "Auftragsblatt"],
-  oneAccepted: [(id: string) => `${id} accepted`, (id: string) => `${id} übernommen`],
+  /** a plan picked by hand is locked with the pick, so the next run keeps it */
+  oneAccepted: [(id: string) => `${id} accepted, its apartment is locked`, (id: string) => `${id} übernommen, die Wohnung ist gesperrt`],
   plansAccepted: [(n: number) => `${n} plans accepted`, (n: number) => `${n} Grundrisse übernommen`],
   allAccepted: [(job: string) => `Every plan of ${job} accepted`, (job: string) => `Alle Grundrisse von ${job} übernommen`],
 

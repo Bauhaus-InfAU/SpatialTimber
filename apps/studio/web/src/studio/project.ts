@@ -133,7 +133,7 @@ export function parseSubdivision(raw: unknown): SubdivisionDoc | null {
 /** `buildings`: the versions of the building, kept up to date by the page as it saves (the project's copy stays as read).
  *  `current` the subdivision in use and `buildingInUse` the building in use (H300, studio/chain.ts: one chain; the
  *  subdivision in use always lies on the building in use, and is null after a change of the building). */
-export type OpenedProject = { folder: string; project: NextProject; subdivisions: SubdivisionRef[]; current: string | null; subdivision: SubdivisionDoc | null; buildings: BuildingVersion[]; buildingInUse: string };
+export type OpenedProject = { folder: string; project: NextProject; subdivisions: SubdivisionRef[]; current: string | null; subdivision: SubdivisionDoc | null; buildings: BuildingVersion[]; buildingInUse: string; /** a start is kept: Start over makes it empty again */ canStartOver?: boolean };
 
 /** The answer of project_new or project_open. */
 export function parseProjectAnswer(raw: unknown): OpenedProject {
@@ -147,7 +147,7 @@ export function parseProjectAnswer(raw: unknown): OpenedProject {
   const inUseRaw = (a as { building_in_use?: unknown }).building_in_use ?? (a.project as { building_in_use?: unknown } | undefined)?.building_in_use;
   const u = inUseOf(buildings, subdivisions, current0, typeof inUseRaw === "string" ? inUseRaw : null);
   const current = u.subdivision;
-  return { folder: a.folder, project: { ...project, current }, subdivisions, current, subdivision: current ? parseSubdivision(a.subdivision) : null, buildings, buildingInUse: u.building };
+  return { folder: a.folder, project: { ...project, current }, subdivisions, current, subdivision: current ? parseSubdivision(a.subdivision) : null, buildings, buildingInUse: u.building, canStartOver: (a as { can_start_over?: unknown }).can_start_over === true };
 }
 
 /** Number of apartments of a subdivision entry (a count or the list). */

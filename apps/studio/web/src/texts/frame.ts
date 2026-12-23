@@ -65,10 +65,26 @@ export const FRAME = texts({
     "This project closes and stays saved in its folder; the studio goes back to its start and the undo history is cleared.",
     "Dieses Projekt wird geschlossen und bleibt in seinem Ordner gespeichert; das Studio kehrt zum Anfang zurück und der Rückgängig-Verlauf wird geleert.",
   ],
+  /** the same question for a project with a kept start (the server's `start_state`): it becomes empty again */
+  startOverEmptyAsk: [
+    "This project becomes empty again, ready for a new Run; the design made here stays saved on this computer.",
+    "Dieses Projekt wird wieder leer und ist bereit für einen neuen Durchlauf; der bisherige Entwurf bleibt auf diesem Computer gespeichert.",
+  ],
+  startOverFailed: [(why: string) => `The project could not be made empty again: ${why}`, (why: string) => `Das Projekt konnte nicht geleert werden: ${why}`],
   startOverNotSaved: [
     "The building was not saved, so the studio did not start over; try again",
     "Das Gebäude wurde nicht gespeichert, deshalb hat das Studio nicht neu begonnen; bitte erneut versuchen",
   ],
+
+  // ---- a change of the building while apartments are locked (ui/LocksDialog.tsx) -------------------------------------
+  locksAsk: ["This change removes the locks", "Diese Änderung hebt die Sperren auf"],
+  /** `n` apartments that are locked, whole or with one of their rooms */
+  locksAskWhy: [
+    (n: number) => `${n === 1 ? "A lock is set in 1 apartment" : `Locks are set in ${n} apartments`}. A changed building gets a new floor plan, and the locks do not apply there. The design as it is now stays in Variants, with its locks.`,
+    (n: number) => `${n === 1 ? "In 1 Wohnung ist eine Sperre gesetzt" : `In ${n} Wohnungen sind Sperren gesetzt`}. Ein geändertes Gebäude erhält einen neuen Geschossgrundriss, für den die Sperren nicht gelten. Der jetzige Entwurf bleibt mit seinen Sperren im Variantenbaum erhalten.`,
+  ],
+  locksKeep: ["Keep the locks", "Sperren behalten"],
+  locksGo: ["Change the building", "Gebäude ändern"],
 
   // ---- the project dialog ---------------------------------------------------------------------------------------
   dialogOpen: ["Open project", "Projekt öffnen"],
