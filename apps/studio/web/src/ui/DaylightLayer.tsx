@@ -325,8 +325,8 @@ export const rampWords = (): string => textsIn(CANVAS).daylightRamp;
  *  forces it and `by` its light, for the tests). */
 export function DaylightLegend({ depth = DEFAULT_SETTINGS.daylight.depth, shown, by }: { depth?: number; shown?: boolean; by?: LitBy }) {
   const lit = useSyncExternalStore(subscribeLive, litNow, () => null);
+  const t = useTexts(CANVAS);      // before the return: a hook met only sometimes takes the page down (tests/hookOrder.test.ts)
   if (!(shown ?? !!lit)) return null;
-  const t = useTexts(CANVAS);
   const w = legendWords(depth);
   return (
     <div className="dl-legend" aria-label={t.daylightAria}>

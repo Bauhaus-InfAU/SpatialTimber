@@ -24,9 +24,9 @@ function attemptItem(g: AttemptGroup, a: SheetAttempt) {
 }
 
 export function AttemptsBlock({ groups }: { groups: AttemptGroup[] }) {
+  const t = useTexts(JOBS);
   if (!groups.length) return null;
   const n = groups.reduce((s, g) => s + g.rows.length, 0);
-  const t = useTexts(JOBS);
   return (
     <section className="sn-sec sn-attempts" aria-label={t.attemptsLabel}>
       <h3 className="sn-h">{t.attempts} <span className="sn-h-n">{n}</span></h3>
