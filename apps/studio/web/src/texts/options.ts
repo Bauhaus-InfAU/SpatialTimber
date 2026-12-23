@@ -83,7 +83,7 @@ export const OPTIONS = texts({
     (id: string, key: string) => `${id} (${key}) is in use: Apartments and Walls are empty until they run for it`,
     (id: string, key: string) => `${id} (${key}) wird verwendet: Die Schritte Wohnungen und Wände bleiben leer, bis sie dafür berechnet werden`,
   ],
-  appliedDesign: [(label: string, apartment: string) => `${label} is in use for ${apartment}: Walls is out of date`, (label: string, apartment: string) => `${label} ist in ${apartment} eingesetzt: Der Schritt Wände ist veraltet`],
+  appliedDesign: [(label: string, apartment: string) => `${label} is in use for ${apartment}, which is now locked: Walls is out of date`, (label: string, apartment: string) => `${label} ist in ${apartment} eingesetzt, die Wohnung ist jetzt gesperrt: Der Schritt Wände ist veraltet`],
   sectionName: [(id: SectionId) => SECTION_EN[id], (id: SectionId) => SECTION_DE[id]],
   /** a row's tag by its id (the id is its English); a word of another part passes through */
   tag: [(id: string) => id, (id: string) => TAG_DE[id] ?? id],

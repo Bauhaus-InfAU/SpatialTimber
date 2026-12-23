@@ -102,6 +102,8 @@ export const api = {
   /** `fromStudio`: a project folder of the current studio whose building and chosen subdivision start this one */
   projectNew: (name: string, folder?: string, fromStudio?: string) =>
     post<unknown>("project_new", { name, ...(folder ? { folder } : {}), ...(fromStudio ? { from_studio: fromStudio } : {}) }),
+  /** a project with a kept start made empty again, as a new folder beside it (server `start_state`); the old one stays */
+  projectStartOver: (folder: string) => post<{ folder: string; from: string }>("project_start_over", { folder }),
   projectOpen: (folder: string) => post<unknown>("project_open", { folder }),
   /** saves into `version` of the building; refused once a subdivision is chosen on it (AP18) */
   projectBuilding: (folder: string, building: BuildingInputs, version: string) => post<unknown>("project_building", { folder, building, version }),

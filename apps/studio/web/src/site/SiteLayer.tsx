@@ -156,10 +156,11 @@ export function SiteLayer({ v, s, onPicked, step, citySite = null, design = null
       editing={editing}
       onLand={s.setTransform}
       onChange={(next, view, words) => {
-        s.setBuilding(() => next);
-        s.setTransform(view);
-        v.focus();
-        onPicked?.(words);
+        s.setBuilding(() => next, () => {
+          s.setTransform(view);
+          v.focus();
+          onPicked?.(words);
+        });
       }}
     />
   );

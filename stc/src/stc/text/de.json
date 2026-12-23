@@ -413,6 +413,7 @@
   "refuse.project.folder_full": "{dir} ist nicht leer und enthält kein Projekt; einen neuen oder leeren Ordner wählen",
   "refuse.project.none": "{dir} enthält kein Projekt des Design Studio",
   "refuse.project.old": "{dir} enthält kein Projekt des aktuellen Design Studio",
+  "refuse.project.no_start": "dieses Projekt hat keinen Anfangsstand, zu dem es zurückkehren kann",
   "refuse.project.old_brief": "das alte Projekt hat keine Vorgaben für {names}; zuerst im aktuellen Design Studio speichern",
   "refuse.building.answering": "der Studio-Agent antwortet gerade; das Gebäude wartet, bis er geantwortet hat (oder die Antwort anhalten)",
   "refuse.building.fixed": "das Gebäude steht fest, sobald eine Aufteilung gewählt ist (AP18); im Schritt Gebäude eine neue Version beginnen",

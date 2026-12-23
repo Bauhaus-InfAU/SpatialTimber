@@ -499,6 +499,7 @@ export const CHAT = texts({
   chCorridorRange: [(lo: number, hi: number) => `the corridor width goes from ${lo} to ${hi} m`, (lo: number, hi: number) => `die Flurbreite reicht von ${de(lo)} bis ${de(hi)} m`],
   chMixTypes: [(types: readonly string[]) => `the mix of this building has the types ${listEn(types)}`, (types: readonly string[]) => `der Wohnungsmix dieses Gebäudes hat die Typen ${listDe(types.map((x) => aptType(x, "de")))}`],
   chBuildingNotSaved: ["the building was not saved", "das Gebäude wurde nicht gespeichert"],
+  chLocksKept: ["the locks were kept, so the building stays as it is", "die Sperren wurden behalten, das Gebäude bleibt daher unverändert"],
   chBuildingStarted: [
     (now: string, was: string) => `Building ${now} started, a copy of ${was}, with the change. Floor, Apartments and Walls are empty until they run for it.`,
     (now: string, was: string) => `Gebäude ${now} begonnen, eine Kopie von ${was}, mit der Änderung. Die Schritte Geschoss, Wohnungen und Wände sind leer, bis sie dafür berechnet werden.`,

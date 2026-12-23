@@ -10,7 +10,9 @@ Locks: every apartment is locked or unlocked (IN20). The automatic lock: an apar
 outline and did not come from a fill is locked (a design the architect chose, edited or had an agent draw); a fill's design and
 an empty apartment are not. A lock by hand overrides it either way (L, or the lock on the apartment's card): locked or
 unlocked. A new design put in use (`designs.accept`) drops the hand lock and the taken-out mark of its apartment, so the
-automatic lock speaks again. An empty apartment can be locked by hand: it then stays empty.
+automatic lock speaks again; when the architect picks it (the page's accept) and it is one a run offered or placed, which the
+automatic lock leaves open, it is locked by hand with the pick (`needs_hand_lock`). An empty apartment can be locked by
+hand: it then stays empty.
 
 The one rule (IN105), the same in every step:
 
@@ -259,6 +261,11 @@ def after_accept(e: dict) -> None:
     e.pop("lock", None)
     e.pop("taken_out", None)
     e.pop("room_locks", None)    # H350: the rooms of another design are other rooms (a fill moves them, `relock_rooms`)
+
+
+def needs_hand_lock(p, pid: str) -> bool:
+    """Whether design `pid`, picked by the architect, is locked only by a hand lock: it came from a fill (IN20)."""
+    return _fill().from_fill(p, pid)
 
 
 # --------------------------------------------------------------------------------------- Floor: the outlines --

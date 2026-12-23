@@ -70,7 +70,7 @@ from __future__ import annotations
 
 import importlib
 
-PART_NAMES = ("project", "brief", "canvas", "chat", "chatlock", "jobs", "designs", "locks", "archive_add",
+PART_NAMES = ("project", "start_state", "brief", "canvas", "chat", "chatlock", "jobs", "designs", "locks", "archive_add",
               "perf", "uploads", "research", "edits", "subedit", "toolbox", "walls_proposals", "settings",
               "idle", "cards", "windows", "window_jobs", "window_auto",
               "fill", "structure", "ranking", "variants", "site", "ground", "criteria_checks", "pipeline", "criteria_pool", "floor_kept", "site_stream",

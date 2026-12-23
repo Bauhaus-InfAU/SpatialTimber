@@ -118,6 +118,18 @@ export function useProject() {
     [say, take],
   );
 
+  /** Start over in a project with a kept start: a new empty one from it, remembered as the project to open when the page
+   *  mounts anew (ui/App.tsx). A change of the building not sent yet belongs to the old project and is let go. */
+  const startAgain = useCallback(async () => {
+    const o = openedRef.current;
+    if (!o) return;
+    const pend = pending.current;
+    if (pend.timer) clearTimeout(pend.timer);
+    pending.current = { timer: null, building: null, target: null };
+    const r = await api.projectStartOver(o.folder);
+    remember(r.folder);
+  }, []);
+
   const closeProject = useCallback(() => {
     setOpened(() => null);
     remember(null);
@@ -300,7 +312,7 @@ export function useProject() {
     }
   }, [setOpened]);
 
-  return { info, infoError, opened, booting, toast, say, lastError, openProject, newProject, closeProject, saveBuilding, flushBuilding, created, choose, openSubdivision, refresh };
+  return { info, infoError, opened, booting, toast, say, lastError, openProject, newProject, closeProject, startAgain, saveBuilding, flushBuilding, created, choose, openSubdivision, refresh };
 }
 
 export type ProjectCtl = ReturnType<typeof useProject>;
