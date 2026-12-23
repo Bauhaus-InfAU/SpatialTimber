@@ -24,6 +24,7 @@ import pytest
 from stc import config
 from stc import text as TX
 from stc.text import reasons as RS
+from stc_studio import comply as CP
 from stc_studio import app as A
 from stc_studio import candidates as C
 from stc_studio import edits as ED
@@ -351,7 +352,14 @@ def test_every_line_of_a_real_fill_carries_a_code(tmp_path, monkeypatch):
     for a in empty:
         assert "; ".join(m["text"] for m in a["reason_codes"]) == a["reason"], a
         for m in a["reason_codes"]:
-            assert m["code"] is not None and m["code"].startswith("fill.reason.") and TX.say(m["code"], m["params"], "en") == m["text"], a
+            assert m["code"] is not None and m["code"].startswith(("fill.reason.", "generator.why.")) and TX.say(m["code"], m["params"], "en") == m["text"], a
+        # the same reason in a compliance table, where only its words are left
+        got = CP.left_codes(f"no interior in use: {a['reason']}")["reason_codes"]
+        assert "; ".join(m["text"] for m in got) == a["reason"] and all(m["code"] for m in got), a["reason"]
+    assert any("the layout generator does not answer" in a["reason"] for a in empty)
+    for words in ("the layout generator cannot generate now (model loading); the run went on without it", "the layout generator gave no layout with the right rooms in 15 tries"):
+        got = CP.left_codes(f"no interior in use: no interior of this shape in the archive; {words}")["reason_codes"]
+        assert [m["code"] for m in got][0] == "fill.reason.none" and got[1]["text"] == words and got[1]["code"].startswith("generator.why."), got
     for x in log["failing"] + [y for a in log["apartments"] for y in a["failing"]]:
         assert x["title_code"]["text"] == x["title"] and x["title_code"]["code"] is not None, x
     # the state read again from its file (another process, a restart) says the same
