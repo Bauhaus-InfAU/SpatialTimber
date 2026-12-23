@@ -142,9 +142,9 @@ export const T = texts({
   capDrawing: [(n: string) => `DRAWING #${n} · 8 STEPS`, (n: string) => `ZEICHNET #${n} · 8 SCHRITTE`],
   capStep: [(n: number | null, k: number, noise: string) => `#${n} · STEP ${k} OF 8 · NOISE ${noise}`, (n: number | null, k: number, noise: string) => `#${n} · SCHRITT ${k} VON 8 · RAUSCHEN ${noise}`],
   capDrawn: [(n: number | null) => `#${n} DRAWN · 8 STEPS`, (n: number | null) => `#${n} GEZEICHNET · 8 SCHRITTE`],
-  capProcessing: [(n: number | null) => `PROCESSING #${n}`, (n: number | null) => `VERARBEITUNG #${n}`],
+  capProcessing: [(n: number | null) => `PROCESSING #${n}`, (n: number | null) => `NACHBEARBEITUNG #${n}`],
   capNotValid: [(n: number | null, why: string) => `#${n} NOT VALID${why ? " · " + why : ""}`, (n: number | null, why: string) => `#${n} NICHT GÜLTIG${why ? " · " + why : ""}`],
-  capDone: [(n: number | null) => `#${n} PROCESSED AND FURNISHED`, (n: number | null) => `#${n} VERARBEITET UND MÖBLIERT`],
+  capDone: [(n: number | null) => `#${n} PROCESSED AND FURNISHED`, (n: number | null) => `#${n} NACHBEARBEITET UND MÖBLIERT`],
 
   // links (About, How it works)
   linkCode: ["This app's code and its model card", "Der Code dieses Werkzeugs und seine Modellbeschreibung"],
