@@ -1,6 +1,7 @@
 // The plan the page edits, and the Furnisher request made from it. Coordinates in metres, y up, rooms counter-clockwise
 // in the clear room (inside the walls), as the studio sends them (stc furn2: request_of, clear_input).
-import type { Answer, Pt, Request, RoomOut } from "./engine/types";
+import type { Answer, Pt, Request, RoomOut, Rules } from "./engine/types";
+import type { Weights } from "./rules";
 import type { KindRun, WallSide } from "@spatialtimber/ui";
 import type { Moves } from "./pieces";
 import { dropCollinear } from "./network";
@@ -17,7 +18,9 @@ export interface Backdrop { src: string; w: number; h: number; x: number; y: num
 export interface WallSet { facade: number; boundary: number; inner: number; side: WallSide }
 export const WALL_SET: WallSet = { facade: 0.35, boundary: 0.25, inner: 0.15, side: "inner" };
 /** `moves`: pieces placed by hand (pieces.ts), by room, step and piece. */
-export interface Doc { plan: Plan; image: Backdrop | null; walls: WallSet; moves?: Moves }
+/** The document undo and redo go over: the plan, its backdrop and walls, the pieces moved by hand, and the rules panel's
+ *  edits (`custom`: the library and placement order, `weights`), so that Undo takes back a rule change too. */
+export interface Doc { plan: Plan; image: Backdrop | null; walls: WallSet; moves?: Moves; custom?: Rules | null; weights?: Weights }
 export interface Case { id: string; type: string; panel_m: number; rooms: { id: string; type: string; furnisher: string | null; area: number; polygon: Pt[]; windows: Pt[]; score?: number }[]; doors: Pt[]; aptType: number; walls?: KindRun[]; score?: number | null; failed?: number }
 
 export const PANEL = 0.15;           // the wall panel of the archive cases (stc plan2 PANEL_M), the gap between two rooms

@@ -24,6 +24,7 @@ import type { Weights } from "./rules";
 import { tx } from "./texts";
 import "./app.css";
 
+const NO_WEIGHTS: Weights = {};   // one object, so an unchanged document keeps its weights equal
 const START_CASE = "81a5b061";   // a 3-room apartment whose bathroom already needs the smaller bathtub
 
 
@@ -52,8 +53,10 @@ export function App() {
   const [res, setRes] = useState<{ ans: Answer; ids: string[]; ms: number } | null>(null);
   const [rules, setRules] = useState<Rules | null>(null);
   const [lit, setLit] = useState<string | null>(null);
-  const [custom, setCustom] = useState<Rules | null>(null);   // the rules panel's edits to the library and placement order
-  const [weights, setWeights] = useState<Weights>({});
+  // the rules panel's edits (library and placement order, weights) live in the document: Undo and Redo go over them too
+  const custom = doc.custom ?? null, weights = doc.weights ?? NO_WEIGHTS;
+  const setCustom = (r: Rules | null) => h.apply((d) => ({ ...d, custom: r }));
+  const setWeights = (w: Weights) => h.apply((d) => ({ ...d, weights: w }));
   const [editing, setEditing] = useState<EditTarget | null>(null);   // the variant open in the variant editor
   const ed = useVariantEditor(editing, custom ?? rules);
   // Save: the variant goes into this session's rules (replacing the one edited, or at the end of the piece's variants)
@@ -120,7 +123,8 @@ export function App() {
   const v = useMemo(() => withChecks(doc.plan, v0, bad), [doc.plan, v0, bad]);
 
   // ---- loading ------------------------------------------------------------------------------------------------------
-  const loadCase = useCallback((c: Case) => { h.reset({ plan: planOfCase(c), image: null, walls: { ...h.now.walls, side: "inner" } }); setCaseId(c.id); setSel(null); setTool("select"); setScaleLine(null); setFitKey((k) => k + 1); }, [h]);
+  // another apartment keeps the rules as they are; Start over passes keepRules false
+  const loadCase = useCallback((c: Case, keepRules = true) => { h.reset({ plan: planOfCase(c), image: null, walls: { ...h.now.walls, side: "inner" }, ...(keepRules ? { custom: h.now.custom, weights: h.now.weights } : {}) }); setCaseId(c.id); setSel(null); setTool("select"); setScaleLine(null); setFitKey((k) => k + 1); }, [h]);
   useEffect(() => {
     fetch("cases.json").then((r) => { if (!r.ok) throw new Error(`cases.json: ${r.status}`); return r.json(); })
       .then((d: { cases: Case[] }) => { setCases(d.cases); const c = d.cases.find((x) => x.id === START_CASE) ?? d.cases[0]; if (c) loadCase(c); })
@@ -131,13 +135,13 @@ export function App() {
   // Start over (all changes are temporary and local, and the app must be able to start from scratch):
   // the start apartment, the pinned rules and weights, no filters, no selection, no history. Nothing is stored anywhere.
   const startOver = () => {
-    setCustom(null); setWeights({}); setLit(null); setEditing(null); setEpoch((e) => e + 1);
-    const c = cases?.find((x) => x.id === START_CASE) ?? cases?.[0]; if (c) loadCase(c); else { h.reset({ ...h.now, plan: emptyPlan(), image: null }); setCaseId(null); }
+    setLit(null); setEditing(null); setEpoch((e) => e + 1);
+    const c = cases?.find((x) => x.id === START_CASE) ?? cases?.[0]; if (c) loadCase(c, false); else { h.reset({ plan: emptyPlan(), image: null, walls: h.now.walls }); setCaseId(null); }
   };
   // the header asks first only while there is work to lose (ui AppHeader)
   const atStart = !h.dirty && !doc.image && !custom && !Object.keys(weights).length && (caseId === START_CASE || !cases);
   const pick = (c: Case) => guard(t.askLoad(+c.type[0], c.id), () => loadCase(c));
-  const empty = () => guard(t.askEmpty, () => { h.reset({ plan: emptyPlan(), image: null, walls: doc.walls }); setCaseId(null); setSel(null); setTool("rect"); setFitKey((k) => k + 1); });
+  const empty = () => guard(t.askEmpty, () => { h.reset({ plan: emptyPlan(), image: null, walls: doc.walls, custom: doc.custom, weights: doc.weights }); setCaseId(null); setSel(null); setTool("rect"); setFitKey((k) => k + 1); });
 
   // ---- edits --------------------------------------------------------------------------------------------------------
   const del = useCallback(() => {
