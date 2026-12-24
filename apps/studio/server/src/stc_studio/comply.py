@@ -605,8 +605,8 @@ def count(p, edits: list[dict], rows: list[dict] | None = None, archive: bool = 
     use), before, after (that comply now, and would after), unknown (not measured), no_longer [apartments], newly,
     archive {complies, interiors} | None, words (the card's line)}. `archive`: also count the archive after the edits.
     `group`: the number of changes counted together (the words then say so). Never raises: what cannot be counted is
-    said in `words`; `after` is None when the edits ask for a new measurement of every interior (a zone type newly
-    allowed), which only a run makes."""
+    said in `words`; `before` counts every interior measured now; `after` is None when the edits ask for a new
+    measurement (a zone type newly allowed) that not every one of them has, which only a run makes."""
     out = {"interiors": 0, "before": None, "after": None, "unknown": 0, "no_longer": [], "newly": [], "archive": None, "words": ""}
     what = f"all {group} changes" if group > 1 else "this change"
     try:
@@ -624,14 +624,19 @@ def count(p, edits: list[dict], rows: list[dict] | None = None, archive: bool = 
         was = [a for a in ids if _complies(old[a]) is not None]
         if not ids:
             words = "No interior is in use yet, so nothing is counted for the design."
-        elif not known and was and all(new[a] is None for a in was):
-            # measured under the criteria now, none under the changed ones: the change alters what a measurement reads
-            # (a zone type newly allowed), so the stored facts do not serve; the next run measures every interior anew
+        elif was and any(new[a] is None for a in was):
+            # measured under the criteria now, not (all) under the changed ones: the change alters what a measurement
+            # reads (a zone type newly allowed), so the stored facts do not serve; the next run measures every interior
+            # anew. 2026-12-24: also when a few happen to have both: "4 of 4 comply now" was said of 14 measured ones
             k = len(was)
-            out.update(before=sum(1 for a in was if _complies(old[a])), after=None)
+            some = bool(known)
+            out.update(before=sum(1 for a in was if _complies(old[a])), after=None, no_longer=[], newly=[])
             words = (f"Interiors in use: {out['before']} of {k} comply now. What they would after {what} is counted by the next run: "
                      "the change asks for a new measurement of every interior.")
-            archive = False             # the archive's stored facts do not serve either: nothing to count before a run
+            if len(ids) > k:
+                words += f" {len(ids) - k} more {'is' if len(ids) - k == 1 else 'are'} not measured."
+            # with none measured both ways the archive's stored facts do not serve either: nothing to count before a run
+            archive = archive and some
         elif not known:
             words = f"The {len(ids)} interiors in use have no stored measurements, so their compliance cannot be counted."
         else:

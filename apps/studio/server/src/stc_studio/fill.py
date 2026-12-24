@@ -643,7 +643,7 @@ def _run(p: Path, sid: str, run: str, scope: str, r: dict) -> None:
             gen = _generator_step(p, sid, ins, cands, files, zones, sset, r, how=GE.last_resort)
             if gen.get("seconds") is not None:
                 secs["generator"] = gen["seconds"]
-        GE.measured(p, sid, ins, cands, files, zones, pool)         # a generated layout that does not comply is marked like any other
+        GE.measured(p, sid, ins, cands, files, zones, pool)         # a generated layout is measured, counted and marked like any other
         with _LOCK:
             r["cands"] = cands          # H280: the live route draws the interiors the engine places from them
         fixed = {apt: C.design_candidate(p, sid, apt, pid) for apt, pid in outs.items()}

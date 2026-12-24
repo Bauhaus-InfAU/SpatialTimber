@@ -259,6 +259,21 @@ def test_a_count_that_cannot_be_made_says_so(env, measured):
     b2, pl2, _ = measured[PLANS[1]]
     c = CP.count(p, edit, rows + [{"apartment": "F1-05", "floor": 0, "design": "J1/F1-05/A", "brief": b2, "plan": pl2, "why": None}])
     assert c["words"] == "Interiors in use: 1 of 1 comply now, 1 of 1 would after this change. 1 more is not measured."
+    # three measured under the criteria now, one of them under the changed ones too: "now" counts all three, "after" waits
+    # for the run, never "1 of 1" (2026-12-24, "4 of the 4 measured interiors comply" where 14 were measured)
+    four = [{"apartment": f"F1-0{k}", "floor": 0, "design": f"J1/F1-0{k}/A", "brief": b, "plan": pl, "why": None} for k in range(4, 8)]
+    ok_, no_ = {"outcome": "complies"}, {"outcome": "fails"}
+    answers = iter([{"F1-04": ok_, "F1-05": ok_, "F1-06": no_, "F1-07": None}, {"F1-04": no_, "F1-05": None, "F1-06": None, "F1-07": None}])
+    with env["mp"].context() as mp:
+        mp.setattr(CP, "verdicts", lambda *a: next(answers))
+        mp.setattr(CP, "archive_count", lambda *a: {"complies": 38, "interiors": 1804})
+        c = CP.count(p, edit, four, archive=True, group=16)
+    assert (c["interiors"], c["before"], c["after"], c["no_longer"]) == (4, 2, None, [])
+    assert c["words"] == ("Interiors in use: 2 of 3 comply now. What they would after all 16 changes is counted by the next run: the change asks "
+                          "for a new measurement of every interior. 1 more is not measured. Archive: 38 of 1,804 interiors would comply.")
+    from stc_studio import changewords as CW
+    got = CW.count_codes(c["words"])                             # each sentence has its German on the page
+    assert len(got) == 3 and all(m["code"] for m in got), got
     # an error is said in the card's line; the card is still offered
     def broken(*a, **k):
         raise RuntimeError("the store is locked")
