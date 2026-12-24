@@ -176,11 +176,12 @@ def briefs_by_unit(p, sid: str) -> dict:
 
 
 def measured(p, sid: str, ins: list, cands: dict, files, zones, pool) -> None:
-    """The full facts of every generated layout that does not comply, as for the fallback's plans: with them the
-    apartment is marked and says what it fails once the layout is in use (`candidates.near_measured`)."""
+    """The full facts of every generated layout that is a candidate, as for the fallback's plans: with them one that does
+    not comply is marked and says what it fails once it is in use, and one that complies is counted among the measured
+    interiors (`candidates.near_measured`)."""
     for apt in ins:
         for x in (cands.get(apt) or {}).get("complying") or []:
-            if x.get("fit") == FIT and x.get("complies") is False:
+            if x.get("fit") == FIT:
                 try:
                     C.near_measured(p, _pj().apartment_brief(p, sid, apt), {"placement": {"plan": x["plan"]}}, files, zones, pool)
                 except Exception:   # noqa: BLE001  (the layout is placed all the same)

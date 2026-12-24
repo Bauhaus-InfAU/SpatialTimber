@@ -141,6 +141,9 @@ def test_without_the_source_the_generator_is_the_last_resort(env):
     # the one that does not comply is marked by the page like any other (`comply.failing_in_use`), with what it fails
     marks = CP.failing_in_use(p, "S1")
     assert list(marks) == ["F1-01"] and {x["criterion"] for x in marks["F1-01"]["reasons"]} >= set(by["F1-01"]["chosen_broken"])
+    # the complying ones are measured too, so the chat counts every interior in use (`comply.count`)
+    vs = CP.verdicts(p, [r for r in CP.in_use(p, "S1")["apartments"] if r.get("design")], C.files_of(p))
+    assert sorted(vs) == ["F1-01", "F1-02", "F3-03"] and all(v is not None for v in vs.values()) and vs["F1-02"]["outcome"] == "complies"
     # an outline the service cannot take stays empty, with both reasons
     assert by["F2-02"]["chosen"] is None and "the layout generator cannot take this outline" in by["F2-02"]["reason"]
 
