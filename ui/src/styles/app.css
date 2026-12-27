@@ -160,17 +160,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* glass pills over the canvas (CanvasPill) */
 .st-pill { position: absolute; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border-radius: 10px; background: var(--st-glass, rgba(34, 33, 30, .92)); border: 1px solid var(--st-hair); box-shadow: 0 2px 6px rgba(0, 0, 0, .4); color: var(--st-ink); font-size: 13px; backdrop-filter: blur(6px); }
+/* a pill whose menu is open lies over the canvas's other pills and bars (the menu's z-index counts only inside the pill) */
+.st-pill:has(.st-ctx) { z-index: 30; }
+/* the pill's own blur makes it the backdrop for what it holds, so a menu inside cannot blur what lies behind the pill: solid card instead of glass */
+.st-pill .st-ctx { background: var(--st-card); }
 .st-pill--round { border-radius: 999px; padding: 4px; gap: 2px; }
 .st-pill[data-at="top-left"] { left: 14px; top: 14px; }
 .st-pill[data-at="top-right"] { right: 14px; top: 14px; }
 .st-pill[data-at="left"] { left: 14px; top: 50%; transform: translateY(-50%); flex-direction: column; padding: 4px; gap: 2px; border-radius: 12px; }
 .st-pill[data-at="bottom-left"] { left: 14px; bottom: 22px; }
 .st-pill[data-at="bottom-right"] { right: 14px; bottom: 22px; }
-.st-pill button { appearance: none; border: 0; background: transparent; color: var(--st-gray); font: 560 12px var(--st-sans); padding: 5px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.st-pill button:hover { color: var(--st-ink); }
-.st-pill button[aria-pressed="true"] { background: var(--st-ink); color: var(--st-paper); }
-.st-pill button svg { width: 15px; height: 15px; }
-.st-pill[data-at="left"] button { width: 30px; height: 30px; padding: 0; border-radius: 8px; }
+/* the pill's own buttons only: a menu opened from a pill (the outline editor's Shapes) keeps its own tiles (2026-12-27) */
+.st-pill button:not(.st-ctx *) { appearance: none; border: 0; background: transparent; color: var(--st-gray); font: 560 12px var(--st-sans); padding: 5px 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.st-pill button:not(.st-ctx *):hover { color: var(--st-ink); }
+.st-pill button:not(.st-ctx *)[aria-pressed="true"] { background: var(--st-ink); color: var(--st-paper); }
+.st-pill button:not(.st-ctx *) svg { width: 15px; height: 15px; }
+.st-pill[data-at="left"] button:not(.st-ctx *) { width: 30px; height: 30px; padding: 0; border-radius: 8px; }
 
 /* the run line at the canvas foot (RunLine) */
 .st-run-dock { position: absolute; z-index: 3; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); }
