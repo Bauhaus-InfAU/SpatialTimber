@@ -159,7 +159,7 @@ export type Turn = {
 };
 export type ChatState = {
   running: boolean;
-  live: { n: number; since: string; texts: string[]; tools: string[]; changes?: LineChange[] } | null;
+  live: { n: number; since: string; texts: string[]; steps?: string[]; changes?: LineChange[] } | null;
   turns: Turn[];
   /** every option card of the project (page needs: DESIGN.md says chat_state answers "cards" per turn; the page also
    *  needs the job cards, which belong to no turn) */

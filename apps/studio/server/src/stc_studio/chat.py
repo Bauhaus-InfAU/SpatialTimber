@@ -104,6 +104,7 @@ from . import agentenv as AE
 from . import agentset as AGS
 from . import agentshell as ASH
 from . import chatlock as CLK
+from . import chatsteps as CS
 from . import chatwarm as CW
 from . import changecmd as CC
 from . import uicmd as UC
@@ -1211,10 +1212,10 @@ def whole_reply(final, texts) -> str | None:
 
 
 def _stream_progress(log: Path) -> dict:
-    """What the orchestrator has said and done so far: its text pieces and its tool uses (stream-json)."""
-    texts, tools, session = [], [], None
+    """What the orchestrator has said and done so far: its text pieces and its steps by name (`chatsteps`; stream-json)."""
+    texts, steps, session = [], [], None
     if not log.is_file():
-        return {"texts": texts, "tools": tools, "session": session}
+        return {"texts": texts, "steps": steps, "session": session}
     for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
         line = line.strip()
         if not line.startswith("{"):
@@ -1231,18 +1232,8 @@ def _stream_progress(log: Path) -> dict:
                 if c.get("type") == "text" and c.get("text", "").strip():
                     texts.append(c["text"].strip())
                 elif c.get("type") == "tool_use":
-                    inp = c.get("input") or {}
-                    if c.get("name") == "Bash":
-                        target = (inp.get("command") or "")[:120]
-                    elif c.get("name") in ("WebSearch",):
-                        target = inp.get("query") or ""
-                    elif c.get("name") in ("WebFetch",):
-                        target = inp.get("url") or ""
-                    else:
-                        tg = inp.get("file_path") or inp.get("path") or inp.get("pattern") or ""
-                        target = Path(tg).name if tg else ""
-                    tools.append(f"{c.get('name')} {target}".strip())
-    return {"texts": texts[-6:], "tools": tools[-12:], "session": session}
+                    steps += CS.of_tool(c.get("name"), c.get("input"))
+    return {"texts": texts[-6:], "steps": CS.shown(steps)[-12:], "session": session}
 
 
 def _job_card(p, jid: str) -> dict | None:
@@ -1315,7 +1306,7 @@ def state(p, limit: int = 40) -> dict:
         before = json.loads(bp.read_bytes().decode("ascii")) if bp.is_file() else {"files": {}}
         start = {rel.split("/", 1)[1]: txt for rel, txt in before["files"].items() if rel in BRIEF_FILES}
         prog = _stream_progress(Path(t["log"]))
-        live = {"n": t["n"], "since": t["at"], "texts": prog["texts"], "tools": prog["tools"],
+        live = {"n": t["n"], "since": t["at"], "texts": prog["texts"], "steps": prog["steps"],
                 "changes": BR.diff_lines(start, BR.snapshot(p))}
     cards = {c["id"]: c for c in option_cards(p)}
     # a compliance table says whether it is of an earlier state of the criteria or the interiors in use (`comply.stamp`):
