@@ -81,6 +81,42 @@ function uiDoneDe(c: UiCommand): string {
   }
 }
 
+/** The steps of the studio agent by the server's names (`STEPS` in chatsteps.py), English and German; a name without words
+ *  here is said as `other`. */
+export const STEP_WORDS: Record<string, readonly [string, string]> = {
+  document: ["reading the document", "das Dokument wird gelesen"],
+  picture: ["looking at the picture", "das Bild wird angesehen"],
+  rules: ["looking up the rules", "die Regeln werden nachgeschlagen"],
+  changes: ["preparing the proposed changes", "Änderungsvorschläge werden vorbereitet"],
+  comply: ["comparing the interiors with the rules", "die Grundrisse werden mit den Regeln verglichen"],
+  archive: ["searching the archive", "das Archiv wird durchsucht"],
+  task: ["preparing a task", "ein Auftrag wird vorbereitet"],
+  options: ["preparing options to choose from", "Varianten zur Auswahl werden vorbereitet"],
+  answer: ["passing on your answer", "Ihre Antwort wird weitergegeben"],
+  archive_card: ["preparing an entry for the archive", "ein Eintrag für das Archiv wird vorbereitet"],
+  research: ["saving the research", "die Recherche wird gespeichert"],
+  settings: ["reading the settings", "die Einstellungen werden gelesen"],
+  settings_set: ["changing the settings", "die Einstellungen werden geändert"],
+  windows: ["setting the windows", "die Fenster werden gesetzt"],
+  view: ["setting up the view", "die Ansicht wird eingestellt"],
+  log: ["reading the project log", "das Projektprotokoll wird gelesen"],
+  log_write: ["updating the project log", "das Projektprotokoll wird ergänzt"],
+  criteria: ["reading the criteria", "die Kriterien werden gelesen"],
+  brief: ["reading the brief", "die Entwurfsvorgaben werden gelesen"],
+  brief_write: ["editing the brief", "die Entwurfsvorgaben werden bearbeitet"],
+  project: ["reading the project", "das Projekt wird gelesen"],
+  files: ["looking through the project", "das Projekt wird durchgesehen"],
+  web: ["searching the web", "im Web wird gesucht"],
+  web_page: ["reading a web page", "eine Webseite wird gelesen"],
+  other: ["working on your request", "Ihre Anfrage wird bearbeitet"],
+};
+const stepsSaid = (steps: readonly string[], lang: 0 | 1): string =>
+  steps
+    .slice(-4)
+    .map((s) => (Object.hasOwn(STEP_WORDS, s) ? STEP_WORDS[s]! : STEP_WORDS.other!)[lang])
+    .filter((w, i, all) => w !== all[i - 1])
+    .join(" · ");
+
 export const CHAT = texts({
   // ---- the names the settings give (knowledge, task, tasks, sheet, performance, documents) --------------------------
   name: [(n: Names, which: keyof Names) => n[which], (_n: Names, which: keyof Names) => NAMES_DE[which]],
@@ -212,6 +248,8 @@ export const CHAT = texts({
   example2: ['"Find similar apartments in the archive for F1-04 and show me three."', "„Ähnliche Wohnungen im Archiv für F1-04 suchen und drei zeigen.“"],
   example3: ['"Add a rule: every bedroom at least 2.75 m wide."', "„Eine Regel hinzufügen: jedes Schlafzimmer mindestens 2,75 m breit.“"],
   working: [(since: string) => `working · ${since}`, (since: string) => `arbeitet · ${since}`],
+  /** what the studio agent does now, the last four steps (server chatsteps.py): never a command */
+  stepsLine: [(steps: readonly string[]) => stepsSaid(steps, 0), (steps: readonly string[]) => stepsSaid(steps, 1)],
   agentError: [(error: string) => `Studio agent: ${error}`, (error: string) => `Studio-Agent: ${error}`],
 
   // ---- a turn -------------------------------------------------------------------------------------------------------

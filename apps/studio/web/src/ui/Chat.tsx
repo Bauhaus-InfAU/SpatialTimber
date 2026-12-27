@@ -526,7 +526,7 @@ export function Chat(props: ChatProps) {
   }, [running]);
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
-  }, [items.length, live?.texts.length, live?.tools.length, j.jobs.length, open]);
+  }, [items.length, live?.texts.length, live?.steps?.length, j.jobs.length, open]);
 
   // the dot of the closed chat: what arrived since it was last seen open; the first moments after the chat's state
   // arrived count as seen (the cards read by their own requests come a moment later)
@@ -786,7 +786,7 @@ export function Chat(props: ChatProps) {
                 <button type="button" className="st-btn st-btn--sm st-btn--secondary bc-stop" onClick={() => void chat.stop()}>{tc.stop}</button>
               </div>
               {live?.texts.slice(-2).map((x, i) => <ChatText key={i} text={x} muted />)}
-              {(live?.tools.length ?? 0) > 0 && <p className="bc-steps">{live?.tools.slice(-4).join(" · ")}</p>}
+              {(live?.steps?.length ?? 0) > 0 && <p className="bc-steps">{t.stepsLine(live?.steps ?? [])}</p>}
               {live?.changes && <Changes list={live.changes} />}
             </div>
           )}

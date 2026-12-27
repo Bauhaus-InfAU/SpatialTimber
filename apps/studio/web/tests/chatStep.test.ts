@@ -6,10 +6,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { setLang } from "@spatialtimber/ui/lang";
+import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { buildContext, chips } from "../src/studio/context";
 import { stepName, stepNameEn } from "../src/studio/steps";
 import type { Step } from "../src/studio/steps";
+import { CHAT, STEP_WORDS } from "../src/texts/chat";
 
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src");
 const STEPS: [Step, string, string][] = [["building", "Building", "Gebäude"], ["apartments", "Floor", "Geschoss"], ["interiors", "Apartments", "Wohnungen"], ["structure", "Walls", "Wände"]];
@@ -37,4 +38,24 @@ test("a German page sends the step by its English name and shows it in German", 
   const app = readFileSync(path.join(src, "ui", "App.tsx"), "utf8");
   assert.match(app, /step: opened \? stepNameEn\(step\) : null/, "the chat's chips get the English name");
   assert.doesNotMatch(app, /step: opened \? stepName\(step\)/);
+});
+
+test("while the studio agent works, its steps are said in plain words, never as a command", () => {
+  const e = textsIn(CHAT, "en"), d = textsIn(CHAT, "de");
+  assert.equal(e.stepsLine(["log", "document", "changes"]), "reading the project log · reading the document · preparing the proposed changes");
+  assert.equal(d.stepsLine(["document", "changes"]), "das Dokument wird gelesen · Änderungsvorschläge werden vorbereitet");
+  // a name the page does not know, or a raw command, is the general line
+  for (const raw of ["step_of_tomorrow", "Bash python ../desk-tools/studio.py regulation U1 propose", "constructor"]) {
+    assert.equal(e.stepsLine([raw]), "working on your request");
+    assert.equal(d.stepsLine([raw]), "Ihre Anfrage wird bearbeitet");
+  }
+  assert.equal(e.stepsLine(["a", "b"]), "working on your request");
+  assert.equal(e.stepsLine(["log", "project", "document", "changes", "view"]).split(" · ").length, 4);
+});
+
+test("every step the server names has its words in both languages", () => {
+  const py = readFileSync(new URL("../../server/src/stc_studio/chatsteps.py", import.meta.url), "utf8");
+  const names = [.../STEPS = \(([^)]*)\)/.exec(py)![1]!.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]!).sort();
+  assert.deepEqual(Object.keys(STEP_WORDS).sort(), names);
+  for (const [en, de] of Object.values(STEP_WORDS)) assert.ok(en && de && en !== de);
 });

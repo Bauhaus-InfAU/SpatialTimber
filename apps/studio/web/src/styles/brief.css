@@ -124,7 +124,7 @@ ul.bc-list li + li { margin-top: 2px; }
 .bc-live { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: color-mix(in srgb, var(--st-peach) 30%, transparent); border-radius: var(--st-r-sm); }
 .bc-live-head { display: flex; align-items: center; gap: 10px; font: 10.5px var(--st-mono); color: var(--st-clay-dark); }
 .bc-stop { margin-left: auto; }
-.bc-steps { margin: 0; font: 10px/1.4 var(--st-mono); color: var(--st-gray); }
+.bc-steps { margin: 0; font: 11.5px/1.4 var(--st-sans); color: var(--st-ink-2); }
 .bc-input { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px 12px 18px; }
 .bc-input textarea { flex: 1; resize: none; border: 1px solid var(--st-line); border-radius: var(--st-r-md); padding: 8px 10px; font: 13px/1.45 var(--st-sans); color: var(--st-ink); background: var(--st-white); outline: none; max-height: 140px; }
 .bc-input textarea:focus { border-color: var(--st-clay); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-clay) 14%, transparent); }
