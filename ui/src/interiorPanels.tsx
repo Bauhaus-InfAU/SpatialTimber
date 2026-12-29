@@ -86,7 +86,8 @@ function newMeasureFill(plan: InteriorPlan, m: InteriorMeasure, row: InteriorRow
       case "day": {
         if (!DAY.has(r.type)) return none;
         const dk = row?.dark_rooms?.[id];
-        return dk === undefined ? none : rampColour(Math.min(0.99, dk / Math.max(1, r.area)));
+        // the lit share, so a tile reads as the large plan's field: dim (oat) to bright (clay) (was the dark share, 2026-12-29)
+        return dk === undefined ? none : rampColour(Math.max(0, Math.min(0.99, 1 - dk / Math.max(1, r.area))));
       }
       case "walk": return row?.walk_rooms?.includes(id) ? CLAY : none;
       case "kitchen": return row?.kitchen_rooms?.includes(id) ? (row.kitchen === "open" ? CLAY : OAT) : none;
@@ -97,10 +98,26 @@ function newMeasureFill(plan: InteriorPlan, m: InteriorMeasure, row: InteriorRow
   };
 }
 
-/** The colour of each room under a measure (the measure ramp); no measure: undefined, the rooms' own colours. */
+/** Windows on a plan tile, too small for WindowsUnder's fans (the showreel, 2026-12-29: every tile read as one cream
+ *  shape): each room flat in the ramp by its windows per 10 m² of floor, counted over its light space (an open kitchen
+ *  with its living room), 0 (dim) to WIN_TILE_FULL and over (bright). */
+const WIN_TILE_FULL = 1.2;
+function windowsTileFill(plan: InteriorPlan): (id: string) => string | undefined {
+  const by = new Map(plan.rooms.map((r) => [r.id, r]));
+  return (id) => {
+    const r = by.get(id); if (!r) return undefined;
+    const space = r.space === undefined ? [r] : plan.rooms.filter((o) => o.space === r.space);
+    const n = space.reduce((s, o) => s + o.windows.length, 0), a = space.reduce((s, o) => s + o.area, 0);
+    return rampColour(a > 0 ? (n * 10) / a : 0, 0, WIN_TILE_FULL);
+  };
+}
+
+/** The colour of each room under a measure (the measure ramp); no measure: undefined, the rooms' own colours. With
+ *  Windows the large plan gets WINDOWS_GROUND under WindowsUnder's fans, and the function carries `tile`, the fill
+ *  PlanTile draws in its place. */
 export function measureFill(plan: InteriorPlan, m: InteriorMeasure | null, row?: InteriorRow | null, range?: MeasureRange | null): ((id: string) => string | undefined) | undefined {
   if (!m) return undefined;
-  if (m === "win") return () => WINDOWS_GROUND;
+  if (m === "win") return Object.assign(() => WINDOWS_GROUND, { tile: windowsTileFill(plan) });
   if (m !== "furn") return newMeasureFill(plan, m, row, NO_SCORE);
   const by = new Map(plan.rooms.map((r) => [r.id, r]));
   return (id) => {
@@ -474,11 +491,13 @@ export function PlanTile({ plan, size = 92, fill, cap, tag, value, selected, onC
   /** pointer or focus on the tile and off it (the studio's options, 2026-12-16: a preview on the canvas) */
   onHover?: (on: boolean) => void;
 }) {
+  // a measure drawn on the large plan by marks (Windows) carries its own fill for a tile (measureFill's `tile`)
+  const tileFill = (fill as { tile?: (roomId: string) => string | undefined } | undefined)?.tile ?? fill;
   return (
     <button type="button" className="st-ar-card" aria-pressed={selected} onClick={onClick}
       onMouseEnter={onHover ? () => onHover(true) : undefined} onMouseLeave={onHover ? () => onHover(false) : undefined}
       onFocus={onHover ? () => onHover(true) : undefined} onBlur={onHover ? () => onHover(false) : undefined}>
-      <span className="st-ar-card-plan">{plan ? <PlanPreview look="rooms" plan={plan} yUp size={size} fill={fill} /> : null}</span>
+      <span className="st-ar-card-plan">{plan ? <PlanPreview look="rooms" plan={plan} yUp size={size} fill={tileFill} /> : null}</span>
       <span className="st-ar-card-cap">{tag ? <span className="st-ar-tag">{tag}</span> : <span>{cap}</span>}<b>{value}</b></span>
     </button>
   );
