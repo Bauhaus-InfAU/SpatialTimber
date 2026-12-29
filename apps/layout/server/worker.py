@@ -43,6 +43,9 @@ NAMES = {"Living room": "Living", "Studio": "Living", "Kitchen": "Kitchen", "Ope
          "Corridor": "Hall", "Bedroom": "Bedroom", "Children": "Child", "Storage room": "Store", "Loggia": "Loggia"}
 CODE_TYPE = {1: "Loggia", 2: "Storage room", 3: "Corridor", 4: "Living room", 5: "Kitchen"}
 KEEP = ("id", "type", "area", "furn", "hall", "win", "fac", "eff", "day", "walk", "kitchen", "wet", "wet_n", "wet_fac", "shafts")
+# what ui's design tiles colour each room by (measureFill: day, walk, kitchen, wet): stc's summary_of gives them; a
+# design's row carries them, the archive rows for the comparison do not need them
+ROOM_FIELDS = ("dark_rooms", "walk_rooms", "kitchen_rooms", "wet_rooms")
 
 
 class Tools:
@@ -255,7 +258,7 @@ def processed_of(brief: dict, r: dict, n: int) -> dict:
     row = {**(row or {}), **summ, "furn": fu.get("score")}
     out.update(furnish_s=round(time.perf_counter() - t1, 2), plan=to_world(planj, fr), furniture=to_world(fu, fr),
                detail=to_world(detail, fr),
-               row={k: row.get(k) for k in KEEP})
+               row={k: row.get(k) for k in KEEP + ROOM_FIELDS})
     return out
 
 

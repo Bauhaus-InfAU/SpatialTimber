@@ -100,6 +100,12 @@ def live():
         ys = [q[1] for r in p["plan"]["rooms"] for q in r["polygon"]]
         check(0 <= min(xs) and max(xs) <= 10 and 0 <= min(ys) and max(ys) <= 11.25, "a processed plan lies on the drawn outline")
         check(p["row"]["furn"] is not None and p["furniture"]["rooms"], "a valid design is furnished and measured")
+        import worker
+        ids = {r["id"] for r in p["plan"]["rooms"]}
+        rf = {k: p["row"].get(k) for k in worker.ROOM_FIELDS}
+        check(all(v is not None for v in rf.values()) and bool(rf["dark_rooms"]) and set(rf["dark_rooms"]) <= ids
+              and set(rf["wet_rooms"]) <= ids and set(rf["walk_rooms"]) <= ids and set(rf["kitchen_rooms"]) <= ids,
+              f"a design's row carries the per-room fields the tiles read, on the plan's rooms ({sorted(rf['dark_rooms'] or {})})")
         cells = [c for sp in (p["detail"] or {}).get("daylight") or [] for c in sp["cells"]]
         inside = [OX._inside(CORNER["points"], (c[0] + 0.5) * OX.G, (c[1] + 0.5) * OX.G) for c in cells]
         check(bool(cells) and all(inside), f"the daylight cells lie on the drawn outline (mirrored frame, {sum(inside)} of {len(cells)})")
