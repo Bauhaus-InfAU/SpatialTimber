@@ -370,7 +370,7 @@ test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline i
 test("the Options list: ui's plan rows, ranked table, cards, bars and tags, the picked row with the one selected mark, no colour of its own", () => {
   const op = src("ui/OptionsPanel.tsx");
   assert.match(op, /import \{ PlanPreview, PlanPreviewMark, PlanRow, PlanTile, RankTable, Section, Tag \} from "@spatialtimber\/ui";/);
-  assert.match(op, /<RankTable look="focus" ramp="high"/, "the Apartment Mix's table");
+  assert.match(op, /<RankTable look="focus" useAt="lead" ramp="high"/, "the Apartment Mix's table");
   assert.match(op, /<PlanRow\b/);
   assert.match(op, /<PlanTile\b/);
   assert.ok(!/<table className="rk"|<ul className="sn-optlist"/.test(op), "the copied table and the local list are gone");

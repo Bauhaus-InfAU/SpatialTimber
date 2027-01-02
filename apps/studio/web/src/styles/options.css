@@ -17,16 +17,6 @@
 .sn-optkey { font-weight: 600; color: var(--st-ink-2); }
 .sn-optlead { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; vertical-align: middle; }
 
-/* the two tables (ui's RankTable): the badge of the one in use under its small plan, as approved on 2027-01-02, not in a
-   column of its own, which made the table some 30 px wider than the panel (the badge was cut off at its edge) */
-.sn-opttable td.n { min-width: 24px; box-sizing: border-box; }
-.sn-opttable th:empty, .sn-opttable td.act { width: 0; min-width: 0; padding: 0; }
-.sn-opttable td.lead { min-width: 78px; }      /* the German badge ("verwendet") is as wide */
-.sn-opttable td:has(+ td.act) { border-radius: 0 6px 6px 0; }
-.sn-opttable tr[data-use] { position: relative; }
-.sn-opttable tr[data-use] td.lead { padding-bottom: 23px; }
-.sn-opttable tr[data-use] td.act { position: absolute; left: 27px; bottom: 4px; background: none; box-shadow: none; line-height: 1; }
-
 /* an apartment's interiors: the Archive's tiles in its grid, under it the measures of one tile as numbers; the
    history as compact rows */
 .sn-optcards { display: flex; flex-direction: column; gap: 8px; min-width: 0; }

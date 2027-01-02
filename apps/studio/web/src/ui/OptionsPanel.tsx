@@ -309,7 +309,7 @@ function FloorTable({ rows, thumbs, sort, onSort, picked, onPick, onHover }: { r
   };
   return (
     <div className="sn-opttable">
-      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as FloorSort)} sortRow selected={picked?.startsWith("generated:") ? picked.slice("generated:".length) : null} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.planHead} unknown="-" pinUse />
+      <RankTable look="focus" useAt="lead" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as FloorSort)} sortRow selected={picked?.startsWith("generated:") ? picked.slice("generated:".length) : null} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.planHead} unknown="-" pinUse />
       {/* the chips run the ramp's way, as the Apartment Mix's list: every column's best is its highest */}
       <p className="sn-optorder">{t.rampNote}</p>
     </div>
@@ -405,7 +405,7 @@ function AptTable({ rows, section, apartment, plan, archive, sort, onSort, picke
   };
   return (
     <div className="sn-opttable sn-optatable" data-section={section}>
-      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as AptSort)} selected={picked} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.interiorHead} unknown="–" pinUse />
+      <RankTable look="focus" useAt="lead" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as AptSort)} selected={picked} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.interiorHead} unknown="–" pinUse />
     </div>
   );
 }
