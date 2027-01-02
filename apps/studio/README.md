@@ -33,12 +33,15 @@ powershell -File setup\start_studio.ps1 -Port 8766 -StcHome <copy of the archive
 | `STC_STUDIO_HOME` | the studio's own state |
 | `STC_SCRATCH` | scratch space for runs |
 | `STC_BERLIN_DATA` | the Berlin city model and map data for the site picker; `preview` reads the bundled preview pack even where the full data is there |
+| `STC_MUNICH_DATA` | the same for Munich, default `local/data/munich` of the hub; where the folder is missing the studio offers Berlin only |
 | `STC_GROUND_ONLINE` | `1` lets the 2D map ask the Geoportal Berlin and OpenStreetMap for what the local data lacks; off by default (nothing is fetched at run time) |
 | `STC_STRUCTURE_SERVICE` | the structure service, default `http://127.0.0.1:8775` |
 | `STC_LAYOUT_URL` | the layout service, default `http://127.0.0.1:8773` |
 
 The archive, the model weights and the full Berlin data are not in git: the hub's `setup/repos.lock.json` lists them under `data_outside_git`.
 A preview of the Berlin map data is in git: `server/data/berlin_preview/`, the 1 x 1 km square around the site, frozen and dated in its `PREVIEW.json` (made by `setup/fetch_berlin.py --preview`). Without the full data in `local/data/berlin` the studio reads it, and the site picker says so; `setup/README.md` says how to get all of Berlin.
+
+Several cities stand side by side in one server (`server/src/stc_studio/cities.py`); the site picker offers those whose data folder is on the computer. Munich's folder holds `lod2/LoD2_<te>_<tn>.zip` (CityGML tiles of 1 x 1 km), `ground/munich_ground.sqlite`, `cache/addresses.sqlite` and `cache/stream/v1/`, all in EPSG:25832, in the formats of Berlin's files; `server/tools/site_stream.py`, `site_addresses.py --index` and `ground_store.py` make them with `--city munich`. An optional `city.json` in a city's folder names where its 3D view opens (`home`, [e, n]) and, when the data covers only a part of the city, its `extent` ([e0, n0, e1, n1]).
 
 ### The chat's lock
 
@@ -111,6 +114,7 @@ server/src/stc_studio/
   start_state.py        a project's kept start, and making it empty again ("Start over")
   chat.py, prompts/, job_agents.json, orchestrator_agents.json, orchestrator_rules.md, job_protocol.md
                         the studio's chat and the agents it can start (their instructions are plain text here)
+  cities.py             the cities of the site picker: coordinates, data folders, credits
   site.py, ground.py    the site: the city model and the map under the plan
   archive_fill.py       filling and adapting the Apartment Archive with design agents, as a run (docs/ARCHIVE_FILL.md)
 web/src/

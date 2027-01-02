@@ -59,8 +59,8 @@ reload need not generate again (H352; floor_kept_write, floor_kept_read). `scori
 events per option under a ticket the page chose (H371; subdivision_scores_live,
 subdivision_scores_progress, subdivision_scores_result).
 
-The Building step's city (H290): `site`: the address search over Berlin and the buildings around a point (site_search,
-site_area). The map under the 2D top views (H326, IN92): `ground`: the footprints, plots, street surfaces and street names
+The Building step's city (H290): `site`: the address search over a city and the buildings around a point (site_search,
+site_area; the cities, Berlin and Munich: `cities.py`). The map under the 2D top views (H326, IN92): `ground`: the footprints, plots, street surfaces and street names
 of a site's box (site_ground).
 
 A part that does not import (not built yet, or broken) is skipped; `PARTS` names each part with its state, and

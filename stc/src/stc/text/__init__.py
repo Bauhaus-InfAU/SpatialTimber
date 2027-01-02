@@ -92,6 +92,7 @@ def names(lang: str = "en") -> dict:
     checker's ids: orientation, edges, entrance, apartment_type; English names them for a reader, "apartment type"),
     `piecename` (the furniture pieces with ui's English names too, for a plain sentence: `failures`), `regdocument` and
     `regrule` (a regulation document the studio holds and the number of its rule with a word in it, by their English),
+    `city` (the cities of the studio's site picker, by their English name),
     `cellrow`, `cellcolumn`, `cellheading` and `cellvalue` (the table Room types as a card and a compliance table name its
     rows, its columns, a column's heading and what a cell holds; `cellvalue` also on and off), `step` and `stepsource`
     (the studio's three steps and the sources of Apartments, by their English)."""

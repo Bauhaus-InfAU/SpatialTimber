@@ -97,7 +97,7 @@ export const JOBS = texts({
   nDone: [(n: number) => `${n} done`, (n: number) => `${n} abgeschlossen`],
   nFailed: [(n: number) => `${n} failed`, (n: number) => `${n} fehlgeschlagen`],
   nStopped: [(n: number) => `${n} stopped`, (n: number) => `${n} angehalten`],
-  foldTasksStrip: [(tasks: string) => `Fold the ${tasks.toLowerCase()} to a narrow strip`, (_tasks: string) => "Aufträge auf einen schmalen Streifen einklappen"],
+  foldTasksStrip: [(tasks: string) => `Fold the ${tasks.toLowerCase()} to a narrow strip`, (_tasks: string) => "Aufträge zu einem schmalen Streifen einklappen"],
   limitTitle: ["How many agents work at once, over every project of this server", "Wie viele Agenten gleichzeitig arbeiten, über alle Projekte dieses Servers"],
   agentsAtOnce: ["agents at once", "Agenten gleichzeitig"],
   fewerAgents: ["fewer agents at once", "weniger Agenten gleichzeitig"],

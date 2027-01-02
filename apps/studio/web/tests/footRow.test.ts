@@ -52,7 +52,7 @@ test("the 3D view's foot: ui's row with north alone, by the whole degree; no sca
   tellNorth(359.7);
   assert.match(html(), /rotate\(0\)/, "a full turn is 0, not 360");
   const scene = src("site/SiteScene.tsx");
-  assert.match(scene, /<World [^\n]*\/>\s*<NorthWatch \/>/, "read after the scene moved its camera");
+  assert.match(scene, /<Scene [^\n]*\/>\s*<NorthWatch \/>/, "read after the scene moved its camera");
   assert.match(scene, /<Foot3d \/>/);
 });
 

@@ -28,12 +28,19 @@ elements the services give, so `build_group` makes the same layers; its source i
 2026-12-15 (the repository's rule: nothing is fetched at run time): the WFS and the Overpass API are asked only with
 STC_GROUND_ONLINE=1 (`online`). By default a group not in the cache or the store comes from the GeoPackages or is named
 missing, with words that say the map data on this computer lacks it.
+
+Another city than Berlin (`cities.py`; `site_ground?city=`): its local store alone (`store_of`, the same format, in the city's
+UTM zone), no service is ever asked for it. A group read from that store is kept in the city's own `cache/ground/`, because
+the 3D view reads its boxes from there only (`site_stream.ground_cached`); a kept group older than the store is read anew.
+The store's `meta` names the layers that come from OpenStreetMap (`osm_layers`, or a count of `osm` elements): the credit then
+has its second sentence (`credit_of`).
 """
 from __future__ import annotations
 
 import json
 import math
 import os
+import sqlite3
 import threading
 import urllib.parse
 import urllib.request
@@ -43,16 +50,14 @@ from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import date
 from pathlib import Path
 
+from . import cities as C
 from . import site as S
 from . import texts as T
 
 PREFIX = S.PREFIX
-# The map's credit, two sentences with their codes (`licence_codes` beside `licence`): the holders and the licences are
-# names and stay; "Geodata", "benches, playgrounds" and "contributors" are words and have their German in stc's table
-# ("(c) OpenStreetMap contributors" is the credit OpenStreetMap asks for, in German "OpenStreetMap-Mitwirkende").
-LICENCE = T.coded("Geodata (c) Geoportal Berlin, dl-de/zero-2.0", "ground.licence.berlin")
-LICENCE_OSM = T.coded("benches, playgrounds (c) OpenStreetMap contributors, ODbL", "ground.licence.osm")
-LICENCE_BOTH = T.joined("; ", [LICENCE, LICENCE_OSM])
+# Berlin's credit, two sentences with their codes (`licence_codes` beside `licence`; cities.py has every city's)
+LICENCE = C.BERLIN.credit
+LICENCE_OSM = C.BERLIN.credit_osm
 UA = "stc-studio-ground/1.0"
 TIMEOUT_S = 20.0
 GPKG_BUILDINGS = S.GPKG
@@ -84,7 +89,7 @@ WORDS = {"footprints": "building outlines", "plots": "plot lines and numbers", "
          "trees": "trees", "furniture": "benches and playgrounds"}
 ALL_GROUPS = [*GROUPS, *OSM_GROUPS]
 
-_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
+_locks: dict[tuple[str, str], threading.Lock] = defaultdict(threading.Lock)     # per city and box
 _locks_guard = threading.Lock()
 
 
@@ -114,54 +119,81 @@ def ground_dir():
     return S.cache_dir() / "ground"
 
 
+def ground_dir_of(city: C.City) -> Path:
+    return ground_dir() if city is C.BERLIN else S.cache_of(city) / "ground"
+
+
+def store_of(city: C.City) -> Path:
+    return Path(STORE) if city is C.BERLIN else S.folder_of(city) / city.store
+
+
+_osm_known: dict[tuple[str, int], bool] = {}
+
+
+def osm_in_store(path: Path) -> bool:
+    """Whether a store's `meta` says that OpenStreetMap layers are in: `osm_layers` names some, or `counts` has `osm`
+    elements. Read once per file as it stands."""
+    try:
+        key = (str(path), path.stat().st_mtime_ns)
+    except OSError:
+        return False
+    if key not in _osm_known:
+        try:
+            con = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+            try:
+                meta = dict(con.execute("SELECT key, value FROM meta WHERE key IN ('osm_layers', 'counts')").fetchall())
+            finally:
+                con.close()
+            _osm_known[key] = bool(json.loads(meta.get("osm_layers") or "null") or (json.loads(meta.get("counts") or "null") or {}).get("osm"))
+        except (sqlite3.Error, ValueError, AttributeError):
+            _osm_known[key] = False
+    return _osm_known[key]
+
+
+def credit_of(city: C.City, layers: dict | None = None) -> str:
+    """The credit of a city's map data, its sentences with their codes. Berlin names OpenStreetMap where its layers are in
+    the answer `layers`, as before; another city wherever its store holds OpenStreetMap layers."""
+    osm = any((layers or {}).get(k) for k in KEYS["furniture"]) if city is C.BERLIN else osm_in_store(store_of(city))
+    return T.joined("; ", [city.credit, city.credit_osm]) if osm else city.credit
+
+
+def kept_group(folder: Path, g: str, city: C.City) -> Path | None:
+    """The file of a group kept in a box's folder, or None. Another city's is made from its store: one older than the
+    store does not count."""
+    f = folder / f"{g}.json"
+    if not f.exists():
+        return None
+    if city is not C.BERLIN:
+        try:
+            if f.stat().st_mtime < store_of(city).stat().st_mtime:
+                return None
+        except OSError:
+            pass
+    return f
+
+
 # ── the frame ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def to_frame(e: float, n: float) -> list[int]:
-    """A point in EPSG:25833 as the scene's integer decimetres (x east, y south)."""
-    return [round((e - S.E0) * 10), round(-(n - S.N0) * 10)]
+def to_frame(e: float, n: float, city: C.City = C.BERLIN) -> list[int]:
+    """A point in the city's UTM zone as its scene's integer decimetres (x east, y south)."""
+    return [round((e - city.e0) * 10), round(-(n - city.n0) * 10)]
 
 
-# ETRS89 / UTM zone 33N (EPSG:25833) and geographic degrees (GRS80; the Krueger series to n^3, well under a millimetre
-# here): the Overpass API asks and answers in latitude and longitude
-_A, _F, _K0, _L0 = 6378137.0, 1 / 298.257222101, 0.9996, math.radians(15.0)
-_N = _F / (2 - _F)
-_AA = _A / (1 + _N) * (1 + _N ** 2 / 4 + _N ** 4 / 64)
-_ALPHA = (_N / 2 - 2 * _N ** 2 / 3 + 5 * _N ** 3 / 16, 13 * _N ** 2 / 48 - 3 * _N ** 3 / 5, 61 * _N ** 3 / 240)
-_BETA = (_N / 2 - 2 * _N ** 2 / 3 + 37 * _N ** 3 / 96, _N ** 2 / 48 + _N ** 3 / 15, 17 * _N ** 3 / 480)
-_DELTA = (2 * _N - 2 * _N ** 2 / 3 - 2 * _N ** 3, 7 * _N ** 2 / 3 - 8 * _N ** 3 / 5, 56 * _N ** 3 / 15)
+# ETRS89 / UTM and geographic degrees, for the Overpass API, which asks and answers in latitude and longitude: cities.py
+# (the zone is the city's; Berlin's, 33, when none is given)
+utm_of, latlon_of = C.utm_of, C.latlon_of
 
 
-def utm_of(lat: float, lon: float) -> tuple[float, float]:
-    """(easting, northing) in EPSG:25833 of a point in degrees."""
-    phi, dl = math.radians(lat), math.radians(lon) - _L0
-    c = 2 * math.sqrt(_N) / (1 + _N)
-    t = math.sinh(math.atanh(math.sin(phi)) - c * math.atanh(c * math.sin(phi)))
-    xi, eta = math.atan2(t, math.cos(dl)), math.atanh(math.sin(dl) / math.sqrt(1 + t * t))
-    e = eta + sum(a * math.cos(2 * j * xi) * math.sinh(2 * j * eta) for j, a in enumerate(_ALPHA, 1))
-    n = xi + sum(a * math.sin(2 * j * xi) * math.cosh(2 * j * eta) for j, a in enumerate(_ALPHA, 1))
-    return 500000.0 + _K0 * _AA * e, _K0 * _AA * n
-
-
-def latlon_of(e: float, n: float) -> tuple[float, float]:
-    """(latitude, longitude) in degrees of a point in EPSG:25833."""
-    xi, eta = n / (_K0 * _AA), (e - 500000.0) / (_K0 * _AA)
-    xi1 = xi - sum(b * math.sin(2 * j * xi) * math.cosh(2 * j * eta) for j, b in enumerate(_BETA, 1))
-    eta1 = eta - sum(b * math.cos(2 * j * xi) * math.sinh(2 * j * eta) for j, b in enumerate(_BETA, 1))
-    chi = math.asin(math.sin(xi1) / math.cosh(eta1))
-    phi = chi + sum(d * math.sin(2 * j * chi) for j, d in enumerate(_DELTA, 1))
-    return math.degrees(phi), math.degrees(_L0 + math.atan2(math.sinh(eta1), math.cos(xi1)))
-
-
-def _ring(coords) -> list[int]:
+def _ring(coords, city: C.City = C.BERLIN) -> list[int]:
     out: list[int] = []
     for c in coords:
-        out += to_frame(c[0], c[1])
+        out += to_frame(c[0], c[1], city)
     if len(out) >= 4 and out[:2] == out[-2:]:
         out = out[:-2]
     return out
 
 
-def _polys(g, clip, tol: float = 0.0) -> list[list[list[int]]]:
+def _polys(g, clip, tol: float = 0.0, city: C.City = C.BERLIN) -> list[list[list[int]]]:
     """A (multi)polygon clipped to the box and simplified: a list of polygons, each a list of rings."""
     g = g.intersection(clip)
     if tol:
@@ -170,32 +202,32 @@ def _polys(g, clip, tol: float = 0.0) -> list[list[list[int]]]:
     for p in getattr(g, "geoms", [g]):
         if p.geom_type != "Polygon" or p.is_empty or p.area < 0.5:
             continue
-        rings = [_ring(p.exterior.coords)] + [_ring(i.coords) for i in p.interiors if len(i.coords) > 3]
+        rings = [_ring(p.exterior.coords, city)] + [_ring(i.coords, city) for i in p.interiors if len(i.coords) > 3]
         rings = [r for r in rings if len(r) >= 6]
         if rings:
             out.append(rings)
     return out
 
 
-def _lines(g, clip) -> list[list[int]]:
+def _lines(g, clip, city: C.City = C.BERLIN) -> list[list[int]]:
     g = g.intersection(clip)
     out = []
     for ln in getattr(g, "geoms", [g]):
         if ln.geom_type == "LineString" and ln.length > 0.2:
-            out.append([v for c in ln.coords for v in to_frame(c[0], c[1])])
+            out.append([v for c in ln.coords for v in to_frame(c[0], c[1], city)])
     return out
 
 
 # ── the groups from GeoJSON features (the WFS) or from rows (the GeoPackages) ───────────────────────────────────────────
 
-def footprints_of(geoms, clip) -> dict:
+def footprints_of(geoms, clip, city: C.City = C.BERLIN) -> dict:
     out = []
     for g in geoms:
-        out += _polys(g, clip, 0.05)
+        out += _polys(g, clip, 0.05, city)
     return {"bld": out}
 
 
-def plots_of(items, clip) -> dict:
+def plots_of(items, clip, city: C.City = C.BERLIN) -> dict:
     """`items`: (geometry, zae, nen, afl) per plot. The boundaries once each, a label per plot of at least 30 m2 in the
     box: [number, x, y, official area m2, drawn area m2] at a point inside the plot."""
     from shapely.ops import linemerge, unary_union
@@ -212,20 +244,20 @@ def plots_of(items, clip) -> dict:
             continue
         rp = c.representative_point()
         lab = str(zae) + (f"/{nen}" if nen else "")
-        labels.append([lab, *to_frame(rp.x, rp.y), int(round(float(afl or 0))), round(c.area)])
-    return {"parE": _lines(edges, clip), "parL": labels}
+        labels.append([lab, *to_frame(rp.x, rp.y, city), int(round(float(afl or 0))), round(c.area)])
+    return {"parE": _lines(edges, clip, city), "parL": labels}
 
 
-def streets_of(by_name: dict, clip) -> dict:
+def streets_of(by_name: dict, clip, city: C.City = C.BERLIN) -> dict:
     from shapely.ops import unary_union
     out = {}
     for name, _, _ in GROUPS["streets"]:
         gs = [g.buffer(0) for g in by_name.get(name, [])]
-        out[f"sb_{name}"] = _polys(unary_union(gs), clip, 0.1) if gs else []
+        out[f"sb_{name}"] = _polys(unary_union(gs), clip, 0.1, city) if gs else []
     return out
 
 
-def names_of(items, clip, every_m: float = 140.0) -> dict:
+def names_of(items, clip, every_m: float = 140.0, city: C.City = C.BERLIN) -> dict:
     """`items`: (line geometry, street name). Each street's pieces merged; on every piece of at least 50 m inside the box
     (20 m in from its edge) a name every about `every_m` metres: [name, x, y, angle in degrees on the unturned map
     (y down), between -90 and 90]."""
@@ -254,7 +286,7 @@ def names_of(items, clip, every_m: float = 140.0) -> dict:
                     if ang < -90:
                         ang += 180
                     p = piece.interpolate(t * L)
-                    names.append([name, *to_frame(p.x, p.y), round(ang, 1)])
+                    names.append([name, *to_frame(p.x, p.y, city), round(ang, 1)])
     return {"strN": names}
 
 
@@ -285,7 +317,7 @@ def _num(v) -> float | None:
     return f if math.isfinite(f) and f > 0 else None
 
 
-def trees_of(items, clip) -> dict:
+def trees_of(items, clip, city: C.City = C.BERLIN) -> dict:
     """`items`: (point, crown diameter in m) or (point, crown diameter in m, height in m, class) per tree. The trees in the
     box, each [x, y, crown diameter in dm, height in dm, class]; a tree without a diameter gets 4 m, a diameter is kept
     within 1 and 30 m; a height outside 1 to 60 m is not given (0)."""
@@ -296,11 +328,11 @@ def trees_of(items, clip) -> dict:
         dm = _num(d) or 4.0
         h = _num(rest[0]) if rest else None
         cls = int(rest[1]) if len(rest) > 1 and rest[1] in (0, 1, 2) else 0
-        out.append([*to_frame(g.x, g.y), round(10 * min(30.0, max(1.0, dm))), round(10 * h) if h and 1.0 <= h <= 60.0 else 0, cls])
+        out.append([*to_frame(g.x, g.y, city), round(10 * min(30.0, max(1.0, dm))), round(10 * h) if h and 1.0 <= h <= 60.0 else 0, cls])
     return {"tr": out}
 
 
-def furniture_of(elements, clip) -> dict:
+def furniture_of(elements, clip, city: C.City = C.BERLIN) -> dict:
     """The Overpass answer's elements (`out geom`): benches (nodes with amenity=bench) as [x, y], playgrounds (ways with
     leisure=playground, closed) as polygons, all within the box."""
     from shapely.geometry import Point, Polygon
@@ -308,34 +340,34 @@ def furniture_of(elements, clip) -> dict:
     for el in elements:
         tags = el.get("tags") or {}
         if el.get("type") == "node" and tags.get("amenity") == "bench" and "lat" in el:
-            e, n = utm_of(el["lat"], el["lon"])
+            e, n = utm_of(el["lat"], el["lon"], city.zone)
             if clip.contains(Point(e, n)):
-                benches.append(to_frame(e, n))
+                benches.append(to_frame(e, n, city))
         elif el.get("type") == "way" and tags.get("leisure") == "playground":
-            pts = [utm_of(q["lat"], q["lon"]) for q in el.get("geometry") or [] if q]
+            pts = [utm_of(q["lat"], q["lon"], city.zone) for q in el.get("geometry") or [] if q]
             if len(pts) >= 4 and pts[0] == pts[-1]:
-                grounds += _polys(Polygon(pts).buffer(0), clip, 0.1)
+                grounds += _polys(Polygon(pts).buffer(0), clip, 0.1, city)
     return {"bn": benches, "pg": grounds}
 
 
-def build_group(group: str, raw: dict[str, dict], clip) -> dict:
+def build_group(group: str, raw: dict[str, dict], clip, city: C.City = C.BERLIN) -> dict:
     """One group from its WFS answers (`raw`: name to the GeoJSON FeatureCollection)."""
     from shapely.geometry import shape
     if group in OSM_GROUPS:
-        return furniture_of(raw["osm"]["elements"], clip)
+        return furniture_of(raw["osm"]["elements"], clip, city)
     feats = {name: raw[name].get("features") or [] for name, _, _ in GROUPS[group]}
     if group == "footprints":
-        return footprints_of([shape(f["geometry"]) for f in feats["gebaeude"]], clip)
+        return footprints_of([shape(f["geometry"]) for f in feats["gebaeude"]], clip, city)
     if group == "plots":
         return plots_of([(shape(f["geometry"]), f["properties"].get("zae"), f["properties"].get("nen"), f["properties"].get("afl"))
-                         for f in feats["flurstuecke"]], clip)
+                         for f in feats["flurstuecke"]], clip, city)
     if group == "streets":
-        return streets_of({n: [shape(f["geometry"]) for f in fs] for n, fs in feats.items()}, clip)
+        return streets_of({n: [shape(f["geometry"]) for f in fs] for n, fs in feats.items()}, clip, city)
     if group == "trees":
         return trees_of([(shape(f["geometry"]) if f.get("geometry") else None, (f.get("properties") or {}).get("kronedurch"),
                           (f.get("properties") or {}).get("baumhoehe"), crown_class(f.get("properties")))
-                         for fs in feats.values() for f in fs], clip)
-    return names_of([(shape(f["geometry"]), f["properties"].get("strassenname")) for f in feats["strassenabschnitte"]], clip)
+                         for fs in feats.values() for f in fs], clip, city)
+    return names_of([(shape(f["geometry"]), f["properties"].get("strassenname")) for f in feats["strassenabschnitte"]], clip, city=city)
 
 
 # ── the WFS ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -389,7 +421,6 @@ def fetch_group(group: str, bbox) -> dict[str, dict]:
 
 def store_ready(path=None) -> bool:
     """Whether the local ground store is there and has the format this code reads."""
-    import sqlite3
     p = Path(path or STORE)
     if not p.is_file():
         return False
@@ -408,7 +439,6 @@ def local_group(group: str, bbox, path=None) -> dict[str, dict]:
     """One group for the box from the local store, in the shape `fetch_group` gives: a GeoJSON FeatureCollection per
     WFS name, or `{"osm": {"elements": [...]}}` for an OSM group. A feature is in when its box meets `bbox` (as the
     WFS's bbox filter); `build_group` clips."""
-    import sqlite3
     names = ["osm"] if group in OSM_GROUPS else [n for n, _, _ in GROUPS[group]]
     con = sqlite3.connect(f"file:{Path(path or STORE).as_posix()}?mode=ro", uri=True)
     try:
@@ -435,8 +465,6 @@ def local_group(group: str, bbox, path=None) -> dict[str, dict]:
 
 def _gpkg_rows(path, table: str, cols: str, bbox):
     """Rows of a GeoPackage table whose box meets `bbox`, each with its geometry (shapely) last."""
-    import sqlite3
-
     from shapely import wkb
     con = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
     try:
@@ -528,26 +556,28 @@ def _osm_layers(key: str, g: str, bbox, clip, folder) -> dict | None:
     return layers
 
 
-def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
+def ground(x: float, z: float, r: float = R_DEFAULT, city: C.City = C.BERLIN) -> dict:
     """The ground layers of the box around the scene point (x, z): every group from the cache, else from the local
     store of the whole city when it is there (T031; then nothing is asked over the network), else the WFS (then kept;
-    only with STC_GROUND_ONLINE=1, `online`), else (footprints and plots) the GeoPackages, else named missing."""
+    only with STC_GROUND_ONLINE=1, `online`), else (footprints and plots) the GeoPackages, else named missing. The
+    services and the GeoPackages are Berlin's; another city has its store and its cache."""
+    berlin = city is C.BERLIN
     from shapely.geometry import box
     cx, cz, rr, key = box_key(x, z, r)
-    e, n = S.E0 + cx, S.N0 - cz
+    e, n = city.e0 + cx, city.n0 - cz
     bbox = (e - rr, n - rr, e + rr, n + rr)
     clip = box(*bbox)
-    folder = ground_dir() / key
+    folder = ground_dir_of(city) / key
     with _locks_guard:
-        lock = _locks[key]
-    out: dict = {"x": cx, "z": cz, "r": rr, "unit": "dm", "origin": [S.E0, S.N0], "licence": LICENCE}
+        lock = _locks[(city.id, key)]
+    out: dict = {"x": cx, "z": cz, "r": rr, "unit": "dm", "origin": [city.e0, city.n0], "licence": city.credit}
     sources: dict[str, str] = {}
     stale: dict[str, dict] = {}
     with lock:
         todo = []
         for g in ALL_GROUPS:
-            f = folder / f"{g}.json"
-            if f.exists():
+            f = kept_group(folder, g, city)
+            if f is not None:
                 try:
                     layers = json.loads(f.read_text(encoding="utf-8"))
                     if g == "trees" and any(len(t) < TREE_FIELDS for t in layers.get("tr") or []):
@@ -559,13 +589,19 @@ def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
                 except (OSError, ValueError):
                     pass
             todo.append(g)
-        net = online()
-        if todo and store_ready():
+        net = online() and berlin
+        if todo and store_ready(store_of(city)):
             # T031: the whole city is on this computer; no request leaves it
             for g in todo:
                 if g in stale:
                     stale.pop(g)
-                out.update(build_group(g, local_group(g, bbox), clip))
+                layers = build_group(g, local_group(g, bbox, store_of(city)), clip, city)
+                if not berlin:      # kept for the 3D view's boxes (site_stream.ground_cached)
+                    try:
+                        _keep(folder, g, layers)
+                    except OSError:
+                        pass        # (a folder that cannot be written: made again the next time)
+                out.update(layers)
                 sources[g] = "local"
             todo = []
         osm = [g for g in todo if g in OSM_GROUPS] if net else []
@@ -591,7 +627,7 @@ def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
                     out.update(stale[g])
                     sources[g] = "cache"
                     continue
-                layers = offline_group(g, bbox, clip)
+                layers = offline_group(g, bbox, clip) if berlin else None
                 if layers is not None:
                     out.update(layers)
                     sources[g] = "gpkg"
@@ -604,8 +640,7 @@ def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
     for g in missing:
         for k in KEYS[g]:
             out[k] = []
-    if any(out.get(k) for k in KEYS["furniture"]):
-        out["licence"] = LICENCE_BOTH
+    out["licence"] = credit_of(city, out)
     out["licence_codes"] = T.messages_of(out["licence"])
     out["sources"] = sources
     out["missing"] = missing
@@ -616,7 +651,8 @@ def ground(x: float, z: float, r: float = R_DEFAULT) -> dict:
 
 # ── the route ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def _site_ground(query, body):
+@S.per_city
+def _site_ground(query, body, city: C.City):
     try:
         x, z = float(S._q(query, "x")), float(S._q(query, "z"))
         r = float(S._q(query, "r", R_DEFAULT) or R_DEFAULT)
@@ -624,7 +660,7 @@ def _site_ground(query, body):
         return 400, {"error": "x and z (scene metres) are needed"}
     if not all(math.isfinite(v) for v in (x, z, r)):
         return 400, {"error": "x, z and r must be numbers"}
-    return 200, ground(x, z, r)
+    return 200, ground(x, z, r, city)
 
 
 # H370: called without the app's lock (stc.serve.app): `ground` keeps a lock per box itself, and while the WFS or the

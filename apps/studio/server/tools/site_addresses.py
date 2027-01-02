@@ -10,6 +10,9 @@ it most. Writes `apps/studio/web/public/sites/<site>/addresses.json`. A larger p
     python tools/site_addresses.py --site berlin-demonstrator
     python tools/site_addresses.py --site berlin-demonstrator --point 392795.95 5825964.65 --radius 300
     python tools/site_addresses.py --index      # all of Berlin into <Berlin data>/cache/addresses.sqlite (R29)
+    python tools/site_addresses.py --index --city munich      # another city (stc_studio/cities.py) from its own
+                                                # ground/gebaeude.gpkg (or --gpkg): a table `gebaeude` with the columns
+                                                # uuid, namlag and geom, as Berlin's, in the city's UTM zone
 
 Reads only; writes only the output file. Needs shapely and numpy.
 """
@@ -184,7 +187,7 @@ def build(site: str, point: tuple[float, float], radius: float, gpkg: Path, mode
     }
 
 
-def build_index(gpkg: Path, out: Path) -> dict:
+def build_index(gpkg: Path, out: Path, source: str = SOURCE, licence: str = LICENCE) -> dict:
     """The search index over all of Berlin (R29): one row per street and house number of every footprint with an
     address, with a point inside its footprint (EPSG:25833) and the folded street (`skey`, words run together) and
     number (`num`) the server's `site_search` matches by prefix (apps/studio/server/src/stc_studio/site.py)."""
@@ -220,7 +223,7 @@ def build_index(gpkg: Path, out: Path) -> dict:
     con.executemany("INSERT INTO addr VALUES (?,?,?,?,?,?,?,?)", batch)
     n_rows = len(batch)
     con.execute("CREATE INDEX addr_key ON addr (skey, num)")
-    meta = {"format": "stc-site-address-index@1", "source": SOURCE + f" ({gpkg.name})", "licence": LICENCE, "footprints_with_address": str(len(rows)),
+    meta = {"format": "stc-site-address-index@1", "source": source + f" ({gpkg.name})", "licence": licence, "footprints_with_address": str(len(rows)),
             "addresses": str(n_rows), "texts_repaired": str(fixed), "made_by": "tools/site_addresses.py --index"}
     con.executemany("INSERT INTO meta VALUES (?,?)", list(meta.items()))
     con.commit()
@@ -236,22 +239,31 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--site", default="berlin-demonstrator", choices=sorted(SITES))
     ap.add_argument("--point", nargs=2, type=float, metavar=("E", "N"), help="centre, EPSG:25833 (default: the site's origin)")
     ap.add_argument("--radius", type=float, help="metres (default: the site model's radius)")
-    ap.add_argument("--gpkg", type=Path, default=GPKG)
+    ap.add_argument("--gpkg", type=Path, help="default: ground/gebaeude.gpkg of the city's map data")
     ap.add_argument("--model", type=Path, help="the site model (default: apps/studio/web/public/sites/<site>/context.glb)")
     ap.add_argument("--out", type=Path, help="default: apps/studio/web/public/sites/<site>/addresses.json")
     ap.add_argument("--index", action="store_true", help="build the index of all of Berlin for the server's search instead")
+    ap.add_argument("--city", default="berlin", help="with --index: the city (default berlin; stc_studio/cities.py)")
     a = ap.parse_args(argv)
     if a.index:
         sys.path.insert(0, str(ROOT / "src"))
-        from stc_studio.site import index_path
-        out = a.out or index_path()
-        print(f"{out}: {build_index(a.gpkg, out)}")
+        from stc_studio import cities, site
+        try:
+            city = cities.city(a.city)
+        except ValueError as e:
+            ap.error(str(e))
+        out = a.out or site.index_of(city)
+        gpkg = a.gpkg or site.gpkg_of(city)
+        words = {} if city is cities.BERLIN else {"source": f"building footprints with addresses, {city.name['en']}", "licence": str(city.credit)}
+        print(f"{out}: {build_index(gpkg, out, **words)}")
         return 0
+    if a.city != "berlin":
+        ap.error("--city goes with --index: a site's own address file is made for Berlin's site only")
     point = tuple(a.point) if a.point else SITES[a.site]["origin"]
     radius = a.radius or SITES[a.site]["radius"]
     model = a.model or ROOT / "apps/studio/web/public/sites" / a.site / "context.glb"
     out = a.out or ROOT / "apps/studio/web/public/sites" / a.site / "addresses.json"
-    doc = build(a.site, point, radius, a.gpkg, model)
+    doc = build(a.site, point, radius, a.gpkg or GPKG, model)
     out.write_bytes((json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
     print(f"{out}: {doc['counts']}")
     return 0

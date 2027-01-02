@@ -1035,7 +1035,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // IN118, IN120 (H355): the one address search stands in the Building tab; "Find another building" (the tab's card or
   // the canvas) turns the city to search, opens the tab and puts the cursor into the search
   const findBuilding = () => { siteView.search(); openBuildingTab(); requestAnimationFrame(focusSearch); };
-  const briefBt = { changed, count: `${bState.set}/${bState.total}`, onFind: findBuilding, onSearch: siteView.search, onGrid: siteView.grid, layer, onLayer: setLayer, facts: { hasSubdivision: !!opened?.current, nextVersion } };
+  const briefBt = { changed, count: `${bState.set}/${bState.total}`, onFind: findBuilding, onSearch: siteView.search, city: siteView.city, onCity: siteView.lookAt, onGrid: siteView.grid, layer, onLayer: setLayer, facts: { hasSubdivision: !!opened?.current, nextVersion } };
   const briefMark = <BriefMark ready={bState.ready} missing={bState.count} changed={!!changed} />;
   const onNeeds = (t: "building" | "mix") => {
     setBriefTab(t);

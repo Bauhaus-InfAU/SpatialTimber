@@ -4,6 +4,7 @@
 // in 3D in search mode (an address chosen while the view still turns waits for it). It also carries "focus the search"
 // from the canvas's "Find another building" to the tab's field, and the tab's "Set in 3D" (the cutting plane) to the scene. No React and no three.js here.
 import type { Address } from "./addresses";
+import type { CityId } from "./sites";
 
 type Listener = () => void;
 
@@ -17,15 +18,30 @@ export function postAddress(a: Address): void {
   for (const f of chooseListeners) f();
 }
 
-/** The address waiting for the scene, taken once (null when none). */
-export function takeAddress(): Address | null {
+/** The address waiting for the scene of `city`, taken once (null when none, or when it lies in another city: it waits for
+ *  that city's scene). */
+export function takeAddress(city: CityId): Address | null {
+  if (!hasAddress(city)) return null;
   const a = pending;
   pending = null;
   return a;
 }
 
-/** Whether an address waits for the scene. */
-export const hasAddress = (): boolean => pending !== null;
+/** Whether an address waits for the scene of `city`. */
+export const hasAddress = (city: CityId): boolean => pending !== null && (pending.city ?? "berlin") === city;
+
+/** A city chosen in the tab with no building picked there: its scene opens at the city's home, wherever the view stood in
+ *  it before (site/SiteScene.tsx keeps one orbit per city). */
+let home: CityId | null = null;
+export function postHome(city: CityId): void {
+  home = city;
+}
+/** Whether `city` was chosen so, taken once. */
+export function takeHome(city: CityId): boolean {
+  if (home !== city) return false;
+  home = null;
+  return true;
+}
 
 /** The scene listens for a new address. Returns the unsubscribe. */
 export function onAddress(f: Listener): () => void {
