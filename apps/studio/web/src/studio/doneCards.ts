@@ -1,14 +1,14 @@
 // The message a task leaves in the chat when it ends while the page is open, without React: what was made and its result
 // in one sentence, with "Show on the plan" and "Use this design" where they apply; a task that failed or was stopped says
 // so. The cards are the page's own (ui/useDoneCards.ts): chat.json keeps nothing of them, so a reload brings none back.
-// Every fact is the task's own: the plans and their check from its sheet (`job_sheet`), its error, its summary. "Meets
+// Every fact is the task's own: the plans and their check from its sheet (`job_sheet`), its error. "Meets
 // all criteria" is said only where the check says so: valid, its target met and no criteria line left not met.
 import { textsIn } from "@spatialtimber/ui/lang";
 import { CHAT } from "../texts/chat";
 import { titleSaid } from "../texts/titles";
 import { canDraw } from "./apartment";
 import type { AptDesigns, JobSheet, JobView } from "./contract";
-import { apartmentsText, isEnded, jobError, jobSummary, jobTitle } from "./jobs";
+import { apartmentsText, isEnded, jobError, jobTitle } from "./jobs";
 import { settingsNow } from "./settings";
 import { checkChip } from "./sheet";
 import type { CheckFields } from "./sheet";
@@ -31,16 +31,16 @@ export type DoneTone = "ok" | "plain" | "failed";
 const PLAN_KINDS = ["design", "archive"];
 const makesPlans = (job: JobView) => PLAN_KINDS.includes(job.kind);
 
-/** The interiors a Run placed: a task in the list like any other, but with up to three plans for every apartment. Its
- *  sheet is not read for the card (it is large, and the Run goes on with Walls); its own summary says what it did, the apartments no
- *  complying interior was found for included. */
-const isFill = (job: JobView) => job.title_code?.code === "job.title.fill";      // not-text: the server's code
+/** The interiors a Run placed: a task in the list, but the step bar says how the Run went. By the fill's number (F1):
+ *  the stored interiors the architect takes from an offer carry this title too until the server has given them their own. */
+const ofRun = (job: JobView) => job.title_code?.code === "job.title.fill" && /^F\d+$/.test(String(job.title_code.params?.run ?? ""));      // not-text: the server's code
 
-/** The tasks of `ended` that get a card: each once (`had`: the ones that had theirs), never the architect's own edits. */
-export const newlyDone = (ended: readonly JobView[], had: ReadonlySet<string>): JobView[] => ended.filter((j) => isEnded(j.state) && j.kind !== "edit" && !had.has(j.id));
+/** The tasks of `ended` that get a card: each once (`had`: the ones that had theirs), never the architect's own edits
+ *  nor a Run's placement. */
+export const newlyDone = (ended: readonly JobView[], had: ReadonlySet<string>): JobView[] => ended.filter((j) => isEnded(j.state) && j.kind !== "edit" && !ofRun(j) && !had.has(j.id));
 
 /** Whether the card needs the task's sheet: for the plans of a design or archive task, and a brief task's lines. */
-export const needsSheet = (job: JobView): boolean => job.state === "done" && !isFill(job) && (makesPlans(job) || job.kind === "brief");
+export const needsSheet = (job: JobView): boolean => job.state === "done" && (makesPlans(job) || job.kind === "brief");
 
 export function factsOf(sheet: JobSheet): DoneFacts {
   const plans = (sheet.result.plans ?? []).map((p): DonePlan => {
@@ -60,7 +60,6 @@ export function doneSentence({ job, facts }: DoneCard): string {
   const t = textsIn(CHAT);
   if (job.state === "failed") return t.doneFailed(jobError(job));
   if (job.state === "stopped") return t.doneStopped;
-  if (isFill(job)) return jobSummary(job);
   const names = settingsNow().names;
   if (job.kind === "brief" && facts) return t.doneLines(facts.lines, t.name(names, "knowledge"));
   if (!makesPlans(job)) return t.doneOther;
@@ -79,7 +78,6 @@ export function doneSentence({ job, facts }: DoneCard): string {
 export function doneTone({ job, facts }: DoneCard): DoneTone {
   if (job.state === "failed") return "failed";
   if (job.state !== "done") return "plain";
-  if (isFill(job)) return job.summary_codes?.some((c) => c?.code === "job.summary.fill.fallback") ? "plain" : "ok";      // not-text: the server's code
   if (!makesPlans(job)) return "ok";
   return facts?.plans.some((p) => p.allMet) ? "ok" : "plain";
 }

@@ -36,7 +36,13 @@ test("each ended task once, the architect's edits never; the sheet only where th
   assert.deepEqual(newlyDone(ended, new Set(["J4", "J5", "J7"])), []);
   assert.ok(needsSheet(job()) && needsSheet(job({ kind: "archive" })) && needsSheet(job({ kind: "brief" })));
   assert.ok(!needsSheet(job({ state: "failed" })) && !needsSheet(job({ kind: "research" })));
-  assert.ok(!needsSheet(job({ kind: "archive", title_code: { text: "Fill the apartments (F1)", code: "job.title.fill", params: { run: "F1" } } })), "a Run's placement: its large sheet is not read while the Run goes on");
+});
+
+test("a Run's placement gets no card, done or failed (the step bar says how the Run went); a design and a failed task do", () => {
+  const titled = (run: string) => ({ kind: "archive", title: `Fill the apartments (${run})`, title_code: { text: `Fill the apartments (${run})`, code: "job.title.fill", params: { run } } });
+  const ended = [job({ id: "J1", ...titled("F1") }), job({ id: "J2", state: "failed", ...titled("F12") }), job({ id: "J3" }), job({ id: "J4", kind: "archive", state: "failed" })];
+  assert.deepEqual(newlyDone(ended, new Set()).map((j) => j.id), ["J3", "J4"]);
+  assert.deepEqual(newlyDone([job({ id: "J6", ...titled("J5 offer") })], new Set()).map((j) => j.id), ["J6"], "the stored interiors taken from an offer are the architect's own task");
 });
 
 test("the words: what was made and the result, 'meets all criteria' only where the check says so", () => {
@@ -76,17 +82,10 @@ test("a failed or stopped task says so, without the colour of success", () => {
   assert.deepEqual(doneActions(failed, designs([row()])), { show: null, use: null, inUse: false });
 });
 
-test("the other kinds: a brief task's changes, a Run's placement by its own summary, a report by its sheet", () => {
+test("the other kinds: a brief task's changes, a report by its sheet", () => {
   const brief: DoneCard = { job: job({ kind: "brief" }), facts: factsOf(sheet([], [{}, {}])) };
   assert.match(doneSentence(brief), /^It proposes 2 changes to the /);
   assert.equal(doneSentence(card({ kind: "research" }, null)), "The result is on the task's sheet.");
-  const fill = (fallback: boolean) => card({
-    kind: "archive", title: "Fill the apartments (F1)", title_code: { text: "Fill the apartments (F1)", code: "job.title.fill", params: { run: "F1" } },
-    summary: "The fill F1 placed 15 interiors.", summary_codes: [{ text: "The fill F1 placed 15 interiors.", code: "job.summary.fill.chosen" }, ...(fallback ? [{ text: "x", code: "job.summary.fill.fallback" }] : [])],
-  }, null);
-  assert.equal(doneSentence(fill(false)), "The fill F1 placed 15 interiors.");
-  assert.equal(doneTone(fill(false)), "ok");
-  assert.equal(doneTone(fill(true)), "plain", "an apartment got an interior that does not comply");
 });
 
 test("in German", () => inGerman(() => {
