@@ -200,6 +200,8 @@ test("the texts follow the cities offered; with Berlin alone they are what they 
     assert.match(s[0].text, l === "en" ? /3D city model of Berlin or Munich and drag/ : /3D-Stadtmodell von Berlin oder München ein Bestandsgebäude/);
     for (const st of s) { assert.ok(st.text.length <= 500, `${l} ${st.title}: ${st.text.length}`); for (const x of st.steps ?? []) assert.ok(x.length <= 120, x); }
     assert.equal(studioHow(l, BOTH).sections.length, studioHow(l).sections.length);
+    const licence = (cs?: typeof BOTH) => studioHow(l, cs).sources.some((x) => x.url === "https://creativecommons.org/licenses/by/4.0/");
+    assert.deepEqual([licence(BOTH), licence()], [true, false], "the licence of Munich's map data stands among the sources where Munich is offered");
   }
 });
 

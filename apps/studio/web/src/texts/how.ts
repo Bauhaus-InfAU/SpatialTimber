@@ -317,4 +317,6 @@ export const HOW = texts({
   // ---- the studio's own links (links.ts) ---------------------------------------------------------------------------
   linkCode: ["The Design Studio's code", "Der Quellcode des Design Studio"],
   linkLibrary: ["The Design Studio's library", "Die Bibliothek des Design Studio"],
+  /** the licence of Munich's map data, among the sources where Munich is offered */
+  linkMunichData: ["Map data of Munich: Bayerische Vermessungsverwaltung, edited · CC BY 4.0", "Kartendaten von München: Bayerische Vermessungsverwaltung, bearbeitet · CC BY 4.0"],
 });

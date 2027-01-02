@@ -11,7 +11,7 @@ import { CannotDo, FactsTable, HowFacts, HowSplit, HowText, IoFigure, PROJECT_LI
 import type { HowPage, HowStage } from "@spatialtimber/ui";
 import { textsIn } from "@spatialtimber/ui/lang";
 import type { Lang } from "@spatialtimber/ui/lang";
-import { studioLinks } from "./links";
+import { munichDataLink, studioLinks } from "./links";
 import { EXAMPLE as E } from "./howExample";
 import { FigApartment, FigBuilding, FigFloors, FigInteriors, FigMix, FigSite, FigWalls, IO_PICTURES } from "./howFigures";
 import { HOW } from "./texts/how";
@@ -222,6 +222,7 @@ export function studioHow(l: Lang, cities: readonly CityId[] = ["berlin"]): HowP
       // PROJECT_LINKS (one source for their titles and addresses)
       ...PROJECT_LINKS.filter((x) => x.kind === "paper" && (x.title.startsWith(PAPER) || x.state === "live")),
       ...studioLinks(),
+      ...(cities.includes("munich") ? [munichDataLink()] : []),
     ],
   };
 }

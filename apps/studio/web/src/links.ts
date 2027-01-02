@@ -14,4 +14,9 @@ export function studioLinks(): Link[] {
     { kind: "code", title: en.linkLibrary, titleDe: de.linkLibrary, url: "https://github.com/Bauhaus-InfAU/SpatialTimber/tree/main/stc", address: "github.com/Bauhaus-InfAU/SpatialTimber › stc", state: "live" },
   ];
 }
+/** The licence of Munich's map data, which asks for its link beside the credit: in the sources of How it works where the
+ *  server offers Munich (the credit itself stands under the map). */
+export function munichDataLink(): Link {
+  return { kind: "data", title: textsIn(HOW, "en").linkMunichData, titleDe: textsIn(HOW, "de").linkMunichData, url: "https://creativecommons.org/licenses/by/4.0/", address: "creativecommons.org/licenses/by/4.0", state: "live" };
+}
 export const STUDIO_LINKS: Link[] = studioLinks();
