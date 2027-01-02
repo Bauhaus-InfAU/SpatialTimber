@@ -5,8 +5,9 @@ import { isCity } from "./sites";
 import type { CityId } from "./sites";
 
 /** One address: street and house number, a point inside its footprint (metres of its city's scene), the mesh of the site
- *  model, and its city (the block's own file names none: its site's). */
-export type Address = { a: string; s: string; n: string; x: number; z: number; b: string | null; city?: CityId };
+ *  model, its building in the city's data (`u`, from the server's search), and its city (the block's own file names none:
+ *  its site's). */
+export type Address = { a: string; s: string; n: string; x: number; z: number; b: string | null; u?: string; city?: CityId };
 export type AddressFile = { format: string; site: string; licence: string; addresses: Address[] };
 
 /** Lower case, umlauts and sharp s spelled out, "str." and "strasse" as one word, spaces folded. */

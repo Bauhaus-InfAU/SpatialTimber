@@ -1211,12 +1211,13 @@ function World(props: WorldProps & { scene: THREE.Group }) {
     // an address elsewhere in the city: load the buildings around it, select the one at the address, fly there
     chooseFar: async (a) => {
       if (busy.current) return null;
-      const near = areas.current.some((c) => Math.hypot(c.x - a.x, c.z - a.z) < c.r * 0.5);
-      const r = near ? null : await loadArea(a.x, a.z, a.a);
-      const hit = r?.hit ?? null;
+      // a building that stands there already, loaded around another address, is selected as it is
+      const there = a.u && (scene.getObjectByName(a.u) as THREE.Mesh | undefined)?.isMesh ? a.u : null;
+      const r = there ? null : await loadArea(a.x, a.z, a.a);
+      const hit = there ?? r?.hit ?? null;
       setPhase("pick");
       if (hit) { setSelected([hit]); requestAnimationFrame(() => flyTo([hit])); }
-      else { setSelected([]); flyToPoint(a.x, a.z); if (!near && r) { onLoading(textsIn(SITE).noBuildingAt(a.a)); window.setTimeout(() => onLoading(null), 4000); } }
+      else { setSelected([]); flyToPoint(a.x, a.z); if (r) { onLoading(textsIn(SITE).noBuildingAt(a.a)); window.setTimeout(() => onLoading(null), 4000); } }
       return hit;
     },
     // "Use this building" (picking refuses nothing, the project lead 2026-12-15): the roof at the plane's base and the
