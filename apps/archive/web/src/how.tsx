@@ -89,7 +89,7 @@ const IO_MORE = (
       { label: "The plan", value: "rooms on the grid", note: "every 0.625 m square given to a room, with its doors and openings; in the example living room, open kitchen, bedroom, children's room, bath and hall" },
       { label: "The outline", value: "the kind of each side", note: "facade, neighbour, stair core or public corridor" },
       { label: "The check", value: "24 of 24 met", note: "furniture score 97.6" },
-      { label: "The measures", value: "6, shown in this app", note: "efficiency 85 %, daylight 89 %, 0.49 windows per 10 m², 3 walk-through rooms, wet rooms 0 of 1, 1 shaft" },
+      { label: "The measures", value: "6, shown in this app", note: "efficiency 85 %, daylight 89 %, 0.49 windows per 10 m², 0 walk-through rooms, wet rooms 0 of 1, 1 shaft" },
       { label: "Who designed it", value: "Claude Opus", note: "in Claude Code; model, tool, reasoning effort (here low), the prompt as sent and the brief" },
       { label: "The run", value: "1.2 minutes", note: "155,698 tokens, US$ 0.35 recorded cost" },
     ]} />
@@ -144,7 +144,7 @@ const STEPS_MORE = (n: SetNames) => (
       { figure: ex1("win", "Windows on the example"), caption: "Windows per 10 m²: a window is every straight piece of a room's outside wall of at least 1.25 m. 4 windows on 82 m²: 0.49." },
     ]} />
     <HowFigureRow items={[
-      { figure: ex1("walk", "Walk-through rooms on the example"), caption: "Walk-through rooms: reached through a living, sleeping room or separate kitchen. The engine judges spaces: the hall is open to the living room, so 3 count." },
+      { figure: ex1("walk", "Walk-through rooms on the example"), caption: "Walk-through rooms: reached only through a living room, a sleeping room or a separate kitchen. A hall counts as a hall, also one open to the living room, as here: every room is entered from the hall, so 0 count." },
       { figure: ex1("wet", "Wet rooms on the example"), caption: "Wet rooms on the facade: the share of bathrooms and WCs with outside wall. The bath lies inside: 0 of 1." },
       { figure: ex1("shafts", "Shafts on the example"), caption: "Shafts: the fewest the apartment needs, each at a wall, every pipe within reach (WC 2.5 m, others 4 m, along walls). 1 here." },
     ]} />
@@ -217,7 +217,6 @@ const READ_MORE = (
 const LIMITS_MORE = (
   <CannotDo items={[
     { title: "No architect's review", text: "The designs were accepted by the checks alone. Only the 9 designs from Design Studio jobs were confirmed by a person." },
-    { title: "Walk-through counts spaces", text: "A hall open to the living room makes every room off it count, as in the example." },
     { title: "Windows are not designed", text: "Every straight piece of outside wall of at least 1.25 m counts as a window." },
     { title: "Walls follow the grid", text: "Wall thicknesses come from the grid (a 0.15 m panel), not a design; areas are the clear room areas." },
     { title: "Daylight is a distance", text: "The distance to a window in straight lines, not a lighting simulation: orientation and shading are not counted." },
@@ -265,7 +264,7 @@ export const archiveHow = (n: SetNames): HowItWorks => ({
     "Every design was judged by the checks; no architect reviewed each one.",
     "Interiors are drawn on a 0.625 m grid; walls and windows follow the grid.",
     `The measures and criteria are the project's own, not a building code check. The criteria set “${n.bav}” is the project's interpretation of those rules, not an official check.`,
-    "Most outlines have one interior, so a freely drawn outline often has none.",
+    "The interiors exist for 604 outlines, 229 of them (38 %) with a single interior, so a freely drawn outline often has none.",
   ],
   sources: [...ARCHIVE_LINKS, ARCHIVE_PAPER],
   more: { 2: IO_MORE, 3: STEPS_MORE(n), 4: ORIGIN_MORE(n), 5: READ_MORE, 6: LIMITS_MORE },

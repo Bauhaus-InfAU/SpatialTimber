@@ -27,7 +27,7 @@ const IO_MORE = (
       { label: "Der Grundriss", value: "Räume im Raster", note: "jedes Quadrat von 0,625 m einem Raum zugeordnet, mit Türen und Öffnungen; im Beispiel Wohnzimmer, offene Küche, Schlafzimmer, Kinderzimmer, Bad und Flur" },
       { label: "Der Umriss", value: "die Art jeder Seite", note: "Fassade, Nachbar, Treppenhauskern oder öffentlicher Flur" },
       { label: "Die Prüfung", value: "24 von 24 erfüllt", note: "Möblierbarkeit 97,6" },
-      { label: "Die Kennwerte", value: "6, in diesem Werkzeug gezeigt", note: "Flächeneffizienz 85 %, Belichtung 89 %, 0,49 Fenster je 10 m², 3 Durchgangszimmer, Nassräume 0 von 1, 1 Schacht" },
+      { label: "Die Kennwerte", value: "6, in diesem Werkzeug gezeigt", note: "Flächeneffizienz 85 %, Belichtung 89 %, 0,49 Fenster je 10 m², 0 Durchgangszimmer, Nassräume 0 von 1, 1 Schacht" },
       { label: "Wer ihn entwarf", value: "Claude Opus", note: "in Claude Code; Modell, Werkzeug, Denkaufwand (hier niedrig), der gesendete Prompt und die Vorgaben" },
       { label: "Der Lauf", value: "1,2 Minuten", note: "155.698 Tokens, 0,35 US$ erfasste Kosten" },
     ]} />
@@ -82,7 +82,7 @@ const STEPS_MORE = (n: SetNames) => (
       { figure: ex1("win", "Fenster am Beispiel"), caption: "Fenster je 10 m²: Ein Fenster ist jedes gerade Stück Außenwand eines Raums von mindestens 1,25 m. 4 Fenster auf 82 m²: 0,49." },
     ]} />
     <HowFigureRow items={[
-      { figure: ex1("walk", "Durchgangszimmer am Beispiel"), caption: "Durchgangszimmer: durch einen Wohn- oder Schlafraum oder eine abgetrennte Küche erreichbar. Die Engine beurteilt Bereiche: Der Flur ist zum Wohnzimmer offen, also zählen 3." },
+      { figure: ex1("walk", "Durchgangszimmer am Beispiel"), caption: "Durchgangszimmer: nur durch einen Wohn- oder Schlafraum oder eine abgetrennte Küche erreichbar. Ein Flur zählt als Flur, auch wenn er zum Wohnzimmer offen ist, wie hier: Jeder Raum wird vom Flur aus betreten, also zählen 0." },
       { figure: ex1("wet", "Nassräume am Beispiel"), caption: "Nassräume an der Außenwand: der Anteil der Bäder und WCs mit Außenwand. Das Bad liegt innen: 0 von 1." },
       { figure: ex1("shafts", "Schächte am Beispiel"), caption: "Schächte: die wenigsten, die die Wohnung braucht, jeder an einer Wand, jede Leitung in Reichweite (WC 2,5 m, sonst 4 m, entlang der Wände). Hier 1." },
     ]} />
@@ -155,7 +155,6 @@ const READ_MORE = (
 const LIMITS_MORE = (
   <CannotDo items={[
     { title: "Keine Prüfung durch Architekten", text: "Die Entwürfe wurden allein durch die Prüfungen angenommen. Nur die 9 Entwürfe aus Aufträgen des Design Studio hat eine Person bestätigt." },
-    { title: "Durchgangszimmer zählen Bereiche", text: "Ein Flur, der zum Wohnzimmer offen ist, lässt jeden Raum daran mitzählen, wie im Beispiel." },
     { title: "Fenster sind nicht entworfen", text: "Jedes gerade Stück Außenwand von mindestens 1,25 m zählt als Fenster." },
     { title: "Wände folgen dem Raster", text: "Wanddicken ergeben sich aus dem Raster (ein Element von 0,15 m), nicht aus dem Entwurf; Flächen sind lichte Raumflächen." },
     { title: "Belichtung ist ein Abstand", text: "Der Abstand zum Fenster in gerader Linie, keine Lichtsimulation: Ausrichtung und Verschattung zählen nicht." },
@@ -200,7 +199,7 @@ export const archiveHowDe = (n: SetNames): HowItWorks => ({
     "Jeder Entwurf wurde durch die Prüfungen beurteilt; kein Architekt hat jeden einzelnen geprüft.",
     "Die Grundrisse sind im Raster von 0,625 m gezeichnet; Wände und Fenster folgen dem Raster.",
     `Kennwerte und Kriterien sind die des Projekts, keine Prüfung nach Bauordnung. Der Kriteriensatz „${n.bav}“ ist die Auslegung der Bestimmungen durch das Projekt, keine amtliche Prüfung.`,
-    "Die meisten Umrisse haben einen Grundriss, ein frei gezeichneter Umriss hat daher oft keinen.",
+    "Die Grundrisse gibt es für 604 Umrisse, 229 davon (38 %) mit nur einem Grundriss; ein frei gezeichneter Umriss hat daher oft keinen.",
   ],
   sources: [...ARCHIVE_LINKS, ARCHIVE_PAPER],
   more: { 2: IO_MORE, 3: STEPS_MORE(n), 4: ORIGIN_MORE(n), 5: READ_MORE, 6: LIMITS_MORE },

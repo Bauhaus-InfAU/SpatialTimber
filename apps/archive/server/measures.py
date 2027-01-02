@@ -12,8 +12,8 @@ Two forms:
   Measured on demand (well under a second once the furniture is cached) and kept under `.state/measures/detail/`.
 
 Engines used, never edited: `stc.floorplan.tools` (run_measure without furniture, compute_measures, daylight_spaces) and
-`stc.evals.shafts` (analyse_apartment on the Furnisher's pieces, as the studio does). Walk-through rooms are the
-engine's own (plan2 judges spaces: a hall open to the living room counts every room behind it).
+`stc.evals.shafts` (analyse_apartment on the Furnisher's pieces, as the studio does). Walk-through rooms are read with a
+hall as a hall, also one open to the living room (`stc.floorplan.hallway`, as the Design Studio counts them).
 """
 from __future__ import annotations
 

@@ -24,7 +24,7 @@ CELL = G * G
 # the day rooms whose dark floor counts: the design rules' set (a kitchen too; the project lead, 2026-12-16)
 DAY = ("Living room", "Studio", "Bedroom", "Children", "Kitchen", "Open kitchen")
 DARK_M = 3.75
-DETAIL_VERSION = 5   # one interior's detail (2: the open kitchen's side; 3: open kitchens merged by their opening; 4: their windows joined;
+DETAIL_VERSION = 6   # 6: a hall open to the living room stays a hall (walk-through rooms); one interior's detail (2: the open kitchen's side; 3: open kitchens merged by their opening; 4: their windows joined;
                      # 5: the shared light spaces, kitchens counted)
 
 # public room names (English, short) and the ui room group of each archive room type
@@ -304,9 +304,17 @@ def _day_spaces(T, r) -> list:
     return LS.light_spaces(r, T.daylight_spaces(r))
 
 
+def _hall(cm: dict, plan: dict) -> dict:
+    """The values with a hall read as a hall, also one open to the living room (`stc.floorplan.hallway.read`; the
+    project lead, 2027-01-02): walk-through rooms as the Design Studio counts them. The stored values stay as they are."""
+    from ..floorplan import hallway as HW
+    return HW.read(cm, plan)
+
+
 def summary_of(iid: str, rec: dict, furniture=None, planj=None) -> dict:
     """The panel's and the plot's values of one interior (module docstring), with the rooms each concerns."""
     T, r, cm = _measured(rec["brief"], rec["plan"], rec.get("under"))
+    cm = _hall(cm, rec["plan"])
     V, L = cm["values"], cm.get("letters") or {}
     types = {x["char"]: x["type"] for x in r["meas"]["g"]["rooms"]}
     from ..evals import lightspace as LS
@@ -506,6 +514,7 @@ def shared_side(plan: dict, a: str, b: str) -> list:
 def detail_of(iid: str, rec: dict, planj: dict, furniture: dict | None) -> dict:
     """What the selected plan draws for each measure (module docstring), in the plan's metres, y up."""
     T, r, cm = _measured(rec["brief"], rec["plan"], rec.get("under"))
+    cm = _hall(cm, rec["plan"])
     V, L = cm["values"], cm.get("letters") or {}
     types = {x["char"]: x["type"] for x in r["meas"]["g"]["rooms"]}
     daylight = []
@@ -537,10 +546,10 @@ def detail_of(iid: str, rec: dict, planj: dict, furniture: dict | None) -> dict:
 # (`STC_ARCHIVE_ROWS` overrides), named by the archive store's and the tools' stamp; rebuilt when missing or stale, an
 # interior whose stored content (ckey) is unchanged keeps its row from the last file of the same tools. Two processes
 # building at once are safe: each writes a temp name and renames it in place (the last one wins, both are equal).
-ROWS_VERSION = 5   # 2: daylight with every open kitchen merged into the living room it opens onto; 3: windows joined across it;
+ROWS_VERSION = 6   # 6: a hall open to the living room stays a hall (`walk`, `walk_rooms`; `stc.floorplan.hallway`); 2: daylight with every open kitchen merged into the living room it opens onto; 3: windows joined across it;
                    # 4: the shared light spaces, kitchens counted, dark floor inside the walls; 5: the criteria sets
                    # (`meets`, `judged`, `under` per row, `sets` in the meta), measures of version 4 unchanged
-KEEP_FROM = (4, 5)   # the versions whose rows are kept by content key when a file is built (their measures are equal)
+KEEP_FROM = (6,)   # the versions whose rows are kept by content key when a file is built (their measures are equal)
 CRITERIA_KEYS = ("meets", "judged", "under")
 ROW_KEYS_EXTRA = ("eff", "day", "walk", "kitchen", "wet", "shafts")
 
