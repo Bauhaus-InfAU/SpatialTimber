@@ -959,6 +959,7 @@ def measure(d: Path, job: dict, run: dict, plans: dict) -> None:
     comparison of the design report with the review; and `<k>.values.json`, the plan's values document for the Numbers
     (`tools.measure_values`, every measure the tools know with their stamp; `<k>.measures.json` is it labelled with the
     job's measures file)."""
+    from stc.floorplan import hallway as HW
     from stc.floorplan import tools as TL
     from stc.floorplan import zones as Z
     _set(d, "measuring", child=None)
@@ -974,7 +975,7 @@ def measure(d: Path, job: dict, run: dict, plans: dict) -> None:
             try:
                 r = TL.run_measure(brief, plan, zl, files=files)      # judged under the job's ticked design rules (P2, P3)
                 comp = TL.compute_measures(brief, plan, r)
-                vals = TL.measure_values(brief, plan, zl, run=r, comp=comp, files=files)   # the Numbers' values of the design (AP16, H062)
+                vals = HW.read(TL.measure_values(brief, plan, zl, run=r, comp=comp, files=files), plan)   # the Numbers' values of the design (AP16, H062)
                 Q.dump(base / f"{k}.values.json", vals)
                 Q.dump(base / f"{k}.measures.json", TL.measure_lines(vals, files))
                 Q.dump(base / f"{k}.check.json", TL.check_plan(brief, plan, files, run=r, comp=comp))

@@ -1,7 +1,7 @@
 """What the studio is doing now, for `GET /api/health` (the hub's contract, docs/APP_CONTRACT.md).
 
-- `activity()`: the work of this process now, `{busy, text, progress, queue, since}`, or None when idle. Text in public
-  English. A fill is reported first ("Filling 24 apartments", its progress), else a structure run ("Checking the
+- `activity()`: the work of this process now, `{busy, text, text_de, progress, queue, since}`, or None when idle. Text in
+  public English, `text_de` the same in German (the home page shows the one of its language). A fill is reported first ("Filling 24 apartments", its progress), else a structure run ("Checking the
   structure"); `queue` counts the other runs of either kind.
 - `workers()`: the background processes the server started: the warm structure worker while it exists.
 
@@ -31,7 +31,9 @@ def activity() -> dict | None:
     if fills:
         r = fills[0]
         total, done = int(r.get("total") or 0), int(r.get("done") or 0)
-        out = {"busy": True, "text": f"Filling {total} apartments" if total else "Filling apartments",
+        one = total == 1
+        out = {"busy": True, "text": f"Filling {total} apartment{'' if one else 's'}" if total else "Filling apartments",
+               "text_de": f"{total} {'Wohnung wird' if one else 'Wohnungen werden'} gefüllt" if total else "Wohnungen werden gefüllt",
                "queue": len(fills) - 1 + checks}
         if total:
             out["progress"] = round(min(1.0, done / total), 3)
@@ -39,7 +41,7 @@ def activity() -> dict | None:
             out["since"] = r["since"]
         return out
     if checks:
-        return {"busy": True, "text": "Checking the structure", "queue": checks - 1}
+        return {"busy": True, "text": "Checking the structure", "text_de": "Das Tragwerk wird geprüft", "queue": checks - 1}
     return None
 
 

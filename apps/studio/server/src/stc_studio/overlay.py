@@ -126,7 +126,8 @@ class Design:
     def __init__(self, apartment: str, design: str | None, values: dict | None, plan: dict | None, brief: dict | None,
                  check: dict | None = None, draft: bool = False, preview: bool = False):
         self.apartment, self.design, self.draft, self.preview = apartment, design, draft, preview
-        self.doc = values if isinstance(values, dict) else {}
+        from stc.floorplan import hallway as HW
+        self.doc = HW.read(values, plan) if isinstance(values, dict) else {}      # a hall stays a hall
         self.V = self.doc.get("values") or {}
         self.lt = self.doc.get("letters") or {}
         self.plan = plan if isinstance(plan, dict) else {}
@@ -569,8 +570,8 @@ def _crossed(d: Design, g: Geo | None, chain: list, target: str) -> list:
     openings that is a day or sleeping room itself."""
     sp = g.spaces() if g else {}
 
-    def holds(x):
-        return any(d.type_of(o) in DAY or (d.type_of(o) in SLEEP_TYPES and o != target) for o in sp.get(x, (x,)))
+    def holds(x):                 # a hall stays a hall, also one open to the living room (`hallway`)
+        return d.type_of(x) != "Corridor" and any(d.type_of(o) in DAY or (d.type_of(o) in SLEEP_TYPES and o != target) for o in sp.get(x, (x,)))
     return [x for x in chain if holds(x)]
 
 
@@ -634,7 +635,7 @@ def _walk(d: Design, mark, t, files, g):
         # the rooms that make it a walk-through room: habitable, or (an open plan) in a space with a habitable room
         # that is not the room's own space (`plan2`'s rule)
         through = [x for x in chain if (d.type_of(x) in HABITABLE or any(d.type_of(o) in HABITABLE for o in sp.get(x, (x,))))
-                   and sp.get(x, (x,)) != sp.get(pl, (pl,))]
+                   and sp.get(x, (x,)) != sp.get(pl, (pl,)) and d.type_of(x) != "Corridor"]
         k = len(issues)
         words = f"{d.short(pl)}: through {PW.and_list([name(x) for x in through]) or 'a habitable room'}"
         studio = any(d.type_of(x) == "Studio" for x in through) and not has_hall

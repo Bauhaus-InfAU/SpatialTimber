@@ -123,6 +123,7 @@ test("the canvas's German says each sentence whole, in the glossary's words", ()
   assert.equal(coreName("Core 2", "de"), "Kern 2");
   assert.equal(coreName("Core 2", "en"), "Core 2");
   assert.equal(coreName("Nordkern", "de"), "Nordkern");
+  assert.deepEqual(shapesSaid([{ kind: "contour", name: "Contour 1" }, { kind: "contour", name: "Haus A" }, { kind: "core", name: "Core 2" }], "de").map((x) => x.name), ["Umriss 1", "Haus A", "Kern 2"]);
 });
 
 test("the canvas logic's words follow the language shown at the moment they are read", () => {

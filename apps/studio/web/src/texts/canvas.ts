@@ -28,11 +28,16 @@ export function coreName(name: string, l: Lang = getLang()): string {
   return l === "de" ? name.replace(/^Core (\d+)$/, "Kern $1") : name;
 }
 
-/** The building's shapes as her canvas is given them: she writes a core's name into the plan, so in German the cores go
- *  to her under their German names ("Kern 1"). English: the same list. Names never come back from her canvas (it
+/** An outline's name as the building gives it ("Contour 1"): German "Umriss 1"; a name of the visitor's own stays. */
+export function contourName(name: string, l: Lang = getLang()): string {
+  return l === "de" ? name.replace(/^Contour (\d+)$/, "Umriss $1") : name;
+}
+
+/** The building's shapes as her canvas is given them: she writes their names into the plan, so in German the cores and the
+ *  outlines go to her under their German names ("Kern 1", "Umriss 1"). English: the same list. Names never come back from her canvas (it
  *  answers with ids and points). */
 export function shapesSaid<T extends { kind: string; name: string }>(shapes: T[], l: Lang = getLang()): T[] {
-  return l === "de" ? shapes.map((x) => (x.kind === "core" ? { ...x, name: coreName(x.name, "de") } : x)) : shapes;
+  return l === "de" ? shapes.map((x) => ({ ...x, name: x.kind === "core" ? coreName(x.name, "de") : contourName(x.name, "de") })) : shapes;
 }
 
 type LayerId = "outline" | "cores" | "supports";

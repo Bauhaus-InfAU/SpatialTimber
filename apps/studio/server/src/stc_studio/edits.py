@@ -722,10 +722,11 @@ def measure(brief: dict, plan: dict, files: dict, zl: dict, png: Path | None = N
     the same run (`program_furniture`). The architect's own `furniture` part of the plan is read by none of them. The plan is
     judged under `files` throughout (the design rules of their ticked lines, `tools.effective_ruleset`), so its values
     hold the same verdict as its check."""
+    from stc.floorplan import hallway as HW
     TL = _tl()
     r = TL.run_measure(brief, plan, zl, files=files)
     comp = TL.compute_measures(brief, plan, r)
-    vals = TL.measure_values(brief, plan, zl, run=r, comp=comp, files=files)
+    vals = HW.read(TL.measure_values(brief, plan, zl, run=r, comp=comp, files=files), plan)
     out = {"values": vals, "measures": TL.measure_lines(vals, files), "check": TL.check_plan(brief, plan, files, run=r, comp=comp),
            "picture": None}
     if furniture:

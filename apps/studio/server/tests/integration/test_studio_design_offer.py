@@ -55,7 +55,7 @@ def env(tmp_path, monkeypatch):
     q.close()
 
 
-def propose(p, apts, turn_words="Design F1-02 and F1-03, bedrooms to the courtyard."):
+def propose(p, apts, turn_words="Design F1-02 and F1-03."):
     doc, probs = J.validate_proposal(p, JP.proposal(apartments=list(apts)))
     assert probs == [], probs
     jid = J.add_proposal(p, doc, 1)
@@ -141,6 +141,63 @@ def test_nothing_fits_and_words_skip_the_look(env, monkeypatch):
     assert d2["state"] == "skipped" and calls == [] and "design a new one" in d2["words"]
     assert DO.skip_words("Design F1-02 with the bedrooms south.") is None
     assert DO.skip_words("Don't use the archive for these") and DO.skip_words("new designs only please")
+
+
+def test_a_wish_is_designed_and_not_answered_from_the_archive(env, monkeypatch):
+    """The project lead, 2027-01-02: "design layout with loggia" was answered with stored interiors without a loggia."""
+    p = env
+    calls = []
+    monkeypatch.setattr(DO, "collect", lambda *a: calls.append(a) or {})
+    jid, _t = propose(p, [APT], turn_words="design  layout with loggia")
+    doc = DO.load(p, jid)
+    assert doc["state"] == "skipped" and doc["said"] == "with loggia" and calls == []
+    assert not [c for c in CH.option_cards(p) if c["id"] == f"{jid}-offer"]
+    (code,) = J.job_view(p, jid)["offer"]["words_code"]                # the job card says why, in the language shown
+    assert code["code"] == "offer.skipped.wish" and code["params"] == {"said": "with loggia"}
+
+
+@pytest.mark.parametrize("words", ["design F2-01", "Design F1-02 and F1-03.", "new layout for this apartment please",
+                                   "Please design all apartments on floor 2", "entwirf die Wohnung F2-01 neu", "", None])
+def test_a_plain_request_holds_no_wish(words):
+    assert DO.wish_words(words) is None
+
+
+@pytest.mark.parametrize("words, said", [("Design F1-02 with the bedrooms south.", "with the bedrooms south"),
+                                         ("entwirf F2-01 mit Loggia", "mit Loggia"), ("desgin new one", "desgin new one"),
+                                         ("a larger bath for F2-01", "larger bath for F2-01")])
+def test_a_wish_is_named(words, said):
+    assert DO.wish_words(words) == said
+
+
+def test_the_offer_card_has_its_codes(env, monkeypatch):
+    import stc.text as TX
+    p = env
+    monkeypatch.setattr(DO, "collect", fake_collect({APT: 1}))
+    jid, _t = propose(p, [APT, APT2])
+    wait_offer(p, jid)
+    (card,) = [c for c in CH.option_cards(p) if c["id"] == f"{jid}-offer"]
+    both = [(card["question"], card["question_code"])] + [(o[k], o[f"{k}_code"]) for o in card["options"] for k in ("title", "text")]
+    for text, codes in both:
+        assert all(c["code"] for c in codes) and " ".join(TX.say(c["code"], c["params"]) for c in codes) == text
+    assert "J1/" not in card["options"][0]["text"] and "1 stored interior fits and complies" in card["options"][0]["text"]
+
+
+@pytest.mark.parametrize("sx, sy, want", [
+    (1, -1, ["ab#", "aac"]), (-1, -1, ["#ba", "caa"]), (1, 1, ["aac", "ab#"]), (-1, 1, ["caa", "#ba"])])
+def test_the_picture_lies_as_the_apartment_on_the_canvas(sx, sy, want):
+    """The brief's own frame may be mirrored or turned against the building; the canvas shows the world, y downward."""
+    brief = {"outline": {"rows": ["..#", "..."]}, "edges": [{"kind": "facade", "side": "W", "line": 0, "from": 0, "to": 2}],
+             "entrance_wall": [{"side": "S", "line": 0, "from": 0, "to": 2}], "default_entrance": [[0.5, 0]],
+             "extra": {"canonical_frame": {"value": {"sx": sx, "sy": sy, "ox": 0, "oy": 0}}}}
+    plan = {"grid": ["ab#", "aac"], "doors": [{"room": "a", "from": "entrance", "at": [0.5, 0]}, {"room": "c", "from": "a", "at": [2, 0.5]}]}
+    b, q = DO.as_on_canvas(brief, plan)
+    fx, fy = sx < 0, sy > 0
+    assert q["grid"] == want and [r.replace("a", ".").replace("b", ".").replace("c", ".") for r in want] == b["outline"]["rows"]
+    assert q["doors"][0]["at"] == [2.5 if fx else 0.5, 2 if fy else 0] and q["doors"][1]["at"] == [1 if fx else 2, 1.5 if fy else 0.5]
+    assert b["edges"] == [{"kind": "facade", "side": "E" if fx else "W", "line": 3 if fx else 0, "from": 0, "to": 2}]
+    e = b["entrance_wall"][0]
+    assert (e["side"], e["line"], e["from"], e["to"]) == ("N" if fy else "S", 2 if fy else 0, 1 if fx else 0, 3 if fx else 2)
+    assert plan["grid"] == ["ab#", "aac"], "the plan itself stays as it is"
 
 
 def test_the_meter_is_named_above_60(env, monkeypatch):

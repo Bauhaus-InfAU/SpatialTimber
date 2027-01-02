@@ -226,7 +226,30 @@ def tools_stamp_id(queue: bool = True) -> str | None:
     return s["id"] if s else None
 
 
+_plan_memo: dict = {}
+
+
+def _hall(values, plan_file: Path):
+    """The values document with a hall read as a hall, also one open to the living room (`hallway.read`)."""
+    from stc.floorplan import hallway as HW
+    if not isinstance(values, dict):
+        return values
+    st, k = _stat(plan_file), str(plan_file)
+    m = _plan_memo.get(k)
+    if not (m and m[0] == st):
+        if len(_plan_memo) > 4000:
+            _plan_memo.clear()
+        m = _plan_memo[k] = (st, _read(plan_file))
+    return HW.read(values, m[1])
+
+
 def lookup(p, design: str, stamp_id: str | None, queue: bool = True) -> dict:
+    """`_lookup` with its values read by the hall rule."""
+    out = _lookup(p, design, stamp_id, queue)
+    return dict(out, values=_hall(out["values"], design_files(p, design)["plan"])) if out["values"] is not None else out
+
+
+def _lookup(p, design: str, stamp_id: str | None, queue: bool = True) -> dict:
     """{values, where ("result" | "cache" | None), stale, computing, error} of `design`: values of the current tools
     first (the cache, then the job's result), else older ones marked stale and computed again, else queued."""
     f = design_files(p, design)
@@ -250,7 +273,7 @@ def lookup(p, design: str, stamp_id: str | None, queue: bool = True) -> dict:
     elif queue and not W.busy(wk) and not (ws and ws["state"] == W.DONE):
         W.submit(wk, lambda: compute(p, design), W.BACKGROUND if cands else W.NORMAL)
         if W.inline():
-            return lookup(p, design, stamp_id, queue=False)
+            return _lookup(p, design, stamp_id, queue=False)
         ws = W.state(wk)
     computing = bool(ws) and ws["state"] in (W.QUEUED, W.RUNNING)
     if cands:
