@@ -2,7 +2,7 @@
 // ground (`site_ground`, the same box the map under the plan reads, asked once), the site's addresses. Read once per
 // site and kept for the page, so a change of a step or of the language asks nothing again.
 import { useEffect, useState } from "react";
-import { siteById } from "../site/sites";
+import { cityOfSite, siteById } from "../site/sites";
 import { loadAddresses } from "../site/addresses";
 import type { Address } from "../site/addresses";
 import type { AreaAnswer } from "../site/area";
@@ -24,9 +24,10 @@ export function readSite(s: SiteRef, at: readonly [number, number]): Promise<Sit
   const key = siteKey(s, at);
   let p = kept.get(key);
   if (!p) {
-    const area = fetch(`/api/studio/site_area?x=${at[0].toFixed(2)}&z=${at[1].toFixed(2)}&r=${AREA_R}`).then((r) => (r.ok ? (r.json() as Promise<AreaAnswer>) : Promise.reject(new Error(`site_area: HTTP ${r.status}`))));
+    const city = cityOfSite(s.id);
+    const area = fetch(`/api/studio/site_area?x=${at[0].toFixed(2)}&z=${at[1].toFixed(2)}&r=${AREA_R}&city=${city}`).then((r) => (r.ok ? (r.json() as Promise<AreaAnswer>) : Promise.reject(new Error(`site_area: HTTP ${r.status}`))));
     const list = siteById(s.id).addresses;
-    p = Promise.allSettled([area, fetchGround(s.anchor.x, s.anchor.z), list ? loadAddresses(list) : Promise.resolve([])]).then(([a, g, n]) => {
+    p = Promise.allSettled([area, fetchGround(city, s.anchor.x, s.anchor.z), list ? loadAddresses(list) : Promise.resolve([])]).then(([a, g, n]) => {
       const d: SiteData = { area: a.status === "fulfilled" && a.value.source !== "outside" ? a.value : null, ground: g.status === "fulfilled" ? g.value : null, addresses: n.status === "fulfilled" ? n.value : [] };
       if (!d.area && !d.ground) throw new Error("no map data");
       return d;

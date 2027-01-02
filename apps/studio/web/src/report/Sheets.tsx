@@ -8,7 +8,8 @@ import { useMemo } from "react";
 import { Mark, PROJECT, PartnerLogos, Wordmark, textsIn } from "@spatialtimber/ui";
 import type { Lang } from "@spatialtimber/ui/lang";
 import { APPS } from "@spatialtimber/ui";
-import { siteById } from "../site/sites";
+import { cityOfSite, siteById } from "../site/sites";
+import { BRIEF } from "../texts/brief";
 import { REPORT } from "../texts/report";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";
@@ -37,7 +38,8 @@ export function placeOf(input: ReportInput, site: SiteState, lang: Lang): { stre
   // the site's own name ("Berlin-Pankow") where the building is one of that site's, else the city
   const mine = new Set(s?.buildings ?? []);
   const known = site.state === "ready" && site.addresses.some((x) => x.b && mine.has(x.b));
-  const city = !s ? "" : known ? siteById(s.id).name.split(",")[0] : siteById(s.id).name.split(/[-,]/)[0];
+  const other = s ? cityOfSite(s.id) : "berlin";
+  const city = !s ? "" : other !== "berlin" ? textsIn(BRIEF, lang).cityName(other) : known ? siteById(s.id).name.split(",")[0] : siteById(s.id).name.split(/[-,]/)[0];
   const street = a?.street ?? "", numbers = a ? t.numbers(a.numbers) : "";
   return { street, numbers, city, line: [street, numbers].filter(Boolean).join(" ") };
 }
