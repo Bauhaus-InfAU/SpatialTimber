@@ -15,6 +15,7 @@
    - **Walls** estimates how hard every wall and slab works, and finds the inner walls that need not carry any load.
 3. **Look at the result** in *Plan* or *3D*. The measures are on the right.
 4. **Change it:** choose another option for a floor or an apartment, move walls by hand, or ask in the chat at the bottom.
+5. **Report** shows the design as drawing sheets: site plan, figures and one plan per storey. *Open PDF* and *Download PDF* make a file of it, in English or German.
 
 *Start over* clears the project you are in, after asking. Please do not use it in the projects prepared for the fair.
 
