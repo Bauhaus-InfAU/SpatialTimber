@@ -212,6 +212,21 @@ def stored_meas(brief: dict, plan: dict) -> dict:
     return {"apartment": {**g["apartment"], "furn2": {"score": afs.get("score")}}, "rooms": rooms, "doors": doors}
 
 
+def hall_walk(brief: dict, plan: dict, walk_rooms: list) -> list | None:
+    """The walk-through rooms with a hall read as a hall, also one open to the living room (`stc.floorplan.hallway`,
+    the Design Studio's rule since 2027-01-02): `walk_rooms` less the rooms counted for their hall only; None where the
+    rule changes nothing. Measured inside `one_furnishing`, so the Furnisher does not run again."""
+    from stc.floorplan import hallway as HW
+    TL = tools().TL
+    cm = TL.compute_measures(brief, plan, TL.run_measure(brief, plan))
+    doc = {"values": cm["values"], "letters": cm.get("letters") or {}}
+    got = HW.read(doc, plan)
+    if got is doc:
+        return None
+    keep = set((got["values"].get("walk-through-rooms") or {}).get("rooms") or [])
+    return [c for c in walk_rooms if c in keep]
+
+
 class one_furnishing:
     """The measures and the drawn furniture both ask `run_measure` for the same plan (stored_meas, then the archive's
     furniture_of): within this block the Furnisher runs once and the second asks get the first answer."""
@@ -250,10 +265,15 @@ def processed_of(brief: dict, r: dict, n: int) -> dict:
         rec = {"brief": brief, "plan": plan, "meas": stored_meas(brief, plan)}
         planj = t.AI.plan_of(rec)
         fu = t.AI.furniture_of(brief, plan)
-    summ = t.AI.summary_of(f"g{n}", rec, fu, planj)
+        summ = t.AI.summary_of(f"g{n}", rec, fu, planj)
+        walk = hall_walk(brief, plan, summ.get("walk_rooms") or [])
     # what the plan draws for each measure (daylight field, walk routes, shafts...): the archive's own detail_of,
     # the form ui's DaylightUnder and MeasureOverlay read (InteriorMeasures)
     detail = t.AI.detail_of(f"g{n}", rec, planj, fu)
+    if walk is not None:     # a hall stays a hall: the count, the tiles' colours and the drawn rooms by the same rule
+        summ = {**summ, "walk": len(walk), "walk_rooms": walk}
+        if isinstance(detail.get("walk"), dict):
+            detail = {**detail, "walk": {**detail["walk"], "rooms": [c for c in detail["walk"].get("rooms") or [] if c in walk]}}
     row = t.AI.summary_row(f"g{n}", {**rec, "brief": {**brief, "project": "generated"}})
     row = {**(row or {}), **summ, "furn": fu.get("score")}
     out.update(furnish_s=round(time.perf_counter() - t1, 2), plan=to_world(planj, fr), furniture=to_world(fu, fr),

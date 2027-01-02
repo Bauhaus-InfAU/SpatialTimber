@@ -62,6 +62,25 @@ def offline():
     finally:
         AI.rows = keep
     check(got == ["a", "b"], f"the comparison keeps only standard interiors ({got})")
+    # a hall stays a hall (the studio's rule, 2027-01-02): stc's own example, the hall b open to the living room f;
+    # the measuring stubbed, so only the reading is checked
+    plan = {"legend": {"a": "Bedroom", "b": "Corridor", "d": "Children", "e": "Bathroom", "f": "Living room", "z": "Loggia"},
+            "grid": ["aaaaee", "aaaaee", "bbbbbb", "ffffdd", "ffffdd", "zzffdd"],
+            "doors": [{"room": "b", "from": "entrance", "at": [0, 3.5]}, {"room": "a", "from": "b", "at": [1.5, 4]},
+                      {"room": "e", "from": "b", "at": [4.5, 4]}, {"room": "d", "from": "f", "at": [4, 1.5]},
+                      {"room": "z", "from": "f", "at": [0.5, 1]}],
+            "open": [{"rooms": ["b", "f"], "at": [x + 0.5, 3]} for x in range(4)]}
+    TL = worker.tools().TL
+    keep = TL.run_measure, TL.compute_measures
+    vals = {"walk-through-rooms": {"count": 3, "rooms": ["a", "d", "e"]}, "open-hall": {"halls_open_to_day_rooms": ["b"]}}
+    TL.run_measure, TL.compute_measures = (lambda *a, **k: {}), (lambda *a, **k: {"values": vals, "letters": {}})
+    try:
+        opened = worker.hall_walk({}, plan, ["a", "d", "e"])
+        vals["open-hall"] = {"halls_open_to_day_rooms": []}
+        closed = worker.hall_walk({}, plan, ["a", "d", "e"])
+    finally:
+        TL.run_measure, TL.compute_measures = keep
+    check(opened == ["d"] and closed is None, f"a hall open to the living room counts as a hall ({opened}, {closed})")
 
 
 def call(path, body=None):
