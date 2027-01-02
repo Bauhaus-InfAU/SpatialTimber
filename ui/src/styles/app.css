@@ -558,8 +558,9 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-ly-stepper .v { min-width: 30px; padding: 0 5px; text-align: center; font: 600 11.5px var(--st-mono); color: var(--st-ink); white-space: nowrap; }
 .st-ly-choice { display: inline-flex; background: var(--st-oat); border-radius: var(--st-r-pill); padding: 1px; }
 .st-ly-choice button { border: 0; background: transparent; cursor: pointer; border-radius: var(--st-r-pill); font: 500 11px var(--st-mono); color: var(--st-gray); padding: 2px 8px; white-space: nowrap; }
-.st-ly-choice button:hover:not([disabled]) { color: var(--st-ink); }
-.st-ly-choice button[data-on] { background: var(--st-ink); color: var(--st-oat); }
+.st-ly-choice button:hover:not([disabled], [data-on]) { color: var(--st-ink); }   /* never on the chosen one: its ground is ink (studio, 2027-01-02) */
+.st-ly-choice button[data-on], .st-ly-choice button[data-on]:hover { background: var(--st-ink); color: var(--st-oat); }
+.st-ly-choice button:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 1px; }
 .st-ly-choice button[disabled] { cursor: default; opacity: .6; }
 
 /* ==================================================================
