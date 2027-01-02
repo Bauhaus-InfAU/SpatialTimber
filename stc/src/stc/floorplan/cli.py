@@ -117,7 +117,9 @@ def _keep_attempt(wd: Path, log: Path, key: str | None, plan) -> str | None:
 
 
 def _check(a) -> int:
+    from . import compliance as CO
     from . import tools as TL
+    from . import zone_gate as ZG
     b, run, st = _src(a)
     plan = _plan(a.plan)
     wd = _work(run, st)
@@ -140,7 +142,8 @@ def _check(a) -> int:
     import datetime as dt
     import time
     t0 = time.time()
-    c = TL.check_plan(b, plan, _files(a, run), zones=_zones(a, run))
+    files = _files(a, run)
+    c = ZG.gate(TL.check_plan(b, plan, files, zones=CO.zones_in_force(files, _zones(a, run))))      # TARGET counts the zones
     if log is not None:
         log.parent.mkdir(parents=True, exist_ok=True)
         copy = _keep_attempt(wd, log, key, plan)
@@ -150,7 +153,7 @@ def _check(a) -> int:
                                  "at": dt.datetime.fromtimestamp(t0).isoformat(timespec="seconds"), "t": round(t0, 3),
                                  "seconds": round(time.time() - t0, 3), "copy": copy,
                                  "furniture_score": (c.get("furniture") or {}).get("score")}, ensure_ascii=False) + "\n")
-    _out(c, a.json, TL.check_text(c))
+    _out(c, a.json, ZG.check_text(c))
     return 0
 
 

@@ -21,9 +21,9 @@ its record at confirm; its runner then calls `run` in place of the one studio ag
   plan it handed in is kept and measured like any other (never thrown away); an attempt that ends at its limit without
   a plan gives its best checked drawing (`best_checked`) instead of nothing;
 - a plan counts as reaching TARGET only under the studio's own verdict (`studio_verdict`, `verdict.check`): the designer's
-  own check knows neither a zone that misses its row (a loggia too shallow) nor the studio's own checks (the living
-  area), so a plan that fails one of them is not taken as staged and the retry starts as for any plan below TARGET; the
-  designer's message says which lines those are (`BESIDE_TARGET`);
+  own check counts the zones (`stc.floorplan.zone_gate`) but does not know the studio's own checks (the living area), so a
+  plan that fails one of them is not taken as staged and the retry starts as for any plan below TARGET; the designer's
+  message says which lines those are (`BESIDE_TARGET`);
 - an apartment with stored interiors the offer showed (`differ_from`, `design_offer`) is an alternative run that must
   differ from them (`--mode alternative --existing ...`);
 - the plan kept (the one that reached TARGET, else a valid one, else the last) goes to `agent/plans/<apt>/A.layout.json`
@@ -56,9 +56,8 @@ TOOL_S = 90
 POLL_S = 0.5
 FAST_FILE = "fast"
 DESIGN_FILES = ("criteria", "goals", "strategies", "measures")
-BESIDE_TARGET = ("About the check: TARGET alone is not enough. A zone the check prints as NOT MET (a loggia, a storage room) and a ticked "
-                 "criteria line it lists as not judged by a script count as well: hand in the first drawing that reaches TARGET, "
-                 "meets every zone and meets those lines by your own judgement.")
+BESIDE_TARGET = ("About the check: TARGET alone is not enough. A ticked criteria line the check lists as not judged by a script counts as "
+                 "well: hand in the first drawing that reaches TARGET and meets those lines by your own judgement.")
 _JUDGE_LOCK = threading.Lock()      # the designers end on threads of their own; one plan is measured at a time
 
 

@@ -21,7 +21,10 @@ const tx = opsTexts;
 const EN = textsIn(EDITOR_OPS, "en");
 
 /** A criteria line not met; `rules` the checker's rules it reads (`edits.check_summary`). */
-export type Failed = { id: string; title: string; why: string | null; rules?: string[]; title_code?: Code; why_code?: Code };
+export type Failed = { id: string; title: string; why: string | null; rules?: string[]; title_code?: Code; why_code?: Code;
+  /** a line the studio judges beside the checker's rules (a zone that misses its row, one of its own checks, an approved
+   *  project check): which kind, its reasons one by one, the zone's letter, and that the check gave no verdict */
+  kind?: string; parts?: string[]; room?: string | null; no_verdict?: boolean };
 /** A problem line as the server words it, with its code (`stc.text.reasons.problem_codes`): the page's own English
  *  line and what German needs to say it. */
 export type CodedProblem = { text?: string | null; room?: string | null; title?: string | null; line?: string | null; code?: string | null; params?: NonNullable<Code>["params"] };
@@ -430,6 +433,15 @@ export function problemLines(check: Verdict | null, name: (ch: string) => string
   // other line is named by its own title (H208)
   const shared = new Set(failed.flatMap((f) => f.rules ?? []).filter((r) => failed.filter((g) => (g.rules ?? []).includes(r)).length > 1));
   for (const f of failed) {
+    if (f.parts?.length) {
+      // judged by the studio: the server's own words as they are, a quoted letter never replaced by the room's name
+      // ("Loggia 'z' has 7 m², above 5 m² for 2 rooms"); an answer without its lines: the reasons under the line's title
+      const lines = (check.problems ?? []).filter((p) => p.line === f.id && p.text);
+      const lead = (f.room ? name(f.room) : null) ?? f.title;
+      if (lines.length) for (const p of lines) add(3, p.text!, p.room ?? null, p.title ?? null, null);
+      else for (const w of f.parts) add(3, `${lead}: ${f.no_verdict ? `no verdict (${w})` : w}`, f.room ?? null, null, null);   // not-text: English, German by the code
+      continue;
+    }
     if ((f.rules ?? []).some((r) => rules.has(r) && !shared.has(r)) || titled.has(f.title)) continue;
     const why = f.why && !/^[A-Z][\w']*(, [A-Z][\w']*)*: /.test(f.why) ? f.why : null;
     const quoted = why ? /'([^'\s])'/.exec(why) : null;
