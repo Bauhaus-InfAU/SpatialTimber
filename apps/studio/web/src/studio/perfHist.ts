@@ -232,11 +232,12 @@ function worstUnit(u: PerfUnits): PerfUnitValue | null {
   return xs.reduce((a, b) => ((u.worse === "higher" ? b.value > a.value : b.value < a.value) ? b : a));
 }
 
-/** The words of a missed target on a number line: "below 90", "above 2.5", "outside 1 to 2". */
-function missVerb(t: Target): Miss {
+/** The words of a missed target on a number line: "below 90", "above 2.5", "outside 1 to 2"; a share as its units are
+ *  said, "above 15 %". */
+function missVerb(t: Target, u: UnitSpec): Miss {
   const f = t.factor ?? 1;
   if (t.better === "range" && t.range) return { kind: "outside", words: textsIn(PERF).toRange(numWords(t.range[0] * f), numWords(t.range[1] * f)) };
-  return { kind: t.better === "higher" ? "below" : "above", words: numWords((t.value ?? 0) * f) };
+  return { kind: t.better === "higher" ? "below" : "above", words: u.percent ? unitValueWords((t.value ?? 0) * f, u) : numWords((t.value ?? 0) * f) };
 }
 
 /** What a units headline is worded from (the numbers behind "1 of 11 rooms below 90 · worst F1-04 Living room: 50"): the
@@ -288,7 +289,7 @@ export function unitFactsWords(f: UnitFacts, t: Target | null): string {
   if (marked) {
     if (!f.misses) return T.unitsAllMeet(N, name, targetSaid(t!.words), named(f.worst, hi));
     const found = specWord(u, "finding");
-    const miss: Miss = u.compare === "value" ? missVerb(t!) : found ? { kind: "words", words: found } : { kind: "miss" };
+    const miss: Miss = u.compare === "value" ? missVerb(t!, u) : found ? { kind: "words", words: found } : { kind: "miss" };
     return T.unitsMiss(f.misses, N, name, miss, named(f.worstMiss, "worst"));
   }
   if (u.finding) {

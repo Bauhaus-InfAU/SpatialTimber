@@ -290,7 +290,7 @@ export const PERF = texts({
   /** in the folded run's one short line: "3 above limit", "38 m² above limit" */
   overShort: [
     (o: Over) => `${overBrief(o, "en") || "none"} above limit`,
-    (o: Over) => `${overBrief(o, "de") || "nichts"} über Grenze`,
+    (o: Over) => `${overBrief(o, "de") || "nichts"} über der Grenze`,
   ],
   /** the same as a figure: "1.6 m²" */
   overSize: [(o: Over) => overSizes(o, "en") || "nothing", (o: Over) => overSizes(o, "de") || "nichts"],
@@ -328,7 +328,7 @@ export const PERF = texts({
         overHow(f.over, "de"),
       ].join(" "),
   ],
-  structureProof: ["An estimate by the structure model to compare designs, not a structural proof.", "Eine Schätzung des Tragwerksmodells zum Vergleich von Entwürfen, kein statischer Nachweis."],
+  structureProof: ["An estimate by the structure model to compare designs, not a structural proof.", "Eine Schätzung des Tragwerksmodells zum Vergleich von Entwürfen, kein Standsicherheitsnachweis."],
 
   // ---- the row of figures of an opened measure (studio/unitFigures.ts) ----
   figAverage: [(line: string) => AVERAGE_EN[line] ?? "Average", (line: string) => AVERAGE_DE[line] ?? "Im Mittel"],

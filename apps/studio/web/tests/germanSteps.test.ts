@@ -81,7 +81,7 @@ test("the steps' names and a run's line follow the language shown", () => {
     assert.equal(runLine({ ...run, steps: [...run.steps] }, [{ step: "interiors", ok: false, words: "x" }], null, false), "Wohnungen angehalten: x");
     assert.equal(outOfDateWords(null), "veraltet: die Grundrisse wurden seit diesem Durchlauf geändert");
     assert.match(outOfDateWords("2026-12-18T14:32:00"), /^veraltet seit \d\d:\d\d: die Grundrisse wurden geändert$/);
-    assert.equal(notAProof(), "Vergleich zwischen Entwürfen, kein statischer Nachweis");
+    assert.equal(notAProof(), "Vergleich zwischen Entwürfen, kein Standsicherheitsnachweis");
     assert.equal(failureOf(Object.assign(new Error("x"), { status: 404 })).words, "Dieser Server berechnet die Schritte 3 und 4 noch nicht.");
     assert.equal(peakWords({ floor: 2, where: "at the end of a wall", value: 0.9 }), ", am Ende einer Wand, Geschoss 2");
     assert.equal(structureWords({ run: "r", current: true, result: null }), "fertig, aber der Durchlauf lieferte keine Zahlen");

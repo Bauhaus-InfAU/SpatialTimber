@@ -91,7 +91,7 @@ test("the explanation says this building's numbers in plain words; 'stays below'
 test("the run's headline and the card say the same by the same function; opened, the card has no text, the marker at the average", () => {
   const d = { ...NOTHING, structure: { run: "R1", current: true, result: { format: "x", measures: { thinned: { max_util: 1.1, p99_util: 0.49 } }, storeys: LOAD_STOREYS } } } as never;
   assert.equal(runHeadline("structure", d, [], new Set()), "16\u202f% average, 1 above limit", "short: the folded section has one line");
-  inGerman(() => assert.equal(runHeadline("structure", d, [], new Set()), "16\u202f% im Mittel, 1 über Grenze"));
+  inGerman(() => assert.equal(runHeadline("structure", d, [], new Set()), "16\u202f% im Mittel, 1 über der Grenze"));
   const seed = seedBuilding();
   const s = { building: seed, prepared: prepare(seed), overSpacedIds: new Set<string>(), options: [], scores: new Map(), browsing: null };
   const facts = { drawn: null, goal: [], check: null, structure: { stage: "after walls left out", load: LOAD, p99: 0.49, wallM: 10, removedM: null, interiorM: null, current: true } };
