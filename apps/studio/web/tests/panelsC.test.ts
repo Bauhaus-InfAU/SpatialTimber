@@ -370,7 +370,7 @@ test("the frame: ui's SidePanel in ui's st-frame row and ui's RunButton inline i
 test("the Options list: ui's plan rows, ranked table, cards, bars and tags, the picked row with the one selected mark, no colour of its own", () => {
   const op = src("ui/OptionsPanel.tsx");
   assert.match(op, /import \{ PlanPreview, PlanPreviewMark, PlanRow, PlanTile, RankTable, Section, Tag \} from "@spatialtimber\/ui";/);
-  assert.match(op, /<RankTable look="focus" ramp="high"/, "the Apartment Mix's table");
+  assert.match(op, /<RankTable look="focus" useAt="lead" ramp="high"/, "the Apartment Mix's table");
   assert.match(op, /<PlanRow\b/);
   assert.match(op, /<PlanTile\b/);
   assert.ok(!/<table className="rk"|<ul className="sn-optlist"/.test(op), "the copied table and the local list are gone");
@@ -384,7 +384,7 @@ test("the Options list: ui's plan rows, ranked table, cards, bars and tags, the 
   const html = renderToStaticMarkup(createElement(OptionsPanel, { ...base, density: "table" } as never));
   assert.match(html, /<table class="st-rank-table">/);
   assert.deepEqual([...html.matchAll(/<th[^>]*><button[^>]*>([^<]+)<\/button><\/th>/g)].map((m) => m[1]), ["all ↓", "furn.", "shape", "struct."]);
-  assert.match(html, /<tr data-use="" data-pick=""[^>]*>.*?<span class="st-tag"[^>]*>in use<\/span>/);
+  assert.match(html, /<tr data-use="" data-pin="" data-pick=""[^>]*><td class="n">2<\/td>.*?<span class="st-rank-badge">.*?in use<\/span>/, "the one in use first, with its own place number and ui's badge");
   const rows = renderToStaticMarkup(createElement(OptionsPanel, { ...base, density: "rows" } as never));
   assert.match(rows, /<div class="st-rows sn-optrows"><button type="button" class="st-row st-prow" aria-pressed="false"/);
   assert.match(rows, /<button type="button" class="st-row st-prow" data-in-use="" aria-pressed="false"[^>]*>.*?<span class="st-prow-use">in use<\/span>/);

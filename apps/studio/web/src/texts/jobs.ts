@@ -93,6 +93,11 @@ export const JOBS = texts({
   nWorking: [(n: number) => `${n} working`, (n: number) => `${n} in Arbeit`],
   nWaiting: [(n: number) => `${n} waiting`, (n: number) => `${n} wartend`],
   nEnded: [(n: number) => `${n} ended`, (n: number) => `${n} beendet`],
+  /** the folded strip beside the chat counts the ended ones by how they ended */
+  nDone: [(n: number) => `${n} done`, (n: number) => `${n} abgeschlossen`],
+  nFailed: [(n: number) => `${n} failed`, (n: number) => `${n} fehlgeschlagen`],
+  nStopped: [(n: number) => `${n} stopped`, (n: number) => `${n} angehalten`],
+  foldTasksStrip: [(tasks: string) => `Fold the ${tasks.toLowerCase()} to a narrow strip`, (_tasks: string) => "Aufträge zu einem schmalen Streifen einklappen"],
   limitTitle: ["How many agents work at once, over every project of this server", "Wie viele Agenten gleichzeitig arbeiten, über alle Projekte dieses Servers"],
   agentsAtOnce: ["agents at once", "Agenten gleichzeitig"],
   fewerAgents: ["fewer agents at once", "weniger Agenten gleichzeitig"],

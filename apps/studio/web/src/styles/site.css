@@ -11,9 +11,9 @@
 .ss-credit.long { left: 10px; bottom: 2px; font-size: 9px; line-height: 10px; text-align: right; }
 .ss-roof { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .ss-roof polygon { fill: none; stroke: var(--st-gray); stroke-width: 1.5px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
-.ss-north { position: absolute; right: 18px; bottom: 18px; width: 40px; height: 40px; pointer-events: none; z-index: 1; }
-.ss-north path { fill: var(--st-ink-2); }
-.ss-north text { font: 600 8px var(--st-mono); text-anchor: middle; fill: var(--st-ink-2); }
+/* the foot of the 3D view (site/Foot3d.tsx): ui's CanvasFoot over the whole view, so its row stands where the plan's does */
+.ss-foot { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.ss-foot > [data-ui] { pointer-events: auto; }
 /* H290: the address search, the card of the selection, "Find another building", the dimensions (R29) */
 .ss-find { position: absolute; left: 14px; top: 64px; z-index: 4; }
 .ss-card { position: absolute; left: 50%; bottom: var(--ss-foot, 86px); transform: translateX(-50%); max-width: min(400px, calc(100% - 28px)); display: flex; gap: 10px; align-items: center; background: var(--st-white); border: 1px solid var(--st-hair); border-radius: 14px; box-shadow: var(--st-shadow-float); padding: 8px 10px 8px 14px; z-index: 4; box-sizing: border-box; }
@@ -49,9 +49,6 @@
 .ss-storeys button:hover { background: color-mix(in srgb, var(--st-clay) 8%, transparent); }
 .ss-storeys button.on { background: color-mix(in srgb, var(--st-clay) 16%, transparent); color: var(--st-clay-dark); font-weight: 700; }
 .ss-storeys button:focus-visible { outline: 2px solid var(--st-clay); }
-/* R45 (H302): the north arrow stands at the same place in every step; on the design canvas the frame's legend moves
-   left of it */
-.sn-canvas:has(> .ss-north) .sn-fr-legend { right: 66px; }
 
 /* H308 (IN82 part 2): Select always on. The bar beside the selection, the marks of the others of a Shift-click and of
    the grid or roof selected, and the one "+ Add" menu of the canvas's tool bar */

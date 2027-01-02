@@ -16,8 +16,10 @@
 // the plan: the context chips (step, subdivision, selection, then sheet, comments, parts, files; a click leaves one
 // out), the field (one line that grows with the text, no scroll arrows) with attach, Send as an arrow, the running task
 // as a pill (`pill`, a click opens the task list) and "Chat" (also the up arrow in the empty field), with the dot of
-// news; one line at every width (D3 round 3, board Chat). Open, the history grows up from the bar: its header (what runs, Documents, clear, Close), what
-// the page puts above the log (`above`: the run's line and the task list), the log; Esc closes it.
+// news; one line at every width (D3 round 3, board Chat). Open, a window grows up from the bar: its grips (`grips`, ui/TalkWindow.tsx), its header
+// (what runs, Documents, clear, Close), the log, and beside it the task list (`beside`, each scrolling on its own); Esc closes it.
+// A task that ends while the page is open leaves a message in the log (`done`, ui/DoneCard.tsx); closed, the button "Chat"
+// counts the ones not read yet.
 import { uiSheetOpen } from "../studio/uiSheet";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -29,6 +31,7 @@ import { placeToolCards } from "../studio/toolcard";
 import type { ToolItem } from "../studio/toolcard";
 import { placeWallsCards } from "../studio/wallsProposal";
 import { placeWindowCards } from "../studio/windowCards";
+import type { WindowCardItem } from "../studio/windowCards";
 import type { WallsCardModel, WallsItem } from "../studio/wallsProposal";
 import type { Chip } from "../studio/context";
 import type { CanvasContext, JobQuestion, JobView, LineChange, OptionCard, Turn, UploadView, WindowsOption } from "../studio/contract";
@@ -54,6 +57,10 @@ import { ToolCardView, useToolCards } from "./ToolCard";
 import "../styles/context.css";
 import { useSettings } from "./useSettings";
 import { SettingsLine } from "./SettingsLine";
+import { placeDoneCards } from "../studio/doneCards";
+import type { DoneCard, DoneItem } from "../studio/doneCards";
+import { DoneCardView } from "./DoneCard";
+import type { DoneActs } from "./DoneCard";
 import { UiLines } from "./UiLines";
 import { ChangeCards } from "./ChangeCards";
 import { ComplianceCards } from "./ComplianceCard";
@@ -220,7 +227,7 @@ function OptionCardView({ card, folder, chat, running, job }: { card: OptionCard
             title={t.optionTitle(running, !!card.chosen, o.key)}
           >
             {typeof o.picture === "string" ? <img src={o.picture} alt="" /> : o.picture ? <img src={api.cardPictureUrl(folder, card.id, o.key)} alt="" /> : null}
-            {o.title_code ? null : <span className="k">{o.key}</span>}
+            {o.title_code || o.key.length > 2 ? null : <span className="k">{o.key}</span>}
             <span className="t">{say(o.title, o.title_code)}</span>
             {o.text && <span className="d">{say(o.text, o.text_code)}</span>}
           </button>
@@ -414,6 +421,9 @@ const timeOf = (x: TimelineItem) => Date.parse(x.kind === "turn" ? x.turn.at : x
 const timeOfPlaced = (x: TimelineItem | ToolItem) => (x.kind === "tool" ? Date.parse(x.card.at ?? "") : timeOf(x));
 /** The same with the walls cards placed (a windows card goes after the messages before its job's end). */
 const timeOfWalls = (x: TimelineItem | ToolItem | WallsItem) => (x.kind === "walls" ? Date.parse(x.card.at ?? "") : timeOfPlaced(x));
+/** The same with the windows cards placed (the message of an ended task goes after the messages before its end). */
+const timeOfWindows = (x: TimelineItem | ToolItem | WallsItem | WindowCardItem) => (x.kind === "windows-card" ? Date.parse(x.card.at ?? "") : timeOfWalls(x));
+type LogItem = TimelineItem | ToolItem | WallsItem | WindowCardItem | DoneItem;
 
 type ChatProps = {
   folder: string;
@@ -447,8 +457,13 @@ type ChatProps = {
   onOpen?: () => void;
   /** Esc in the chat: what ends first (an Options preview), true when it took the key; else the history closes */
   escFirst?: () => boolean;
-  /** what stands at the head of the open history, under its header (the run's line, the task list) */
-  above?: ReactNode;
+  /** the task list beside the chat in the open window (ui/JobsPanel.tsx with its `place`) */
+  beside?: ReactNode;
+  /** what the open window is made larger and smaller by (ui/TalkWindow.tsx `TalkGrips`) */
+  grips?: ReactNode;
+  /** the messages of the tasks that ended while the page was open (ui/useDoneCards.ts), how many were not read yet, and
+   *  what their buttons do */
+  done?: { cards: readonly DoneCard[]; unread: number; acts: DoneActs } | null;
   /** the running task's pill in the bar (ui/TaskPill.tsx) */
   pill?: ReactNode;
 };
@@ -515,10 +530,13 @@ export function Chat(props: ChatProps) {
   const tools = useToolCards(folder, cardStamp);
   const wincards = useWindowCards(folder, cardStamp);
   const wallsCards = props.walls?.cards;
-  const items = useMemo(() => {
+  const doneCards = props.done?.cards;
+  const chatTurns = chat.chat?.turns;
+  const items = useMemo((): LogItem[] => {
     const walled = placeWallsCards(placeToolCards(timeline(state, j.jobs), tools.cards, timeOf), wallsCards ?? [], timeOfPlaced);
-    return placeWindowCards(walled, wincards.cards, timeOfWalls);
-  }, [state, j.jobs, tools.cards, wallsCards, wincards.cards]);
+    const cleared = [...(chatTurns ?? [])].reverse().find((x) => x.state === "new-conversation")?.at ?? null;
+    return placeDoneCards(placeWindowCards(walled, wincards.cards, timeOfWalls), doneCards ?? [], timeOfWindows, cleared);
+  }, [state, j.jobs, tools.cards, wallsCards, wincards.cards, doneCards, chatTurns]);
 
   useEffect(() => {
     if (!running) return;
@@ -531,7 +549,7 @@ export function Chat(props: ChatProps) {
 
   // the dot of the closed chat: what arrived since it was last seen open; the first moments after the chat's state
   // arrived count as seen (the cards read by their own requests come a moment later)
-  const news = newsKey(items);
+  const news = newsKey(items.filter((x) => x.kind !== "done"));      // those have their own count
   const [seen, setSeen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
   const hasState = !!state;
@@ -546,7 +564,8 @@ export function Chat(props: ChatProps) {
   useEffect(() => {
     if (open || !settled) setSeen(news);
   }, [open, settled, news]);
-  const dot = !open && seen !== null && seen !== news;
+  const unread = open ? 0 : props.done?.unread ?? 0;
+  const dot = !open && !unread && seen !== null && seen !== news;
 
   const choiceOf = (job: JobView): AgentChoice | null => {
     const list = agentChoices(j.agents, job.kind);
@@ -718,6 +737,7 @@ export function Chat(props: ChatProps) {
     >
       {open && (
         <div className="sn-hist">
+          {props.grips}
           <header className="sn-chat-head">
             <span className="sn-chat-title">
               <span className="sd-eyebrow">
@@ -739,7 +759,8 @@ export function Chat(props: ChatProps) {
               <Icon name="x" />
             </button>
           </header>
-          {props.above}
+          <div className="sn-cols">
+          <div className="sn-talkcol">
           <DocumentsPanel
             folder={folder}
             open={documentsOpen}
@@ -762,6 +783,8 @@ export function Chat(props: ChatProps) {
               <Fragment key={`wc${it.card.job}`}>{props.walls?.render(it.card)}</Fragment>
             ) : it.kind === "windows-card" ? (
               <WindowCardView key={`wn${it.card.id}`} card={it.card} ctl={wincards} />
+            ) : it.kind === "done" ? (
+              props.done && <DoneCardView key={`dn${it.card.job.id}`} card={it.card} acts={props.done.acts} onOpenSheet={props.onOpenSheet} />
             ) : it.kind === "tool" ? (
               <ToolCardView key={`tc${it.card.id}`} card={it.card} folder={folder} onChanged={() => void tools.reload()} />
             ) : it.kind === "turn" ? (
@@ -793,6 +816,9 @@ export function Chat(props: ChatProps) {
           )}
           {chat.error && <div className="st-alert st-alert--warning">{chat.error}</div>}
           {state?.error && <div className="st-alert st-alert--warning">{t.agentError(state.error)}</div>}
+        </div>
+        </div>
+        {props.beside}
         </div>
         </div>
       )}
@@ -884,6 +910,7 @@ export function Chat(props: ChatProps) {
           <button
             type="button"
             className="bc-send"
+            data-waits={running || chat.sending || busyReading || undefined}
             onClick={() => void submit()}
             disabled={!text.trim() || running || chat.sending || busyReading}
             title={sendTitle({ running, sending: chat.sending, reading: busyReading, empty: !text.trim() })}
@@ -903,9 +930,10 @@ export function Chat(props: ChatProps) {
             onClick={props.onToggle}
             aria-expanded={open}
             title={open ? t.closeChatEsc : t.openChatTitle(lastLine)}
-            aria-label={open ? t.closeChat : t.openChat}
+            aria-label={open ? t.closeChat : unread ? `${t.openChat}, ${t.unreadTitle(unread)}` : t.openChat}
           >
             {t.talkWord}
+            {unread > 0 && <span className="sn-unread" role="status" aria-label={t.unreadTitle(unread)} title={t.unreadTitle(unread)}>{unread}</span>}
             {dot && <span className="sn-news" role="status" aria-label={t.newInChat} title={t.newsTitle} />}
             <span className={`sn-fold${open ? "" : " on"}`}><Icon name="chevron" /></span>
           </button>

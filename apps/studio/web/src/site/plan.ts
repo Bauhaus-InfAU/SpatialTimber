@@ -78,6 +78,12 @@ export const northDeg = (bearingDeg: number): number => {
   return Math.round(n * 1e9) / 1e9;
 };
 
+/** North on the screen of a view of the site model, clockwise from the screen's up: 0 when it looks north. From the
+ *  camera's rotation (a unit quaternion): its right always lies level, also where it looks straight down and has no
+ *  heading of its own; so the view turned onto the plan gives the plan's `northDeg`. */
+export const viewNorthDeg = (q: { x: number; y: number; z: number; w: number }): number =>
+  northDeg(bearingTo({ x: 0, z: 0 }, { x: 1 - 2 * (q.y * q.y + q.z * q.z), z: 2 * (q.x * q.z - q.w * q.y) }));
+
 /** The compass bearing from the anchor to a point (degrees, 0 north, 90 east). */
 export const bearingTo = (anchor: XZ, p: XZ): number => Math.atan2(p.x - anchor.x, -(p.z - anchor.z)) / DEG;
 

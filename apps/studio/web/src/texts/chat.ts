@@ -184,6 +184,60 @@ export const CHAT = texts({
   closeChatEsc: ["Close the chat (Esc)", "Chat schließen (Esc)"],
   newInChat: ["new in the chat", "Neues im Chat"],
   newsTitle: ["A reply or a card arrived", "Eine Antwort oder eine Karte ist eingetroffen"],
+  /** the count on the closed chat's button: messages of ended tasks not read yet */
+  unreadTitle: [
+    (n: number) => `${n} new ${n === 1 ? "message" : "messages"} about ended tasks`,
+    (n: number) => `${n} neue ${plural(n, "Meldung", "Meldungen")} zu beendeten Aufträgen`,
+  ],
+
+  // ---- the open window's size ---------------------------------------------------------------------------------------
+  sizeAria: ["Size of the chat window", "Größe des Chatfensters"],
+  sizeTitle: [
+    "Drag to change the size of the chat window, or use the arrow keys. Double click (or Enter): the default size",
+    "Größe des Chatfensters ändern: ziehen oder Pfeiltasten verwenden. Doppelklick oder Eingabetaste: Standardgröße",
+  ],
+  sizeNow: [(w: number, h: number) => `${w} by ${h} pixels`, (w: number, h: number) => `${w} mal ${h} Pixel`],
+
+  // ---- the message of an ended task ---------------------------------------------------------------------------------
+  doneHead: [
+    (state: string, title: string) => `${state === "failed" ? "Failed" : state === "stopped" ? "Stopped" : "Ready"}: ${title}`,
+    (state: string, title: string) => `${state === "failed" ? "Fehlgeschlagen" : state === "stopped" ? "Angehalten" : "Fertig"}: ${title}`,
+  ],
+  doneFailed: [
+    (error: string | null) => `The task ended without a result${error ? `: ${error}` : "."}`,
+    (error: string | null) => `Der Auftrag endete ohne Ergebnis${error ? `: ${error}` : "."}`,
+  ],
+  doneStopped: ["The task was stopped before it had a result.", "Der Auftrag wurde angehalten, bevor ein Ergebnis vorlag."],
+  donePlanMet: [(apt: string) => `The plan for ${apt} meets all criteria.`, (apt: string) => `Der Grundriss für ${apt} erfüllt alle Kriterien.`],
+  donePlanUnmet: [
+    (apt: string, lines: readonly string[]) => `The plan for ${apt} does not meet ${lines.length === 1 ? "1 criterion" : `${lines.length} criteria`}: ${lines.join(", ")}.`,
+    (apt: string, lines: readonly string[]) => `Der Grundriss für ${apt} erfüllt ${lines.length} ${plural(lines.length, "Kriterium", "Kriterien")} nicht: ${lines.join(", ")}.`,
+  ],
+  /** neither: what its check says in its own words, or that there was none */
+  donePlanCheck: [
+    (apt: string, check: string | null) => `The plan for ${apt} ${check ? `was checked: ${check}` : "has not been checked against the criteria"}.`,
+    (apt: string, check: string | null) => `Der Grundriss für ${apt} ${check ? `wurde geprüft: ${check}` : "wurde nicht gegen die Kriterien geprüft"}.`,
+  ],
+  /** several plans: how many meet all criteria */
+  donePlansCheck: [
+    (n: number, apts: string, met: number, unchecked: boolean) =>
+      `${n} plans for ${apts}: ${unchecked ? "they have not been checked against the criteria" : met === n ? "all of them meet all criteria" : met === 0 ? "none of them meets all criteria" : `${met} of them ${met === 1 ? "meets" : "meet"} all criteria`}.`,
+    (n: number, apts: string, met: number, unchecked: boolean) =>
+      `${n} Grundrisse für ${apts}: ${unchecked ? "Sie wurden nicht gegen die Kriterien geprüft" : met === n ? "Sie erfüllen alle Kriterien" : met === 0 ? "Keiner erfüllt alle Kriterien" : `${met} davon ${met === 1 ? "erfüllt" : "erfüllen"} alle Kriterien`}.`,
+  ],
+  /** the task's own count of plans, where its sheet could not be read; null: not known */
+  donePlans: [
+    (n: number | null, apts: string) => (n === 0 ? `The task ended without a plan${apts ? ` for ${apts}` : ""}.` : n === null ? "The task has ended; its sheet has the result." : `It made ${n} ${n === 1 ? "plan" : "plans"}${apts ? ` for ${apts}` : ""}.`),
+    (n: number | null, apts: string) => (n === 0 ? `Der Auftrag endete ohne Grundriss${apts ? ` für ${apts}` : ""}.` : n === null ? "Der Auftrag ist beendet; das Ergebnis steht auf seinem Auftragsblatt." : `${n} ${plural(n, "Grundriss wurde", "Grundrisse wurden")}${apts ? ` für ${apts}` : ""} erstellt.`),
+  ],
+  doneLines: [
+    (n: number, knowledge: string) => (n ? `It proposes ${n} ${n === 1 ? "change" : "changes"} to the ${knowledge}.` : `It proposes no change to the ${knowledge}.`),
+    (n: number, knowledge: string) => (n ? `${n} ${plural(n, "Änderung", "Änderungen")} an den ${knowledge} ${plural(n, "wird", "werden")} vorgeschlagen.` : `Es wird keine Änderung an den ${knowledge} vorgeschlagen.`),
+  ],
+  doneOther: ["The result is on the task's sheet.", "Das Ergebnis steht auf dem Auftragsblatt."],
+  takeDesign: [(n: number) => (n === 1 ? "Use this design" : "Use these designs"), (n: number) => (n === 1 ? "Diesen Entwurf übernehmen" : "Diese Entwürfe übernehmen")],
+  doneInUse: ["In use", "Wird verwendet"],
+  openTaskSheet: [(sheet: string) => `Open the ${sheet}`, (_sheet: string) => `${NAMES_DE.sheet} öffnen`],
   notStored: [(error: string) => `Not stored: ${error}. Your message was not sent.`, (error: string) => `Nicht gespeichert: ${error}. Ihre Nachricht wurde nicht gesendet.`],
 
   // ---- the chips of the canvas context --------------------------------------------------------------------------------

@@ -57,15 +57,21 @@ const ROWS: RankRow[] = RAW.map(([all, mix, furn, ft, shape, struct], i) => ({
   text: { mix: mix.toFixed(0), furn: furn === null ? "[n]" : ft, shape: shape === null ? "[n]" : (shape * 100).toFixed(0), struct: struct === null ? "[n]" : (struct * 100).toFixed(0) },
 }));
 
+const MIX_ROWS: RankRow[] = ROWS.map((r) => ({ ...r, inUse: false }));
+const STUDIO_ROWS: RankRow[] = ROWS.map((r, i) => ({ ...r, inUse: i === 3 }));
+
 export function RankDemo() {
   const [sort, setSort] = useState("all");
   const [sel, setSel] = useState<string | null>("o0");
+  const [pick, setPick] = useState<string | null>(null);
   return (
     <div style={{ width: 380 }}>
       <RankTable columns={COLS} rows={ROWS} sort={sort} onSort={setSort} sortRow selected={sel} onPick={setSel} lead="mix" limit={5}
         action={() => <button type="button" className="st-btn st-btn--sm st-btn--primary">Use</button>} />
       <p className="st-rank-more" style={{ margin: "12px 0 4px" }}>look="focus" ramp="high" (the Mix)</p>
-      <RankTable look="focus" ramp="high" columns={COLS} rows={ROWS} sort={sort} onSort={setSort} selected={sel} onPick={setSel} lead="mix" limit={5} />
+      <RankTable look="focus" ramp="high" columns={COLS} rows={MIX_ROWS} sort={sort} onSort={setSort} selected={sel} onPick={setSel} lead="mix" limit={5} />
+      <p className="st-rank-more" style={{ margin: "12px 0 4px" }}>look="focus" pinUse, a row in use (the studio's Options): click a row to pick it, again to let go</p>
+      <div style={{ width: 285 }}><RankTable look="focus" ramp="high" pinUse useAt="lead" columns={COLS.slice(0, 4)} rows={STUDIO_ROWS} sort={sort} onSort={setSort} selected={pick} onPick={(id) => setPick(pick === id ? null : id)} lead="mix" limit={5} /></div>
     </div>
   );
 }

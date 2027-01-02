@@ -289,7 +289,7 @@ export function materialShown(s: StructureView, subdivision: string | null): boo
 }
 
 /** The legend of Material: ui's marks, a clay line for a wall taken out and an ink line for a wall kept, in words
- *  which way is good. The canvas puts it in its foot's one centred pill (ui/DesignCanvas.tsx), where every plan legend
+ *  which way is good. The canvas puts it at the left of its foot's row (ui/DesignCanvas.tsx), where every plan legend
  *  stands. */
 export function materialLegend(): ReactNode {
   return h("div", { className: "sn-fr-legend", key: "material-legend", "aria-label": tx().materialLegendAria }, h("b", null, tx().material), h(MeasureLegend, { items: [{ mark: "through", label: MATERIAL_LEGEND.out }, { mark: "window", label: MATERIAL_LEGEND.kept }] }));

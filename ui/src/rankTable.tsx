@@ -47,7 +47,7 @@ export type RankRow = {
   title?: string;
 };
 
-export function RankTable({ columns, rows, sort, onSort, sortRow = false, selected, onPick, onHover, action, lead, limit, more, empty: empty0, unknown = "[n]", inUseLabel: inUseLabel0, look = "studio", ramp = "merit" }: {
+export function RankTable({ columns, rows, sort, onSort, sortRow = false, selected, onPick, onHover, action, lead, limit, more, empty: empty0, unknown = "[n]", inUseLabel: inUseLabel0, look = "studio", ramp = "merit", pinUse = false, useAt = "end" }: {
   columns: RankColumn[]; rows: RankRow[];
   /** The column sorted by (descending merit); leave out to keep the rows' order. */
   sort?: string; onSort?: (key: string) => void;
@@ -62,13 +62,19 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
   limit?: number; more?: (hidden: number) => ReactNode;
   empty?: ReactNode; unknown?: ReactNode; inUseLabel?: string;
   /** How the selected row is marked. "studio": a clay band and an "in use" tag. "focus" (the archive's selection, used
-   *  by the Mix): the selected row at full strength with a 3 px clay bar at its left, the others at 50 %
-   *  (85 % when pointed at), no "in use" tag. */
+   *  by the Mix and the studio): the selected row (picked, not yet applied) at full strength with a 3 px clay bar at its
+   *  left; the row in use at full strength on a lighter band with a solid "in use" badge and a check (the project lead,
+   *  2027-01-02); the others at 50 % (85 % when pointed at) once either is there. */
   look?: "studio" | "focus";
   /** What the chip colours follow. "merit" (default): the best of the list pale, the weakest clay. "high" (the Mix,
    *  deep orange for high values): by the value, the lowest pale, the highest clay. The sort is by
    *  merit either way. */
   ramp?: "merit" | "high";
+  /** The row in use stands first when the order puts it further down (or past `limit`), with its own place number. */
+  pinUse?: boolean;
+  /** Where the row in use carries its tag or badge: "end" (default) in a column after the values, "lead" under the
+   *  picture in the lead cell (the studio's narrow Options panel, where a column more would not fit). */
+  useAt?: "end" | "lead";
 }) {
   const t = useTexts(T), empty = empty0 ?? t.empty, inUseLabel = inUseLabel0 ?? t.inUse;
   if (!rows.length) return <p className="st-rank-empty">{empty}</p>;
@@ -80,11 +86,16 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
     const p = places[sort];
     order.sort((a, b) => (p[a] ?? 2) - (p[b] ?? 2) || a - b);
   }
-  const shown = limit !== undefined ? order.slice(0, limit) : order;
-  const hidden = order.length - shown.length;
+  const place = new Map(order.map((i, at) => [i, at + 1]));
+  const use = pinUse ? order.findIndex((i) => rows[i].inUse) : -1;
+  const ranked = use > 0 ? [order[use], ...order.filter((_, at) => at !== use)] : order;
+  const shown = limit !== undefined ? ranked.slice(0, limit) : ranked;
+  const hidden = ranked.length - shown.length;
   const sortable = columns.filter((c) => c.sortable !== false);
   const focus = look === "focus";
-  const hasAct = !!action || (!focus && rows.some((r) => r.inUse));
+  const inLead = useAt === "lead" && lead !== undefined;
+  const hasAct = !!action || (!inLead && rows.some((r) => r.inUse));
+  const useMark = focus ? <span className="st-rank-badge"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.2 4 7.6 8.6 2.6" /></svg>{inUseLabel}</span> : <span className="st-rank-use">{inUseLabel}</span>;
   return (
     <div className="st-rank" data-look={focus ? "focus" : undefined}>
       {sortRow && onSort ? (
@@ -108,18 +119,18 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
         </thead>
         <tbody>
           {shown.map((i, at) => {
-            const r = rows[i], on = r.id === selected;
+            const r = rows[i], on = r.id === selected, pinned = use > 0 && at === 0;
             return (
-              <tr key={r.id} data-on={on ? "" : undefined} data-use={r.inUse ? "" : undefined} data-pick={onPick ? "" : undefined} title={r.title}
+              <tr key={r.id} data-on={on ? "" : undefined} data-use={r.inUse ? "" : undefined} data-pin={pinned ? "" : undefined} data-pick={onPick ? "" : undefined} title={r.title}
                 onClick={onPick ? () => onPick(r.id) : undefined} onMouseEnter={onHover ? () => onHover(r.id) : undefined}>
-                <td className="n">{r.n ?? at + 1}</td>
-                {lead !== undefined ? <td className="lead">{r.lead}</td> : null}
+                <td className="n">{r.n ?? (pinUse ? place.get(i) : at + 1)}</td>
+                {lead !== undefined ? <td className="lead">{inLead && r.inUse ? <span className="st-rank-lead">{r.lead}{useMark}</span> : r.lead}</td> : null}
                 {columns.map((c) => {
                   const k = rampStep(shade[c.key][i]), v = r.values[c.key];
                   const text = r.text?.[c.key] ?? (typeof v === "number" && Number.isFinite(v) ? num(v, 2) : unknown);
                   return <td key={c.key} title={r.titles?.[c.key]}><span className="st-rank-cell" data-step={k ?? undefined} data-na={k === null ? "" : undefined}>{text}</span></td>;
                 })}
-                {hasAct ? <td className="act">{r.inUse && !focus ? <span className="st-rank-use">{inUseLabel}</span> : on && action ? action(r) : null}</td> : null}
+                {hasAct ? <td className="act">{r.inUse && !inLead ? useMark : on && action ? action(r) : null}</td> : null}
               </tr>
             );
           })}

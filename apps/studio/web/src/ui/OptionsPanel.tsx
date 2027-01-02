@@ -298,7 +298,7 @@ function FloorTable({ rows, thumbs, sort, onSort, picked, onPick, onHover }: { r
       values: Object.fromEntries(ms.map((m) => [m.key, m.value])),
       text: Object.fromEntries(ms.filter((m) => m.text !== "-").map((m) => [m.key, m.text])),
       titles: Object.fromEntries(ms.map((m) => [m.key, m.title])),
-      lead: <span className="sn-optlead"><FloorThumb src={thumbs} row={r} section="generated" w={62} />{r.inUse ? <Tag>{t.inUse}</Tag> : null}</span>,
+      lead: <span className="sn-optlead"><FloorThumb src={thumbs} row={r} section="generated" w={62} /></span>,
       inUse: r.inUse,
       title: [r.label, ...r.tags.map((x) => t.tag(x))].join(" · "),
     };
@@ -309,7 +309,7 @@ function FloorTable({ rows, thumbs, sort, onSort, picked, onPick, onHover }: { r
   };
   return (
     <div className="sn-opttable">
-      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as FloorSort)} sortRow selected={picked?.startsWith("generated:") ? picked.slice("generated:".length) : null} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.planHead} unknown="-" />
+      <RankTable look="focus" useAt="lead" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as FloorSort)} sortRow selected={picked?.startsWith("generated:") ? picked.slice("generated:".length) : null} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.planHead} unknown="-" pinUse />
       {/* the chips run the ramp's way, as the Apartment Mix's list: every column's best is its highest */}
       <p className="sn-optorder">{t.rampNote}</p>
     </div>
@@ -370,7 +370,7 @@ function AptCards({ rows, section, apartment, plan, archive, picked, onPick, onH
 const aptNumber = (key: string, value: number): string => (key === "furnishability" ? String(Math.round(value * 100)) : textsIn(OPTIONS).share(value));
 
 /** An apartment's interiors of one section as the table (the default density; the floor plans' table, ui's RankTable):
- *  one line each, a small plan, the name and the tags (in use, new or in archive, picked) as the lead, then
+ *  one line each, a small plan, the name and the tags (new or in archive, picked) as the lead, then
  *  furnishability, daylight and efficiency as numbers on the ramp; a column's head sorts by it. Pointing at a line
  *  previews it and a click picks it, as on the tiles; the one in use and one that cannot be drawn here can be neither
  *  (the line's title says why). */
@@ -383,6 +383,7 @@ function AptTable({ rows, section, apartment, plan, archive, sort, onSort, picke
   const list: RankRow[] = keyed.map(({ r, pick }) => {
     const ms = aptMeasures(r);
     const pl = plan?.(r.id);
+    const tags = r.tags.filter((x) => x !== "in use");      // not-text: a tag's id; the table marks the one in use itself (ui's badge), no tag says it again
     return {
       id: pick.row,
       values: Object.fromEntries(ms.map((m) => [m.key, m.value])),
@@ -391,7 +392,7 @@ function AptTable({ rows, section, apartment, plan, archive, sort, onSort, picke
       lead: (
         <span className="sn-optalead" data-off={r.drawable || r.inUse ? undefined : ""}>
           <span className="sn-optstep-plan">{pl ? <PlanPreview look="rooms" plan={pl} yUp size={38} /> : null}</span>
-          <span className="sn-optcap"><b>{r.label}</b><Tags tags={withArchive([...r.tags, ...(picked === pick.row ? ["picked"] : [])], archive?.[r.id])} /></span>
+          <span className="sn-optcap"><b>{r.label}</b><Tags tags={withArchive([...tags, ...(picked === pick.row ? ["picked"] : [])], archive?.[r.id])} /></span>
         </span>
       ),
       inUse: r.inUse,
@@ -404,7 +405,7 @@ function AptTable({ rows, section, apartment, plan, archive, sort, onSort, picke
   };
   return (
     <div className="sn-opttable sn-optatable" data-section={section}>
-      <RankTable look="focus" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as AptSort)} selected={picked} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.interiorHead} unknown="–" />
+      <RankTable look="focus" useAt="lead" ramp="high" columns={columns} rows={list} sort={sort} onSort={(k) => onSort(k as AptSort)} selected={picked} onPick={(id) => onPick(pickOf(id))} onHover={(id) => onHover(pickOf(id))} lead={t.interiorHead} unknown="–" pinUse />
     </div>
   );
 }

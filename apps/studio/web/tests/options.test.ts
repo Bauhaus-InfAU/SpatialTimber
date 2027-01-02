@@ -310,7 +310,8 @@ test("the table density: the Apartment Mix's table in Generated (the focus look,
   assert.match(html, /<th class="lead">plan<\/th>/);
   const trs = [...html.matchAll(/<tr([^>]*)>(.*?)<\/tr>/g)].slice(1);
   assert.equal(trs.length, 3);
-  assert.match(trs[0][2], /<svg class="sn-optthumb" width="62".*<span class="st-tag"[^>]*>in use<\/span>/, "the row in use is tagged beside its plan");
+  assert.match(trs[0][2], /<svg class="sn-optthumb" width="62".*<\/svg><\/span><span class="st-rank-badge">.*?in use<\/span><\/span><\/td>/, "the row in use has ui's badge");
+  assert.equal([...trs[0][2].matchAll(/in use/g)].length, 1, "and says it once");
   assert.match(trs[2][1], /data-on=""/, "the picked row");
   assert.match(html, /Deep orange is the highest of this list, pale the lowest\./);
   assert.equal([...html.matchAll(/class="st-row st-prow"/g)].length, 3, "History stays plan rows");
@@ -435,7 +436,9 @@ test("one apartment selected, the table (the default density): Archive and This 
   assert.equal(rows.length, 2);
   // the line in use: its small plan's place, its name, in use and new; the picked line: selected, in archive, picked
   assert.match(rows[0][1], /data-use=""/);
-  assert.match(rows[0][2], /<td class="lead"><span class="sn-optalead"><span class="sn-optstep-plan">.*?<\/span><span class="sn-optcap"><b>[^<]+<\/b><span class="st-tag"[^>]*>in use<\/span><span class="st-tag"[^>]*>new<\/span>/);
+  assert.match(rows[0][2], /<td class="lead"><span class="st-rank-lead"><span class="sn-optalead"><span class="sn-optstep-plan">.*?<\/span><span class="sn-optcap"><b>[^<]+<\/b><span class="st-tag"[^>]*>new<\/span>/);
+  assert.match(rows[0][2], /<span class="st-rank-badge">.*in use<\/span>/);
+  assert.equal([...rows[0][2].matchAll(/in use/g)].length, 1, "in use is said once, by ui's badge");
   assert.match(rows[1][1], /data-on=""/);
   assert.match(rows[1][2], /<b>J3-A<\/b>.*>picked<\/span><span class="st-tag"[^>]*>in archive<\/span>/);
   // the numbers of the read-out: furnishability 0 to 100, the shares in per cent

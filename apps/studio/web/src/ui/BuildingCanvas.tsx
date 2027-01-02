@@ -244,7 +244,8 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
                     : tc.drawOutlineFirst}
           </span>
         </div>}
-        {/* D3 round 3: the map's attribution one small line under the chat bar; the foot: the zoom row bottom right */}
+        {/* D3 round 3: the map's attribution one small line under the foot's row (north, the scale and the zoom at
+            the right), the chat bar over it */}
         {!planOff && b.site && <div className="sn-credit"><GroundCredit site={b.site} /></div>}
         {!planOff && !hidden && (
           <CanvasFoot
@@ -253,7 +254,8 @@ function BuildingCanvasDrawn({ hidden = false, plain = false, browse = true, s, 
             onOut={() => { s.touch(); s.setTransform(zoomAt(s.transform, box, { x: box.w / 2, y: box.h / 2 }, 1 / ZOOM_STEP)); }}
             onIn={() => { s.touch(); s.setTransform(zoomAt(s.transform, box, { x: box.w / 2, y: box.h / 2 }, ZOOM_STEP)); }}
             onFit={s.fitView}
-            zoomAt="bottom-right"
+            north={b.site?.northDeg}
+            foot="strip"
           />
         )}
 

@@ -10,7 +10,7 @@ import type { RoomGroup } from "./plan";
 import { PLAN_LABEL_SIZE, PlanDefs, PlanDimension, PlanDoor, PlanLabel, PlanOpenSides, PlanWalls, PlanWindow } from "./planDraw";
 import { WALL_M, doorShape, isExteriorAt, kindFromRuns, nearestEdge, onOpenSide, outwardNormal, wallBand, wallThickness, windowDetail, windowWidth } from "./planGeom";
 import type { KindOf, Pt, WallKind } from "./planGeom";
-import { ScaleBar, ZoomPill } from "./explore";
+import { NorthMark, ScaleBar, ZoomPill } from "./explore";
 import { OUTLINE_GRID } from "./outlineEdit";
 import type { EditOutline } from "./outlineEdit";
 
@@ -240,7 +240,7 @@ function fitView(bounds: Bounds, size: { w: number; h: number }, pad: number, pa
  *  has levels, default the zoom against Fit in %). Legends have their places: `legend` the one centred pill at the foot
  *  (lifted above the zoom row on a narrow canvas), `kinds` the wall kinds (KindLegend) bottom left; `footClear` lifts
  *  both by so many px where a run line sits at the foot. `onPointer` may take a press for itself (return true). */
-export function ZoomCanvas({ bounds, fitKey, children, overlay, onBackground, onPointer, onDoubleClick, onLeave, onView, cursor, level, pad = 70, className, zoomAt = "bottom-right", yUp = false, legend, kinds, footClear = 0, legendReserve = 52, minFit = 8 }: {
+export function ZoomCanvas({ bounds, fitKey, children, overlay, onBackground, onPointer, onDoubleClick, onLeave, onView, cursor, level, pad = 70, className, zoomAt = "bottom-right", yUp = false, legend, kinds, footClear = 0, legendReserve = 52, minFit = 8, north, foot = "centre" }: {
   bounds: Bounds | null; fitKey: unknown; children: (view: CanvasView, k: number) => ReactNode; overlay?: (view: CanvasView) => ReactNode;
   onBackground?: () => void; onPointer?: (kind: "down" | "move" | "up", p: Pt, e: ReactPointerEvent, view: CanvasView) => boolean | void; cursor?: string;
   onDoubleClick?: (p: Pt, e: React.MouseEvent) => void; onLeave?: () => void;
@@ -256,6 +256,11 @@ export function ZoomCanvas({ bounds, fitKey, children, overlay, onBackground, on
   /** the least px a metre Fit goes down to (default 8); a tall drawing (stacked floors) may set 2. The wheel and the zoom
    *  pill go down to the lesser of this and 6. */
   minFit?: number;
+  /** degrees north stands clockwise from the plan's up: a NorthMark first in the zoom row (rule 16). Leave out for none. */
+  north?: number | null;
+  /** "centre" (default): the legend centred at the foot (rule 17). "strip" (the studio, whose chat bar takes the
+   *  centre): one row along the foot, the wall kinds and the legend at the left, the zoom row at the right. */
+  foot?: "centre" | "strip";
 }) {
   // y up: the content flipped once here, so fit, pan and zoom work in the drawing frame (y down)
   const fb = useMemo(() => (bounds && yUp ? { x0: bounds.x0, x1: bounds.x1, y0: -bounds.y1, y1: -bounds.y0 } : bounds), [bounds, yUp]);
@@ -335,7 +340,7 @@ export function ZoomCanvas({ bounds, fitKey, children, overlay, onBackground, on
         <g transform={`matrix(${view.s} 0 0 ${yUp ? -view.s : view.s} ${view.tx} ${view.ty})`}>{children(view, k)}</g>
       </svg>
       {overlay?.(view)}
-      <CanvasFoot legend={legend} kinds={kinds} zoomAt={zoomAt} pxPerM={view.s}
+      <CanvasFoot legend={legend} kinds={kinds} zoomAt={zoomAt} pxPerM={view.s} north={north} foot={foot}
         level={level ? level(view.s / fitS.current, view.s) : `${Math.round((view.s / fitS.current) * 100)} %`} onOut={() => zoom(1 / 1.25)} onIn={() => zoom(1.25)} onFit={() => { touched.current = false; fit(); }} />
     </div>
   );
@@ -389,19 +394,34 @@ export function CanvasFloat({ at, children, className }: { at: "top-left" | "top
 /** The foot of a canvas (APP_RULES.md 17, 18): the one centred legend pill, the wall kinds bottom left, the zoom row
  *  (ScaleBar, ZoomPill) bottom right, stacking themselves on a narrow canvas. ZoomCanvas draws it; an app with its own
  *  canvas renders it inside its canvas host, which carries the class `st-zc` (the width the stacking reads) and
- *  `--st-foot` (px to lift it over a bar at the foot, ZoomCanvas's footClear). Leave out `onOut` for no zoom row. */
-export function CanvasFoot({ legend, kinds, pxPerM, level, onOut, onIn, onFit, zoomAt = "bottom-right" }: {
+ *  `--st-foot` (px to lift it over a bar at the foot, ZoomCanvas's footClear). Leave out `onOut` for no zoom pill;
+ *  `north` (degrees clockwise from up) puts a NorthMark first in the zoom row. `foot="strip"`: one row along the
+ *  foot, kinds and legend at the left (`.st-foot-strip`), the zoom row at the right (`.st-foot-tools`); a 3D view
+ *  without a plan scale renders the same CanvasFoot (no pxPerM) or those two classes, so its foot stands in the same
+ *  place as the plan's. */
+export function CanvasFoot({ legend, kinds, pxPerM, level, onOut, onIn, onFit, zoomAt = "bottom-right", north, foot = "centre" }: {
   legend?: ReactNode; kinds?: ReactNode; pxPerM?: number; level?: ReactNode; onOut?: () => void; onIn?: () => void; onFit?: () => void; zoomAt?: "top-right" | "bottom-right";
+  north?: number | null; foot?: "centre" | "strip";
 }) {
+  const zoom = !!(onOut && onIn && onFit), hasNorth = north !== undefined && north !== null && Number.isFinite(north);
+  const tools = zoom || hasNorth ? (
+    <span className="st-zoomrow">
+      {hasNorth ? <NorthMark deg={north as number} /> : null}
+      {pxPerM ? <ScaleBar pxPerM={pxPerM} /> : null}
+      {zoom ? <ZoomPill level={level} onOut={onOut} onIn={onIn} onFit={onFit} /> : null}
+    </span>
+  ) : null;
+  if (foot === "strip") return (
+    <>
+      {legend || kinds ? <div data-ui className="st-zc-legend st-foot-strip">{kinds}{legend}</div> : <div className="st-zc-legend st-foot-strip" data-empty="" aria-hidden="true" />}
+      {tools ? <div data-ui className="st-zc-zoom st-foot-tools">{tools}</div> : null}
+    </>
+  );
   return (
     <>
       {legend ? <div data-ui className="st-zc-legend">{legend}</div> : <div className="st-zc-legend" data-empty="" aria-hidden="true" />}
       {kinds ? <div data-ui className="st-zc-kinds">{kinds}</div> : null}
-      {onOut && onIn && onFit ? (
-        <div data-ui className="st-ar-float st-zc-zoom" data-at={zoomAt}>
-          <span className="st-zoomrow">{pxPerM ? <ScaleBar pxPerM={pxPerM} /> : null}<ZoomPill level={level} onOut={onOut} onIn={onIn} onFit={onFit} /></span>
-        </div>
-      ) : null}
+      {tools ? <div data-ui className="st-ar-float st-zc-zoom" data-at={zoomAt}>{tools}</div> : null}
     </>
   );
 }

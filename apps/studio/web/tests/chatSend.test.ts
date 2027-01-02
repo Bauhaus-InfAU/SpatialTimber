@@ -61,9 +61,9 @@ test("Send's title says why it is greyed out", () => {
   assert.equal(sendTitle({ running: false, sending: false, reading: false, empty: false }), "Send to the studio agent (Enter)");
 });
 
-test("the frame's legend stands above the chat bar at the foot of the plan", () => {
-  // D3 round 3 (APP_RULES.md 17): the frame's legend (or a measure's) is the one centred pill of ui's CanvasFoot, in
-  // the canvas host (not in the layer clipped to the floor band), lifted over the chat bar by --st-foot
+test("the frame's legend stands in the row at the foot of the plan, under the chat bar", () => {
+  // APP_RULES.md 17, foot="strip" (2027-01-02): the frame's legend (or a measure's) is the one legend of ui's CanvasFoot,
+  // in the canvas host (not in the layer clipped to the floor band), at the left of the foot's row
   const dc = readFileSync(new URL("../src/ui/DesignCanvas.tsx", import.meta.url), "utf8");
   assert.match(dc, /legend=\{perfLegend\.length > 0 \? perfLegendEl : complyLegendEl \? complyLegendEl : materialShown\(structure, sid\) \? materialLegend\(\) : frame \? frameLegendEl : null\}/);
   assert.match(dc, /const frameLegendEl = \(\s*<div className=\{`sn-fr-legend d\$\{detail\}`\}/);

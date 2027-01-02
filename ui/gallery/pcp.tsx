@@ -1,6 +1,6 @@
 // The parallel coordinate plot, live (to try ranges: drag a rail, grab an end or its value, drag the bar to move it).
 import { useState } from "react";
-import { ParallelPlot, ScaleBar, TYPE_COLOUR, ZoomPill } from "../src/index";
+import { CanvasFoot, KindLegend, NorthMark, ParallelPlot, RampLegend, ScaleBar, TYPE_COLOUR, ZoomPill } from "../src/index";
 import type { PlotAxis, PlotRanges } from "../src/index";
 
 type Row = Record<string, number | string>;
@@ -27,5 +27,17 @@ export function PlotDemo() {
 /** The scale beside the zoom pill, live: zoom in and out to see the bar pick its length. */
 export function ScaleDemo() {
   const [s, setS] = useState(20);
-  return <span className="st-zoomrow"><ScaleBar pxPerM={s} /><ZoomPill level={`${s.toFixed(0)} px/m`} onOut={() => setS(s / 1.25)} onIn={() => setS(s * 1.25)} onFit={() => setS(20)} /></span>;
+  const [n, setN] = useState(32);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <span className="st-zoomrow"><ScaleBar pxPerM={s} /><ZoomPill level={`${s.toFixed(0)} px/m`} onOut={() => setS(s / 1.25)} onIn={() => setS(s * 1.25)} onFit={() => setS(20)} /></span>
+      <span className="st-zoomrow"><NorthMark deg={n} /><ScaleBar pxPerM={s} /><ZoomPill level={`${s.toFixed(0)} px/m`} onOut={() => setS(s / 1.25)} onIn={() => setS(s * 1.25)} onFit={() => setS(20)} />
+        <input type="range" min={0} max={359} value={n} onChange={(e) => setN(Number(e.target.value))} aria-label="north" /></span>
+      <div className="st-canvas st-zc" style={{ position: "relative", height: 120, borderRadius: 12, overflow: "hidden" }}>
+        <CanvasFoot foot="strip" north={n} pxPerM={s} level={`${Math.round(s * 5)} %`} onOut={() => setS(s / 1.25)} onIn={() => setS(s * 1.25)} onFit={() => setS(20)}
+          kinds={<KindLegend kinds={["facade", "party"]} />}
+          legend={<RampLegend label="Daylight" lo="dark" hi="lit" />} />
+      </div>
+    </div>
+  );
 }

@@ -7,6 +7,8 @@
 export const THEME_KEY = "stc.studio.theme";
 export const LOOK3D_KEY = "stc.studio.look3d";
 export const LAST_PROJECT_KEY = "stc-studio:last-project";
+/** the open chat window's size and the fold of the tasks in it (studio/talkWindow.ts) */
+export const TALK_WINDOW_KEY = "stc.studio.chat-window";
 export const panelKey = (id: string) => `stc.studio.panel.${id}`;
 
 export type KeyStore = { getItem(k: string): string | null; setItem(k: string, v: string): void } | null;
