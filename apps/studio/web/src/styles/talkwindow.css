@@ -1,0 +1,69 @@
+/* The open chat window over the plan (ui/Chat.tsx, ui/TalkWindow.tsx; the project lead's choice of 2027-01-02): rounded,
+   resized by its top edge and its two top corners, the chat on the left and the tasks in a column of 340 px beside it
+   (studio/talkWindow.ts TASKS_W), each scrolling on its own; folded, the tasks are a narrow strip with their counts. At
+   its foot the bar stays as the pill it is when the chat is closed. Under it the message of an ended task in the log
+   (ui/DoneCard.tsx). Colours from the tokens of ui only. */
+.sn-work .sn-talk.sn-talk.open { border-radius: 26px; background: var(--sn-panel, var(--st-paper)); }
+.sn-talk.open .sn-bar2 .sn-hist { background: none; }
+.sn-work .sn-talk.open .sn-tbar { margin: 10px 12px 12px; border: 1px solid var(--sn-talk-edge); border-radius: var(--sn-talk-r); background: var(--sn-talk-ground); }
+.sn-work .sn-talk.open .sn-tbar:has(.bc-input textarea:focus) { border-color: var(--st-clay); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-clay) 14%, transparent); }
+
+/* ── the grips ── */
+.sn-talkgrip { position: absolute; z-index: 3; touch-action: none; }
+.sn-talkgrip-top { left: 26px; right: 26px; top: 0; height: 14px; cursor: ns-resize; }
+.sn-talkgrip-top::before { content: ""; position: absolute; left: 50%; top: 6px; width: 54px; height: 5px; transform: translateX(-50%); border-radius: var(--st-r-pill); background: color-mix(in srgb, var(--st-ink) 42%, transparent); }
+.sn-talkgrip-top:hover::before, .sn-talkgrip-top:active::before { background: var(--st-clay); }
+.sn-talkgrip-top:focus { outline: none; }
+.sn-talkgrip-top:focus-visible::before { background: var(--st-clay); box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-clay) 35%, transparent); }
+.sn-talkgrip-corner { top: 0; width: 26px; height: 26px; }
+.sn-talkgrip-corner::before { content: ""; position: absolute; top: 8px; width: 13px; height: 13px; border: 0 solid color-mix(in srgb, var(--st-ink) 45%, transparent); border-top-width: 2.5px; }
+.sn-talkgrip-corner.left { left: 0; cursor: nwse-resize; }
+.sn-talkgrip-corner.left::before { left: 8px; border-left-width: 2.5px; border-top-left-radius: 14px; }
+.sn-talkgrip-corner.right { right: 0; cursor: nesw-resize; }
+.sn-talkgrip-corner.right::before { right: 8px; border-right-width: 2.5px; border-top-right-radius: 14px; }
+.sn-talkgrip-corner:hover::before, .sn-talkgrip-corner:active::before { border-color: var(--st-clay); }
+@media (pointer: coarse) { .sn-talkgrip-top { height: 20px; } .sn-talkgrip-corner { width: 32px; height: 32px; } }
+
+/* ── the chat and the tasks beside it ── */
+.sn-cols { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+.sn-talkcol { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.sn-bar2 .sn-hist .sn-talkcol .sn-log { padding: 14px 18px 10px 24px; }
+.sn-work .sn-talk .sn-cols .sn-jobs { flex: none; width: 340px; box-sizing: border-box; max-height: none; border-bottom: 0; border-left: 1px solid var(--st-line); background: var(--st-card); }
+.sn-work .sn-talk .sn-cols .sn-jobs.at-over { position: absolute; z-index: 2; top: 0; bottom: 0; right: 0; width: min(340px, 100%); box-shadow: var(--st-shadow-float); }
+.sn-cols .sn-jobs-head { padding: 9px 12px 9px 16px; flex-wrap: wrap; row-gap: 6px; }
+.sn-cols .sn-jobs-toggle { flex: 1 1 auto; }
+.sn-cols .sn-jobs-toggle .sn-fold { margin-left: 2px; }
+.sn-cols .sn-jobs-list { flex: 1 1 auto; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.sn-cols .sn-row { flex: none; border-radius: var(--st-r-md); background: var(--st-paper); }
+.sn-cols .sn-row + .sn-row { border-top: 0; }
+.sn-cols .sn-row:hover { background: color-mix(in srgb, var(--st-ink) 5%, var(--st-paper)); }
+.sn-cols .sn-row.on { background: color-mix(in srgb, var(--st-clay) 12%, var(--st-paper)); }
+.sn-cols .sn-row-main { padding: 10px 14px; border-radius: inherit; }
+.sn-work .sn-talk .sn-cols .sn-jobs.at-strip { width: 46px; }
+.sn-jobs-strip { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; border: 0; background: none; color: var(--st-ink-2); cursor: pointer; }
+.sn-jobs-strip:hover { background: color-mix(in srgb, var(--st-ink) 6%, transparent); color: var(--st-ink); }
+.sn-jobs-strip:focus-visible { outline: 2px solid var(--st-clay); outline-offset: -3px; }
+.sn-jobs-strip svg { flex: none; width: 14px; height: 14px; }
+.sn-jobs-strip .t { flex: 0 1 auto; min-height: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; writing-mode: vertical-rl; font: 600 12px var(--st-mono); letter-spacing: .06em; }
+.sn-jobs-strip .t b { font-weight: inherit; text-transform: uppercase; }
+.sn-jobs.busy .sn-jobs-strip { color: var(--st-clay-dark); }
+
+/* ── the message of an ended task ── */
+.sn-done { display: flex; gap: 12px; padding: 13px 15px; border: 1px solid var(--st-line); border-radius: 14px; background: var(--st-card); color: var(--st-ink); }
+.sn-done.is-ok { background: color-mix(in srgb, var(--st-ok) 20%, var(--st-card)); border-color: color-mix(in srgb, var(--st-ok) 60%, transparent); }
+.sn-done.is-failed { background: color-mix(in srgb, var(--st-error) 10%, var(--st-card)); border-color: color-mix(in srgb, var(--st-error) 55%, transparent); }
+.sn-done-mark { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--st-gray); color: var(--st-paper); }
+.sn-done.is-ok .sn-done-mark { background: var(--st-ok); }
+.sn-done.is-failed .sn-done-mark { background: var(--st-error); }
+.sn-done-mark svg { width: 13px; height: 13px; stroke-width: 3; }
+.sn-done-body { flex: 1 1 auto; min-width: 0; }
+.sn-done-head, .sn-done-text { margin: 0; font: 400 13.5px/1.45 var(--st-sans); overflow-wrap: anywhere; }
+.sn-done-head { font-weight: 600; }
+.sn-done-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 9px; }
+.sn-done-btn { padding: 6px 14px; border: 1px solid var(--sn-talk-edge, var(--st-line)); border-radius: var(--st-r-pill); background: none; color: var(--st-ink); font: 600 12.5px var(--st-sans); cursor: pointer; }
+.sn-done-btn:hover { border-color: var(--st-ink-2); }
+.sn-done-btn.primary { border-color: transparent; background: var(--st-clay); color: var(--st-on-clay); }
+.sn-done-btn.primary:hover { filter: brightness(1.06); }
+.sn-done-btn:focus-visible { outline: 2px solid var(--st-clay); outline-offset: 2px; }
+.sn-done-used { display: inline-flex; align-items: center; gap: 5px; font: 600 12.5px var(--st-sans); color: var(--st-ok-ink); }
+.sn-done-used svg { width: 13px; height: 13px; }

@@ -165,7 +165,7 @@ test("the studio's page: the lock is the header's (ui), the chat bar is not draw
   assert.match(app, /<Header [^\n]*lock=\{chatLock\.lock\}/);
   // locked: the bar holds the Tasks and the pill alone, the chat itself is not drawn
   assert.match(app, /className=\{chatLock\.shown \? `sn-talk[^\n]*: "sn-talk sn-talk-tasks"\}/);
-  assert.match(app, /\{!chatLock\.shown \? \(\s*<section className="sn-chat sn-bar2 sn-tasksbar"[^\n]*>\s*\{tasksList\}\s*<div className="sn-tbar-row">\{taskPill\}<\/div>\s*<\/section>\s*\) : <Chat\s+above=\{tasksList\}\s+pill=\{taskPill\}/);
+  assert.match(app, /\{!chatLock\.shown \? \(\s*<section className="sn-chat sn-bar2 sn-tasksbar"[^\n]*>\s*\{tasksList\}\s*<div className="sn-tbar-row">\{taskPill\}<\/div>\s*<\/section>\s*\) : <Chat\s+beside=\{tasksList\}[\s\S]*?\s+pill=\{taskPill\}/);
   assert.match(src("styles/talkbar.css"), /\.sn-talk-tasks:not\(:has\(\.sn-jobs, \.sn-pill\)\) \{ display: none; \}/);
   assert.equal(app.split(/<Chat\r?\n/).length - 1, 1, "one chat on the page, the one the lock takes away");
   const header = src("ui/Header.tsx");
