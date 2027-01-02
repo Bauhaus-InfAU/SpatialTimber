@@ -95,7 +95,8 @@ export function FigSite() {
       <polygon points={pts(rf, E.outline)} fill="none" stroke="var(--st-clay-dark)" strokeWidth={1.6} />
       <text x={rf.x(0)} y={rf.y(BH) - 8} style={S}>{t.roofAbove}</text>
       <g transform={`translate(${rf.x(BW) - 6} ${rf.y(0) + 22}) rotate(${-E.northDeg})`}>
-        <path d="M0 -9L4 5L0 2L-4 5Z" fill="var(--st-ink)" /><text y={-12} textAnchor="middle" style={S}>N</text>
+        {/* the north mark of ui's NorthMark (APP_RULES.md 16): a circle and one line from its centre, no letter */}
+        <circle r={8} fill="none" stroke="var(--st-ink)" strokeWidth={1.3} /><path d="M0 0V-8" stroke="var(--st-ink)" strokeWidth={1.3} strokeLinecap="round" />
       </g>
     </Canvas>
   );

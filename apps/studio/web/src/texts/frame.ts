@@ -93,7 +93,6 @@ export const FRAME = texts({
     // the German names the two parts as the glossary does; the names set for the English page are not German words
     (_knowledge: string, _tasks: string) => "Ein Projekt enthält das Gebäude, seine Aufteilungen, die Entwurfsvorgaben, das Gespräch und die Aufträge. Der Server speichert jeden Schritt.",
   ],
-  dialogOpenLead: ["Open a project of the new studio.", "Ein Projekt des neuen Studios öffnen."],
   projectName: ["Project name", "Projektname"],
   projectNameExample: ["for example Haus A Weimar", "zum Beispiel Haus A Weimar"],
   projectFolder: ["Project folder", "Projektordner"],

@@ -1030,6 +1030,9 @@ def open_project(folder) -> dict:
 
 
 def list_projects() -> dict:
+    """The projects of the projects folder by folder name; `start`: a start is kept in it (start_state.py), so the page lists
+    it first."""
+    from . import start_state as SS
     root = projects_root()
     out = []
     if root.is_dir():
@@ -1043,7 +1046,8 @@ def list_projects() -> dict:
             if doc.get("started_over"):     # another project follows it (`start_state.start_over`): kept, not listed
                 continue
             out.append({"folder": str(d), "name": doc.get("name"), "updated": doc.get("updated"),
-                        "subdivisions": len(doc.get("subdivisions") or []), "current": in_use(doc)["subdivision"]})
+                        "subdivisions": len(doc.get("subdivisions") or []), "current": in_use(doc)["subdivision"],
+                        **({"start": True} if SS.has(d) else {})})
     return {"root": str(root), "projects": out}
 
 

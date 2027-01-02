@@ -28,7 +28,8 @@ export type Info = {
   /** Q2 (T032): the pre-check of the picked building is on (the server's STC_STUDIO_PRECHECK; absent: on) */
   precheck?: boolean;
 };
-export type ProjectListItem = { folder: string; name: string; updated: string; subdivisions?: number; current?: string | null };
+/** `start`: a prepared project with a kept start, which "Start over" makes empty again. */
+export type ProjectListItem = { folder: string; name: string; updated: string; subdivisions?: number; current?: string | null; start?: boolean };
 export type ProjectsAnswer = { root: string; projects: ProjectListItem[] };
 
 // ── the project (project.json) ───────────────────────────────────────────────────────────────────────────────────────

@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { defaultShown, isFullPath, linkFolder, projectsRoot, rootName, setProjectsRoot, shownFolder, typedFolder } from "../src/studio/folderShown";
 import { docTextUrl, researchOpenUrl, uploadOpenUrl } from "../src/studio/documents";
 import { ProjectDialog } from "../src/ui/ProjectDialog";
+import { startsFirst } from "../src/studio/startOver";
 import { FRAME } from "../src/texts/frame";
 import { textsIn } from "@spatialtimber/ui/lang";
 
@@ -113,4 +114,13 @@ test("the links a visitor opens name the folder from the projects folder on, nev
   assert.doesNotMatch(shell, /encodeURIComponent\(p\.folder\)/);
   assert.match(shell, /setProjectsRoot\(r\.root \?\? null\)/);
   assert.match(readFileSync(path.join(src, "ui", "useProject.ts"), "utf8"), /setProjectsRoot\(i\.projects_root \?\? null\)/);
+});
+
+test("the start window opens on the list of projects, the prepared Start projects first", () => {
+  const ps = [{ n: "1 München" }, { n: "1 Start", start: true }, { n: "2 München" }, { n: "2 Start", start: true }];
+  assert.deepEqual(startsFirst(ps).map((p) => p.n), ["1 Start", "2 Start", "1 München", "2 München"]);
+  const app = readFileSync(path.join(src, "ui", "App.tsx"), "utf8");
+  assert.match(app, /const showDialog = dialog \?\? \(!p\.booting && !opened \? "open" : null\);/);
+  const html = renderToStaticMarkup(createElement(ProjectDialog, { mode: "open", root: ROOT, canClose: false, onNew: async () => {}, onOpen: async () => {}, onClose: () => {} }));
+  assert.doesNotMatch(html, /No project in the projects folder yet/, "not said before the list is read");
 });

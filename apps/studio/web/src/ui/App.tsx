@@ -925,7 +925,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   };
 
   const drawerOpen = !!opened && (!!ws.sheet || !!docOpen);
-  const showDialog = dialog ?? (!p.booting && !opened ? "new" : null);
+  const showDialog = dialog ?? (!p.booting && !opened ? "open" : null);
 
   // the step's numbers in the list (steps 3 to 5): the fill's or the structure run's, and the design performance
   // the measures of the subdivision in use, in every step once there is one (round 2: the same panel in every step)
