@@ -63,6 +63,8 @@ The Building step's city (H290): `site`: the address search over Berlin and the 
 site_area). The map under the 2D top views (H326, IN92): `ground`: the footprints, plots, street surfaces and street names
 of a site's box (site_ground).
 
+The design report as a PDF: `report` (report_make, report_file, and what the page Edge prints asks for).
+
 A part that does not import (not built yet, or broken) is skipped; `PARTS` names each part with its state, and
 `/api/routes` shows it under the app's `parts`, so the parts can be merged in any order.
 """
@@ -74,7 +76,7 @@ PART_NAMES = ("project", "start_state", "brief", "canvas", "chat", "chatlock", "
               "perf", "uploads", "research", "edits", "subedit", "toolbox", "walls_proposals", "settings",
               "idle", "cards", "windows", "window_jobs", "window_auto",
               "fill", "structure", "ranking", "variants", "site", "ground", "criteria_checks", "pipeline", "criteria_pool", "floor_kept", "site_stream",
-              "scoring_live")
+              "scoring_live", "report")
 
 
 def load_parts(names, package: str | None = None) -> tuple[dict, dict, dict]:

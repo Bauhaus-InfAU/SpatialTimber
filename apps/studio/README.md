@@ -70,6 +70,15 @@ Layouts the Layout Generator made are kept in the project's folder `generated/`.
 
 The chat reads an attached PDF and reports from its text. A document the studio holds checked rules for (`regulations.json`) is known by its bytes, by its title, gazette and date, or, for our own summary of it, by every rule standing in it word for word; its cards are built from the checked rules, and the chat names what differs in the document. Any other document is the chat's own reading, and the page says so above its cards. The WFB 2023 were valid until 31 December 2026; the studio keeps them as its example and says what followed.
 
+### The report
+
+The view "Report" beside Plan, 3D and Variants draws the project as it stands as A3 landscape sheets: a site plan 1:500, the task with the key figures, one dimensioned floor plan per storey.
+Its title, its language and its sheets are set beside it and kept in the browser; what a step has not made yet, or what is out of date, is said above the sheets and left out of the figures.
+
+"Open PDF" and "Download PDF" let the server print exactly these sheets with the Microsoft Edge that Windows has, without a window, on a profile folder of its own that is removed afterwards and with no host but 127.0.0.1 known to it (`server/src/stc_studio/report.py`).
+The file is kept in the project's folder, `reports/`, under the building's name and the day; the one of the same name is replaced.
+Where Edge is not found the page says so and offers the browser's own print dialog.
+
 ## Test it
 
 Page (Node 20.11):
@@ -112,12 +121,14 @@ server/src/stc_studio/
   chat.py, prompts/, job_agents.json, orchestrator_agents.json, orchestrator_rules.md, job_protocol.md
                         the studio's chat and the agents it can start (their instructions are plain text here)
   site.py, ground.py    the site: the city model and the map under the plan
+  report.py             the design report as a PDF, printed by Edge
   archive_fill.py       filling and adapting the Apartment Archive with design agents, as a run (docs/ARCHIVE_FILL.md)
 web/src/
   ui/                   the page's frame: header, step bar, panels, canvas
   studio/               the page's logic: pipeline, steps, measures, layers (no React)
   building/             the building, its outline, cores, columns, and the Apartment Mix engine's interface
   site/                 the site picker and the 3D view
+  report/               the design report: its view, its sheets and the page its PDF is printed from
   editor/, design/      the plan editor and the plan model
   parts/                layers on the canvas (structure, daylight, windows)
   how.tsx, howFigures.tsx, howExample.ts

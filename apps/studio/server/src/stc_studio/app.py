@@ -24,7 +24,8 @@ Route contract (shared by `stc.serve.interiors` and `stc.serve.buildings`):
 - `query` is the URL query string as a dict of str to str; a key given more than once maps to the list of its values
   (in order). `body` is the parsed JSON body of a POST (a dict), `None` for a GET or an empty body.
 - `payload` is sent as JSON (`ensure_ascii=False`, UTF-8). A handler may instead return `(status, bytes, content_type)`
-  for a binary answer (for example a PNG plan).
+  for a binary answer (for example a PNG plan), or `(status, bytes, content_type, headers)` with headers of its own (the
+  name of a file to save).
 - A handler that raises gets status 500 with `{"error": <message>, "type": <exception class>, "trace": <traceback>}`;
   `ValueError` and `KeyError` give status 400 with the same fields (bad input). An absolute path in these words goes
   to the page as its last name only; the server's log (stderr) has the full text (`_error_answer`).
@@ -182,6 +183,11 @@ def _engine_pins() -> dict:
 
 def call_route(method: str, path: str, query: dict, body: dict | None):
     """Dispatch one API call: `(status, content_type, bytes)`. Used by the HTTP handler and by tests."""
+    return answer(method, path, query, body)[:3]
+
+
+def answer(method: str, path: str, query: dict, body: dict | None) -> tuple:
+    """`call_route` with the headers a route adds as the fourth part, where it adds any."""
     if (method, path) == ("GET", "/api/health"):   # the hub's contract (docs/APP_CONTRACT.md), like every app
         failed = {a: i["error"] for a, i in _state["apps"].items() if i.get("error")}
         payload = {"ok": not failed, "app": "studio", "engine": _engine_pins(), "gpu": True}
@@ -241,9 +247,9 @@ def call_route(method: str, path: str, query: dict, body: dict | None):
         res = (400, _error_answer(method, path, e, {"error": str(e), "type": type(e).__name__, "trace": traceback.format_exc(), **_error_code(e)}))
     except Exception as e:
         res = (500, _error_answer(method, path, e, {"error": str(e), "type": type(e).__name__, "trace": traceback.format_exc()}, log=True))
-    if len(res) == 3:
-        st, data, ctype = res
-        return int(st), ctype, bytes(data)
+    if len(res) >= 3:
+        st, data, ctype, *more = res
+        return (int(st), ctype, bytes(data), *more)
     st, payload = res
     return int(st), "application/json; charset=utf-8", json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
 
@@ -316,8 +322,8 @@ class Handler(BaseHTTPRequestHandler):
                     except (UnicodeDecodeError, json.JSONDecodeError) as e:
                         return self._send(400, "application/json; charset=utf-8",
                                           json.dumps({"error": f"body is not JSON: {e}"}).encode())
-            st, ctype, data = call_route(method, u.path, _query_dict(u.query), body)
-            return self._send(st, ctype, data)
+            st, ctype, data, *more = answer(method, u.path, _query_dict(u.query), body)
+            return self._send(st, ctype, data, more[0] if more else None)
         if method == "POST":
             return self._send(405, "text/plain; charset=utf-8", b"POST only under /api/")
         return self._static(u.path, u.query)
@@ -345,6 +351,7 @@ def make_server(port: int = DEFAULT_PORT, home_path: Path | None = None, quiet: 
     Handler.quiet = quiet
     srv = StudioServer(("127.0.0.1", port), Handler)
     srv.daemon_threads = True
+    _state["port"] = srv.server_address[1]      # the studio's own address, for the page a report is printed from (report.py)
     return srv
 
 
