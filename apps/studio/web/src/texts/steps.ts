@@ -194,7 +194,7 @@ export const STEPS = texts({
     (removed: number, interior: number) => ` of the interior wall length does not carry (${num(removed, 1, "en")} of ${num(interior, 1, "en")} m)`,
     (removed: number, interior: number) => ` der Innenwandlänge trägt nicht (${num(removed, 1, "de")} von ${num(interior, 1, "de")} m)`,
   ],
-  notAProof: ["comparison between designs, not a structural proof", "Vergleich zwischen Entwürfen, kein statischer Nachweis"],
+  notAProof: ["comparison between designs, not a structural proof", "Vergleich zwischen Entwürfen, kein Standsicherheitsnachweis"],
   outOfDate: ["out of date: the interiors changed since this run", "veraltet: die Grundrisse wurden seit diesem Durchlauf geändert"],
   outOfDateSince: [(time: string) => `out of date since ${time}: the interiors changed`, (time: string) => `veraltet seit ${time}: die Grundrisse wurden geändert`],
   lastRunStopped: [(why: string) => `The last run stopped: ${why}`, (why: string) => `Der letzte Durchlauf wurde abgebrochen: ${why}`],
