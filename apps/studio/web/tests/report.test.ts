@@ -258,7 +258,7 @@ test("the verdict says what the studio's check says, and no more", () => {
     for (const t of [en, de]) assert.ok(!/All of them|Alle erfüllen/.test(t.verdict(v(x))), `${JSON.stringify(x)}: ${t.verdict(v(x))}`);
   assert.equal(en.verdict(v({ unchecked: 2 })), "2 interiors are not checked against the criteria yet.");
   assert.equal(en.verdict(v({ criteria: null })), "All of them meet the criteria in force for the design.");
-  assert.match(en.verdict(v({ failing: ["a", "b", "c", "d", "e", "f", "g"] })), /; 7 of them do not\.$/);
+  assert.match(en.verdict(v({ failing: ["a", "b", "c", "d", "e", "f", "g"] })), /; the other 7 do not\.$/);
 });
 
 test("the task, the spread and the lead for any project", () => {

@@ -171,7 +171,7 @@ export const REPORT = texts({
       const ok = v.withInterior - v.failing.length;
       if (v.old) out.push(`The interiors are from before the last change of the outlines; they are not judged here.`);
       else if (known && !v.failing.length) out.push(v.withInterior === v.total ? (v.total === 1 ? `It meets ${crit}.` : `All of them meet ${crit}.`) : `The ${v.withInterior} with an interior meet ${crit}.`);
-      else if (known) out.push(`${ok} of ${v.withInterior === v.total ? v.total : `the ${v.withInterior} with an interior`} meet ${crit}; ${idsEn(v.failing)} ${plural(v.failing.length, "does", "do")} not.`);
+      else if (known) out.push(`${ok} of ${v.withInterior === v.total ? v.total : `the ${v.withInterior} with an interior`} meet ${crit}; ${v.failing.length <= 6 ? idsEn(v.failing) : `the other ${v.failing.length}`} ${plural(v.failing.length, "does", "do")} not.`);
       else {
         out.push(v.unchecked === null ? "Whether they meet the criteria has not been read." : `${v.unchecked} ${plural(v.unchecked, "interior is", "interiors are")} not checked against the criteria yet.`);
         if (v.failing.length) out.push(`${cap(idsEn(v.failing))} ${plural(v.failing.length, "does", "do")} not meet them.`);
@@ -188,7 +188,7 @@ export const REPORT = texts({
       const ok = v.withInterior - v.failing.length;
       if (v.old) out.push("Die Grundrisse sind älter als die letzte Änderung der Umrisse; sie werden hier nicht bewertet.");
       else if (known && !v.failing.length) out.push(v.withInterior === v.total ? (v.total === 1 ? `Sie erfüllt ${crit}.` : `Alle erfüllen ${crit}.`) : `Die ${v.withInterior} mit Grundriss erfüllen ${crit}.`);
-      else if (known) out.push(`${ok} von ${v.withInterior === v.total ? v.total : `${v.withInterior} mit Grundriss`} ${plural(ok, "erfüllt", "erfüllen")} ${crit}; ${idsDe(v.failing)} ${plural(v.failing.length, "erfüllt", "erfüllen")} sie nicht.`);
+      else if (known) out.push(`${ok} von ${v.withInterior === v.total ? v.total : `${v.withInterior} mit Grundriss`} ${plural(ok, "erfüllt", "erfüllen")} ${crit}; ${v.failing.length <= 6 ? idsDe(v.failing) : `die anderen ${v.failing.length}`} ${plural(v.failing.length, "erfüllt", "erfüllen")} sie nicht.`);
       else {
         out.push(v.unchecked === null ? "Ob sie die Kriterien erfüllen, wurde nicht gelesen." : `${v.unchecked} ${plural(v.unchecked, "Grundriss ist", "Grundrisse sind")} noch nicht gegen die Kriterien geprüft.`);
         if (v.failing.length) out.push(`${cap(idsDe(v.failing))} ${plural(v.failing.length, "erfüllt", "erfüllen")} sie nicht.`);
