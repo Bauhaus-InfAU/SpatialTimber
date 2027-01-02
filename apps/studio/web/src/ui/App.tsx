@@ -82,6 +82,8 @@ import { SiteLayer, usePrefetch3d, useSiteView } from "../site/SiteLayer";
 import { focusSearch } from "../site/searchBus";
 import { citySiteOf } from "../site/apply";
 import { useTalkRoom } from "./talkRoom";
+import { TalkGrips, useTalkWindow } from "./TalkWindow";
+import { useDoneCards } from "./useDoneCards";
 import { requestReveal } from "../studio/reveal";
 import { PipelineBar } from "./PipelineBar";
 import { StepCard } from "./StepCard";
@@ -269,7 +271,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const [perfOpen, setPerfOpen] = useState(true);
   // the measures' answer as it arrives (the indicators read the Check's counts from it)
   const [perfAnswer, setPerfAnswer] = useState<PerfAnswer | null>(null);
-  // the Tasks in the open chat line, folded to their header line at first (IN76: the tasks go into the chat line)
+  // the Tasks alone in the bar while the chat is locked, folded to their header line at first; in the open chat window
+  // they stand beside the chat, and the window keeps their fold (ui/TalkWindow.tsx)
   const [tasksOpen, setTasksOpen] = useState(false);
 
   // a project opened or made: the stage of its current subdivision, and the building of the version shown
@@ -319,17 +322,20 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const { settings, reload: reloadSettings } = useSettingsLoad(chat.chat?.settings_rev ?? null);
   const designs = useDesigns(folder, cur, p.say);
   const comments = useComments(folder, cur, p.say);
+  // a task that ends leaves its message in the chat (the line at the foot says it only while the chat is locked)
+  const done = useDoneCards(folder, talkOpen && chatLock.shown);
   const onEnded = useCallback(
     (ended: JobView[]) => {
       void designs.reload();
       void comments.reload();
       void p.refresh();
-      const done = ended.filter((j) => j.state === "done").map((j) => j.id);
-      if (done.length) p.say(textsIn(CHAT).jobsDone(done, settingsNow().names.sheet));
+      void done.add(ended);
+      const ids = ended.filter((j) => j.state === "done").map((j) => j.id);
+      if (ids.length && !chatLock.shown) p.say(textsIn(CHAT).jobsDone(ids, settingsNow().names.sheet));
       void chat.reload();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [designs.reload, comments.reload, p.refresh, p.say, chat.reload],
+    [designs.reload, comments.reload, p.refresh, p.say, chat.reload, done.add, chatLock.shown],
   );
   const jobs = useJobs(folder, p.say, onEnded);
   // Undo of a change of the settings under a reply (EXTEND.md 1.5): a new change; the page and the chat read them again
@@ -396,6 +402,12 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // the site in 3D (H286), its switch held by the page: a new project with nothing drawn starts in 3D
   // the chat line's height for what stands above it at the foot of the plan (R42, H302)
   const talkRoom = useTalkRoom();
+  const talkWin = useTalkWindow(talkOpen && chatLock.shown);
+  const talkWinRef = talkWin.ref;
+  const talkRef = useCallback((el: HTMLElement | null) => {
+    talkRoom(el);
+    talkWinRef(el);
+  }, [talkRoom, talkWinRef]);
   const siteView = useSiteView(opened ? `${opened.folder}|${shown?.version ?? ""}` : "", !!opened && !b.locked && !b.building.site && !opened.buildings.some((x) => x.fixed || !!x.building?.site));
   // H370: the 3D view's code, the site model and the streamed city's index fetched while the page is idle after a project
   // opened, so "Pick another building" finds them at once (site/SiteLayer.tsx prefetch3d)
@@ -1831,7 +1843,10 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   })();
   // the Tasks and the running task's pill: in the chat bar, and alone in its place while the chat is locked
   /* D3 round 1 (Q5): no run chip in the chat bar; the run's status and Stop are the step bar's */
-  const tasksList = <JobsPanel j={jobs} sheet={ws.sheet} onOpenSheet={(id) => openSheet(ws.sheet === id ? null : id)} open={tasksOpen} onToggle={() => setTasksOpen((x) => !x)} />;
+  const toggleSheet = (id: string) => openSheet(ws.sheet === id ? null : id);
+  const tasksList = chatLock.shown
+    ? <JobsPanel j={jobs} sheet={ws.sheet} onOpenSheet={toggleSheet} place={talkWin.tasks} onToggle={talkWin.toggleTasks} />
+    : <JobsPanel j={jobs} sheet={ws.sheet} onOpenSheet={toggleSheet} open={tasksOpen} onToggle={() => setTasksOpen((x) => !x)} />;
   const taskPill = (
     <TaskPill
       run={null}
@@ -1839,11 +1854,24 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
       jobs={jobs.jobs}
       furnishing={furnishing}
       onOpen={() => {
-        if (chatLock.shown) setTalkOpen(true);
-        setTasksOpen(true);
+        if (!chatLock.shown) return setTasksOpen(true);
+        setTalkOpen(true);
+        talkWin.showTasks();
       }}
     />
   );
+  // the buttons of an ended task's message (ui/DoneCard.tsx), by the acts of its sheet: its plans drawn on the canvas
+  // with the sheet open beside them (the chat window closes, it stands over the plan), or taken
+  const showDone = (job: string, plans: Record<string, string>) => {
+    letGoOption();
+    leaveBuilding();
+    if (shownView !== "plan") onView("plan");
+    openSheet(job);
+    setCandidates(plans);
+    setTalkOpen(false);
+    void uiActions.select({ do: "select", apartments: Object.keys(plans), words: "" });
+  };
+  const takeDone = (job: string, plans: string[]) => void (plans.length > 1 ? acceptAll(job) : accept(plans));
   return (
     <SettingsContext.Provider value={settings}>
     <DocSheetContext.Provider value={setDocOpen}>
@@ -1991,7 +2019,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
             {/* the chat locked by its PIN: the bar keeps its place and holds the Tasks and the running task's pill alone
                 (a running job is not chat); with neither there is no bar (styles/talkbar.css) */}
             <div
-              ref={talkRoom}
+              ref={talkRef}
+              style={talkWin.style}
               className={chatLock.shown ? `sn-talk${talkOpen ? " open" : ""}${running ? " running" : ""}` : "sn-talk sn-talk-tasks"}
             >
               {!chatLock.shown ? (
@@ -2000,7 +2029,9 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                   <div className="sn-tbar-row">{taskPill}</div>
                 </section>
               ) : <Chat
-                above={tasksList}
+                beside={tasksList}
+                grips={<TalkGrips ctl={talkWin} />}
+                done={{ cards: done.cards, unread: done.unread, acts: { designs: designs.map, show: showDone, use: takeDone } }}
                 pill={taskPill}
                 folder={opened.folder}
                 chat={chat}
@@ -2013,7 +2044,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
                   setTalkOpen(true);
                   void comments.reload();
                 }}
-                onOpenSheet={(id) => openSheet(ws.sheet === id ? null : id)}
+                onOpenSheet={toggleSheet}
                 status={status}
                 buildContext={() => ({ ...buildContext(ws.current, talkChips, excluded), ui: screenNow() })}
                 escFirst={() => {

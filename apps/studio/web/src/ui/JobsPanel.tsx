@@ -4,19 +4,21 @@
 // job whose agent asked the architect shows "waiting for you" with its question and the time it waited, apart from the working
 // time. A click opens the sheet. Folds to one line by its header, which counts the tasks waiting for the architect, working,
 // waiting and ended (open or closed; the right panel keeps it open or closed, H101); "Agents at once" is the panel's one
-// setting. The architect's own interior edits (kind edit, WP3) are left out: they are designs, not work.
+// setting. In the open chat window the panel is a column beside the chat (`place`, studio/talkWindow.ts) that folds to a
+// narrow strip with the counts, what runs first. The architect's own interior edits (kind edit, WP3) are left out: they are designs, not work.
 import { Fragment, useEffect, useState } from "react";
 import { useTexts } from "@spatialtimber/ui/lang";
 import { JOBS } from "../texts/jobs";
 import { useSaid } from "../texts/server";
 import { usageNote } from "../design/model";
 import { isActive, jobRow, panelJobs, withoutEdits } from "../studio/jobs";
-import { taskCounts } from "../studio/panel";
+import { endedCounts, taskCounts } from "../studio/panel";
+import type { TasksPlace } from "../studio/talkWindow";
 import { useSettings } from "./useSettings";
 import { Icon } from "./Header";
 import type { JobsCtl } from "./useJobs";
 
-export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; sheet: string | null; onOpenSheet: (id: string) => void; open?: boolean; onToggle?: () => void }) {
+export function JobsPanel({ j, sheet, onOpenSheet, place, ...fold }: { j: JobsCtl; sheet: string | null; onOpenSheet: (id: string) => void; open?: boolean; onToggle?: () => void; /** beside the chat in its open window; else the panel folds to its header */ place?: TasksPlace }) {
   const S = useSettings();
   const t = useTexts(JOBS);
   useSaid();      // the server's sentences of a row (studio/jobs.ts `jobRow`) in the language shown, once their tables are in
@@ -24,7 +26,7 @@ export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; shee
   const active = list.filter((x) => isActive(x.state));
   // open or closed as the right panel keeps it (H101), else by itself (open at first)
   const [own, setOwn] = useState(true);
-  const open = fold.open ?? own;
+  const open = place ? place !== "strip" : fold.open ?? own;
   const toggle = fold.onToggle ?? (() => setOwn((x) => !x));
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -35,10 +37,30 @@ export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; shee
   const { asking, working, waiting, ended } = taskCounts(list);
   const q = j.queue;
   if (!list.length && !j.error) return null;
+  if (place === "strip") {
+    const e = endedCounts(list);
+    const counts = [
+      asking > 0 && t.nAsking(asking),
+      working > 0 && t.nWorking(working),
+      waiting > 0 && t.nWaiting(waiting),
+      e.failed > 0 && t.nFailed(e.failed),
+      e.stopped > 0 && t.nStopped(e.stopped),
+      e.done > 0 && t.nDone(e.done),
+    ].filter(Boolean);
+    const name = t.tasksName(S.names.tasks);
+    return (
+      <section className={`sn-jobs at-strip${asking + working > 0 ? " busy" : ""}`} aria-label={name}>
+        <button type="button" className="sn-jobs-strip" onClick={toggle} aria-expanded={false} aria-label={`${t.openTasks(S.names.tasks)}: ${counts.join(", ")}`} title={[t.openTasks(S.names.tasks), counts.join(" · "), j.error].filter(Boolean).join("\n")}>
+          <Icon name="prev" />
+          <span className="t"><b>{name}</b>{counts.map((c) => ` · ${c}`).join("")}</span>
+        </button>
+      </section>
+    );
+  }
   return (
-    <section className={`sn-jobs${open ? " open" : ""}`} aria-label={t.tasksName(S.names.tasks)}>
+    <section className={`sn-jobs${open ? " open" : ""}${place ? ` at-${place}` : ""}`} aria-label={t.tasksName(S.names.tasks)}>
       <header className="sn-jobs-head">
-        <button type="button" className="sn-jobs-toggle" onClick={toggle} aria-expanded={open} title={open ? t.foldTasks(S.names.tasks) : t.openTasks(S.names.tasks)}>
+        <button type="button" className="sn-jobs-toggle" onClick={toggle} aria-expanded={open} title={place ? t.foldTasksStrip(S.names.tasks) : open ? t.foldTasks(S.names.tasks) : t.openTasks(S.names.tasks)}>
           <span className="sd-eyebrow">{t.tasksName(S.names.tasks)}</span>
           <span className="bc-sub">
             {[
@@ -55,7 +77,7 @@ export function JobsPanel({ j, sheet, onOpenSheet, ...fold }: { j: JobsCtl; shee
                 </Fragment>
               ))}
           </span>
-          <span className={`sn-fold${open ? " on" : ""}`}><Icon name="chevron" /></span>
+          {place ? <span className="sn-fold"><Icon name="next" /></span> : <span className={`sn-fold${open ? " on" : ""}`}><Icon name="chevron" /></span>}
         </button>
         {open && q && (
           <span className="sn-limit" title={t.limitTitle}>

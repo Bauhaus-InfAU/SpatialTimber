@@ -72,18 +72,12 @@ export function sendTitle(s: { running: boolean; sending: boolean; reading: bool
 // D3 round 3 (board Chat): the bar is one line at every width (chips, the field with attach, Send as an arrow, the task
 // pill, Chat); it stands TALK_BOTTOM_PX above the canvas foot, leaving the line of the map's attribution under it, and is
 // TALK_BAR_PX high while its field holds one line (a longer message grows it, as before; `--sn-talk-h` on the plan area
-// is its height as measured, ui/talkRoom.ts). Open, the history grows up from it and leaves TALK_TOP_FREE_PX of the
-// canvas free at the top, where Options and Select stand.
-export const TALK_BAR_PX = 52;
+// is its height as measured, ui/talkRoom.ts). Since 2027-01-02 it is a full pill, 62 px high. Open, the window grows up
+// from it (its size: studio/talkWindow.ts) and leaves TALK_TOP_FREE_PX of the canvas free at the top, where Options and
+// Select stand.
+export const TALK_BAR_PX = 62;
 export const TALK_BOTTOM_PX = 22;
 export const TALK_TOP_FREE_PX = 100;
 /** The button that opens and closes the history: one word, the chevron says which way (the English; the page reads
  *  `talkWord` of texts/chat.ts in the language shown). */
 export const TALK_WORD = textsIn(CHAT, "en").talkWord;
-
-/** The open history's height on a canvas `h` px high: a third of it plus the bar (at least 300 px), never into the top
- *  `TALK_TOP_FREE_PX` (mirrors styles/talkbar.css `.sn-talk.open`). */
-export function talkOpenPx(h: number): number {
-  return Math.max(0, Math.min(h - TALK_BOTTOM_PX - TALK_TOP_FREE_PX, Math.max(300, h * 0.334 + 64)));
-}
-
