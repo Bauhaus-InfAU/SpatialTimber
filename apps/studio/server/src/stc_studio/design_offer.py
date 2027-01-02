@@ -239,8 +239,7 @@ def look(p, jid: str) -> dict:
     except Exception as e:   # noqa: BLE001  (the design job stands: its Confirm starts the design agent)
         return _save(p, jid, {"state": "failed", "at": Q.now(), "seconds": round(time.time() - t0, 1), "apartments": [],
                               "answer": None, "error": f"{type(e).__name__}: {e}"[:400],
-                              "words": T.coded(f"The archive could not be asked ({type(e).__name__}); Confirm starts the design agent.",
-                                               "offer.failed", why=type(e).__name__)})
+                              "words": T.coded("The archive could not be asked; Confirm starts the design agent.", "offer.failed")})
 
 
 def as_on_canvas(brief: dict, plan: dict) -> tuple[dict, dict]:

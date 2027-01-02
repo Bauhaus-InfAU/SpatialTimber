@@ -205,6 +205,7 @@ def test_no_archive_offer_for_a_job_that_only_adapts(env):
     doc, probs = J.validate_proposal(p, JP.proposal(apartments=[{"id": "F1-02", "start": "accepted"}, "F1-03"], review=False))
     assert probs == []
     jid = J.add_proposal(p, doc, 1)
+    t["user"] = "Design F1-02 and F1-03."             # a wish in the message would go to the design agent (wish_words)
     CH._offer(p, jid, t)
     assert t["cards"] == [{"type": "options", "id": DO.card_id(jid)}]
     th = DO._THREADS.get((str(p), jid))

@@ -126,7 +126,8 @@ class Design:
     def __init__(self, apartment: str, design: str | None, values: dict | None, plan: dict | None, brief: dict | None,
                  check: dict | None = None, draft: bool = False, preview: bool = False):
         self.apartment, self.design, self.draft, self.preview = apartment, design, draft, preview
-        self.doc = values if isinstance(values, dict) else {}
+        from stc.floorplan import hallway as HW
+        self.doc = HW.read(values, plan) if isinstance(values, dict) else {}      # a hall stays a hall
         self.V = self.doc.get("values") or {}
         self.lt = self.doc.get("letters") or {}
         self.plan = plan if isinstance(plan, dict) else {}

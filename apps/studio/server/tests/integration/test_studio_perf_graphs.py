@@ -60,19 +60,31 @@ def test_the_access_graph_passes_openings_dashed_and_both_doors_of_the_bedroom(d
     assert {x["room"]["key"] for x in items if x["draw"] == "node" and x["big"]} == {"b", "c", "d"} == {f["room"]["key"] for f in focus}
 
 
-def test_separation_crosses_the_day_zone_through_the_hall_open_to_the_living_room(d):
-    assert d.V["zoning-paths"]["count"] == 3
-    issues, its = OV.issues_of("zoning-paths", d, None, {}, geometry=True)
+@pytest.fixture(scope="module")
+def behind(d):
+    """The same plan with the bedroom entered from the living room alone."""
+    b = JP.t2core()["briefs"][APT]
+    plan = dict(d.plan, doors=[x for x in d.plan["doors"] if not (x["room"] == "b" and x["from"] == "h")])
+    return OV.Design(APT, "draft", TL.measure_values(b, plan, None, run=TL.run_measure(b, plan, None)), plan, b, None, draft=True)
+
+
+def test_a_hall_open_to_the_living_room_is_a_hall(d):
+    """The project lead, 2027-01-02: who reaches the rooms through the hall walks through no room."""
+    assert d.V["open-hall"]["halls_open_to_day_rooms"]                # the hall is open to the living room ...
+    for line in ("zoning-paths", "walk-through-rooms"):
+        assert d.V[line]["count"] == 0 and OV.issues_of(line, d, None, {})[0] == []
+    assert [u[2] for u in PU.units_of("zoning-paths", d)] == [False, False, False]
+
+
+def test_a_bedroom_behind_the_living_room_is_still_walked_through_to(behind):
+    issues, its = OV.issues_of("zoning-paths", behind, None, {}, geometry=True)
     items, focus = OV.split_focus(its)
-    assert all(i["words"].split(": ")[1].startswith("through Hall") for i in issues) and len(issues) == 3
-    assert {f["room"]["key"] for f in focus} == {"b", "c", "d", "h"}  # the sleeping rooms and the hall they cross
-    assert len([x for x in items if x["draw"] == "line" and x["arrow"]]) == 3
-    assert [u[2] for u in PU.units_of("zoning-paths", d)] == [True, True, True]
-
-
-def test_walk_through_words_name_the_hall_open_to_the_living_room(d):
-    issues, _ = OV.issues_of("walk-through-rooms", d, None, {})
-    assert len(issues) == 5 and all(i["words"].endswith("through Hall (open to Living and Kitchen)") for i in issues), [i["words"] for i in issues]
+    (i,) = issues
+    assert i["words"].startswith("Bedroom 1: through Living")
+    assert {f["room"]["key"] for f in focus} == {"b", "c", "d", "l"}  # the sleeping rooms and the room crossed, not the hall
+    assert [u[2] for u in PU.units_of("zoning-paths", behind)].count(True) == 1
+    (w,), _ = OV.issues_of("walk-through-rooms", behind, None, {})
+    assert w["words"] == "Bedroom 1: through Living"
 
 
 def test_the_corner_dots_equal_the_measure_with_a_free_standing_wall(d):

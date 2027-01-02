@@ -1126,7 +1126,7 @@
   "offer.have": "The archive has interiors that fit and comply for {n} of {m} apartments.",
   "offer.none_fits": "Nothing stored fits {names}: the design agent designs {n|it|them}.",
   "offer.usage": "The shared usage is at {pct} % of its five-hour limit.",
-  "offer.failed": "The archive could not be asked ({why}); Confirm starts the design agent.",
+  "offer.failed": "The archive could not be asked; Confirm starts the design agent.",
   "offer.card.question": "The archive has interiors that fit. Use them, or design new ones?",
   "offer.card.use": "Use these",
   "offer.card.new": "Design new ones",
