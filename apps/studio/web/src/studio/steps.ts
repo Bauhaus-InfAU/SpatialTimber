@@ -461,14 +461,15 @@ export function fillSummary(fill: FillRun, apartments: readonly string[], inUse:
   return { words, groups: [...groups.values()].sort((x, y) => y.count - x.count), failing, warnings, details, stretched: stretchedWords(fill) };
 }
 
-/** The structure run's numbers: the peak utilisation of the measures of the last stage that ran, and the share of the
+/** The structure run's numbers: the highest utilisation of a rated slab cell or a carrying wall, as the card says it (a
+ *  result without its storeys: the engine's own peak, which also counts the cells at the supports), and the share of the
  *  interior wall length that does not carry. */
 export function structureNumbers(r: StructureResult | null): { peak: number | null; p99: number | null; share: number | null; removed: number | null; interior: number | null } {
   const m = r?.measures;
   const last = m?.thinned ?? m?.relooped ?? m?.filled ?? m?.outline ?? null;
   const t = r?.thinning ?? null;
   const share = t && t.interior_m > 0 ? t.removed_m / t.interior_m : null;
-  return { peak: last?.max_util ?? null, p99: last?.p99_util ?? null, share, removed: t?.removed_m ?? null, interior: t?.interior_m ?? null };
+  return { peak: structureLoad(r?.storeys)?.highest ?? last?.max_util ?? null, p99: last?.p99_util ?? null, share, removed: t?.removed_m ?? null, interior: t?.interior_m ?? null };
 }
 
 /** A share as a percentage with a narrow no-break space ("34\u202f%"). */

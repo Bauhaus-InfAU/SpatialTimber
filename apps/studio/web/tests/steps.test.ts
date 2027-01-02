@@ -359,7 +359,7 @@ test("the most used place is said only from what the result gives: next to a sup
   // the panel: first the load nearly everywhere, then the highest with its place, then the share that does not carry
   const d: StepsData = { ...NOTHING, structureState: { run: "R1", state: "done" }, structure: { ...RESULT, result: { ...RESULT.result!, storeys: support.storeys } } };
   const html = renderToStaticMarkup(createElement(StepNumbers, props("structure", d, new Set(["F1-01"]))));
-  assert.match(html, /floors used <b>250\u202f%<\/b> on average, 0\.4 m² in 1 spot above the limit<\/span><span>highest <b>82 %<\/b>, next to a support, floor 3<\/span><span><b>34 %<\/b> of the interior wall length does not carry/);
+  assert.match(html, /floors used <b>250\u202f%<\/b> on average, 0\.4 m² in 1 spot above the limit<\/span><span>highest <b>250 %<\/b>, next to a support, floor 3<\/span><span><b>34 %<\/b> of the interior wall length does not carry/);
   assert.ok(html.includes(NOT_A_PROOF));
 });
 

@@ -184,7 +184,7 @@ export function headline(r: PerfRow, entries: readonly StripEntry[], spec: Strip
     const named = misses.map((e) => (s.integer ? (e.value > 1 ? `${e.apartment} (${numWords(e.value)})` : e.apartment) : `${e.apartment} ${words(e)}`));
     // a systemic miss (every counted apartment misses) is one finding, not a list of failures
     if (misses.length === M && M > 1) return T.noneMeet(M, M >= SYSTEMIC, idsWords(named), na);
-    const miss: Miss = t.better === "higher" ? { kind: "below", words: targetNumber(t) } : t.better === "lower" ? ((t.value ?? 0) === 0 ? { kind: "miss" } : { kind: "above", words: targetNumber(t) }) : { kind: "outside" };
+    const miss: Miss = t.better === "higher" ? { kind: "below", words: targetNumber(t) } : t.better === "lower" ? ((t.value ?? 0) === 0 ? { kind: "miss" } : { kind: "above", words: s.percent && num(t.value) ? pctWords(t.value) : targetNumber(t) }) : { kind: "outside" };
     return T.someMiss(misses.length, M, miss, idsWords(named), na);
   }
   // no target: the worst and the spread; a count of rooms as rooms in apartments; a share of the floor as its ratio

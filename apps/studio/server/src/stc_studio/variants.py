@@ -319,12 +319,16 @@ def fill_shown(p, sid: str, runs: list[str]) -> str | None:
 # ---------------------------------------------------------------------------------------------------- the tree --
 
 def _peak(result: dict | None) -> tuple[float | None, float | None]:
-    """(peak utilisation of the last stage that ran, share of the interior wall length that does not carry)."""
+    """(the highest utilisation of a rated slab cell or a carrying wall, as the page says it; a result without its storeys:
+    the engine's own peak; the share of the interior wall length that does not carry)."""
     m = (result or {}).get("measures") or {}
     last = m.get("thinned") or m.get("relooped") or m.get("filled") or m.get("outline") or {}
     t = (result or {}).get("thinning") or {}
     share = t["removed_m"] / t["interior_m"] if t.get("interior_m") else None
-    return last.get("max_util"), share
+    seen = [x.get("util") for st in (result or {}).get("storeys") or []
+            for x in [*(c for c in st.get("slab") or [] if not c.get("excluded")), *(w for w in st.get("walls") or [] if w.get("load_bearing"))]]
+    rated = [u for u in seen if isinstance(u, (int, float)) and not isinstance(u, bool)]
+    return max(rated) if rated else last.get("max_util"), share
 
 
 def _sub_floors(sub: dict) -> list:
