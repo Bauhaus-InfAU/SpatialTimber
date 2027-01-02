@@ -34,6 +34,8 @@ import math
 import re
 from decimal import ROUND_HALF_UP, Decimal
 
+from . import message
+
 FURNITURE_RULES = ("F60", "D1a")
 _QUOTED2 = re.compile(r"'([^'\s])'")
 _FURN_LEAF = ("apartment.furnisher.", "apartment.furn2.")
@@ -165,6 +167,34 @@ def _ns(s: str):
 def same_words(a: str, b: str) -> bool:
     """Whether two sentences are the same but for a trailing ".0" of a number (`a1`'s 9.0 beside a template's 9)."""
     return a == b or _POINT0.sub(r"\1", a) == _POINT0.sub(r"\1", b)
+
+
+def _letter(f: dict, name) -> str | None:
+    """The first room a failed line's words name that the plan has."""
+    m = _QUOTED2.search(str(f.get("why") or ""))
+    return m.group(1) if m and name(m.group(1)) else None
+
+
+def studio_reasons(f: dict, name) -> list[tuple]:
+    """[(text, code, params)] of a failed line the studio judges beside the checker's rules (`parts`: its reasons), one
+    per reason in the check's own words: a zone that misses its row ("Loggia: depth (clear width) 1.25 m, at least
+    1.5 m", only what is not met), a line of the studio's own checks or an approved project check ("Largest loggia:
+    Loggia 'z' has 7 m², above 5 m² for 2 rooms"). `code` None where the reason has none."""
+    from . import checkwords as CW
+    out = []
+    zone = f.get("kind") == "zone"
+    lead = (name(f.get("room")) if f.get("room") else None) or f.get("title") if zone else f.get("title")
+    for part in f["parts"]:
+        whole = CW.why_codes(part)
+        for m in whole if all(x["code"] for x in whole) else [message(part)]:
+            if zone:
+                text, code, params = f"{lead}: {m['text']}", "problem.zone", dict(_rp(lead), why=m)
+            elif f.get("no_verdict"):
+                text, code, params = f"{lead}: no verdict ({m['text']})", "problem.line.no_verdict", {"line": f.get("id"), "why": m}
+            else:
+                text, code, params = f"{lead}: {m['text']}", "problem.line.why", {"line": f.get("id"), "why": m}
+            out.append((text, code if m["code"] else None, params if m["code"] else {}))
+    return out
 
 
 def problem_codes(check: dict | None, name, G: float = 0.625, *, checked: bool = True) -> list[dict]:
@@ -453,6 +483,10 @@ def problem_codes(check: dict | None, name, G: float = 0.625, *, checked: bool =
     # other line is named by its own title (H208)
     shared = {r for r in {r for f in failed for r in f.get("rules") or []} if sum(r in (f.get("rules") or []) for f in failed) > 1}
     for f in failed:
+        if f.get("parts"):      # judged by the studio beside the checker's rules: its reasons one by one, as they are
+            for text, code, params in studio_reasons(f, name):
+                add(3, text, f.get("room") or _letter(f, name), None, None, code, params, line=f.get("id"))
+            continue
         if any(r in rules and r not in shared for r in f.get("rules") or []) or f.get("title") in titled:
             continue
         why = f.get("why")

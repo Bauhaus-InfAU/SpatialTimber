@@ -210,8 +210,9 @@ class OwnChecks:
     it says whether an interior complies (`compliance.Judge`, the compliance table). The sheet does the same, as it is
     served: `lines_of(pid, chk)` gives a copy of the check whose lines of these ids carry the studio's verdict and its
     words, with `by: "studio"` beside them, so a page can say that this verdict is not the checker's. Judged under the
-    job's own files (the numbers the line had then) on the facts already stored: nothing is measured, nothing is written,
-    and `valid`, `target` and the FAIL lines stay the checker's. A plan without stored facts: the verdict "not measured"."""
+    job's own files (the numbers the line had then) on the facts already stored: nothing is measured, nothing is written.
+    Only for a check file written before the check carried the studio's verdict (`verdict.check`): a newer one has these
+    verdicts itself. A plan without stored facts: the verdict "not measured"."""
 
     def __init__(self, p, d: Path):
         self.p, self.d, self._jd = p, Path(d), None
@@ -277,6 +278,19 @@ def _plan_details(p, d: Path, pid: str, own: OwnChecks | None = None) -> dict:
             "compare": Q.load(res / f"{k}.compare.json"), "measures": rows, "measures_note": note,
             "measures_problems": {x: (measures or {}).get(x) for x in ("brief_fit", "plan_problems", "parse_errors") if (measures or {}).get(x)},
             "check": _check_codes((own or OwnChecks(p, d)).lines_of(pid, Q.load(res / f"{k}.check.json"), plan)), "lines": lines, "rooms": names}
+
+
+def _agree(row: dict, chk, d: Path) -> None:
+    """A plan's row under the verdict its Check tab shows: a check file of before `verdict.check` left the studio's own
+    lines open, and `OwnChecks` judges them for the tab, so the row does not say "target met" above a line not met."""
+    from . import verdict as VD
+    if not isinstance(chk, dict):
+        return
+    valid, target, _missed = VD.of(chk)
+    if target == row.get("target"):
+        return
+    words = J.check_words(valid, target)
+    row.update(target=target, check=words, check_code=T.message_of(words), unmet=J.unmet_lines(d, chk, row.get("source")))
 
 
 def _studio_words(what: str):
@@ -602,6 +616,7 @@ def job_sheet(p, jid: str) -> dict:
                                   project_checks=project_checks(p, pid, ctools, cproblem, bool(s.get("measured"))),
                                   plan_flags=flags_of(p, pid)))
                 details[pid] = _plan_details(p, d, pid, own)
+                _agree(plans[-1], details[pid]["check"], d)
         result["plans"] = plans
         result["attempts"] = attempts_of(d, details) if state in Q.FINAL else {}
         result["accept_all"] = bool(letters) and all(len(ks) == 1 for ks in letters.values())

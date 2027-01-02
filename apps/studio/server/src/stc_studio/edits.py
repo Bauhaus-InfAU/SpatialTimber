@@ -691,7 +691,9 @@ def discard(p, sid: str, apt: str) -> dict:
 # ------------------------------------------------------------------------------------------ the check (worker) --
 
 def _inputs(p, sid: str, apt: str, frm) -> dict:
-    """The inputs of a check now: the apartment's brief, the project's four files (parsed and as text), the zone list."""
+    """The inputs of a check now: the apartment's brief, the project's four files (parsed, with the approved project
+    checks on their lines, and as text), the zone list."""
+    from . import criteria_checks as CC
     DF = _df()
     brief = _apartment_brief(p, sid, apt)
     src = source(p, sid, apt, frm) if frm else None
@@ -699,7 +701,7 @@ def _inputs(p, sid: str, apt: str, frm) -> dict:
     zt = zp.read_bytes().decode("utf-8", errors="replace") if zp.is_file() else ""
     ft = _br().snapshot(p)
     return {"brief": brief, "src": src, "zones_path": zp, "zones_text": zt, "zones": _z().parse(zt, _z().label(zp)) if zt else _z().load(zp),
-            "files_text": ft, "files": DF.load(_br().brief_dir(p)), "key": inputs_key(brief, ft, zt)}
+            "files_text": ft, "files": CC.annotate(p, DF.load(_br().brief_dir(p))), "key": inputs_key(brief, ft, zt)}
 
 
 def program_furniture(r: dict, plan: dict, brief: dict) -> dict:
@@ -721,13 +723,15 @@ def measure(brief: dict, plan: dict, files: dict, zl: dict, png: Path | None = N
     measures labelled with the files, its check, its picture into `png`, and with `furniture` the program's furniture of
     the same run (`program_furniture`). The architect's own `furniture` part of the plan is read by none of them. The plan is
     judged under `files` throughout (the design rules of their ticked lines, `tools.effective_ruleset`), so its values
-    hold the same verdict as its check."""
+    hold the same verdict as its check; the check carries the studio's own verdict (`verdict.check`)."""
     from stc.floorplan import hallway as HW
+    from . import verdict as VD
     TL = _tl()
-    r = TL.run_measure(brief, plan, zl, files=files)
+    rf, zi = VD.in_force(files, zl)
+    r = TL.run_measure(brief, plan, zi, files=rf)
     comp = TL.compute_measures(brief, plan, r)
-    vals = HW.read(TL.measure_values(brief, plan, zl, run=r, comp=comp, files=files), plan)
-    out = {"values": vals, "measures": TL.measure_lines(vals, files), "check": TL.check_plan(brief, plan, files, run=r, comp=comp),
+    vals = HW.read(TL.measure_values(brief, plan, zi, run=r, comp=comp, files=rf), plan)
+    out = {"values": vals, "measures": TL.measure_lines(vals, files), "check": VD.check(brief, plan, files, zl, r, comp),
            "picture": None}
     if furniture:
         out["furniture"] = program_furniture(r, plan, brief)
@@ -818,15 +822,24 @@ def check_detail(r: dict, chk: dict) -> dict:
 def check_summary(chk: dict, files: dict, detail: dict | None = None, plan: dict | None = None) -> dict:
     """The check in the bar's words: {valid, target_met, words, failed: [{id, title, why, rules}], judge: [titles]};
     `rules` the checker's rules a failed line reads (`floorplan.tools.CRITERIA_RULES`). With `detail` (`check_detail`)
-    also its `failures` and `furnisher`, the problems the edit card names (H091)."""
+    also its `failures` and `furnisher`, the problems the edit card names (H091). The verdict is the studio's
+    (`verdict.of`): every line the judge fails is in `failed`, a zone that misses its row and a line of the studio's own
+    checks too (each with `room` and `parts`, its reasons one by one), and `target_met` holds only without one."""
+    from . import verdict as VD
     DF = _df()
     crit = getattr(_tl(), "CRITERIA_RULES", {})
     titles = {DF.label(x): _title(x) for f in ("criteria", "goals") for x in files.get(f) or []}
     lines = chk.get("lines") or []
-    failed = [{"id": ln["id"], "title": titles.get(ln["id"], ln["id"]), "why": ln.get("why"), "rules": list((crit.get(ln["id"]) or ([],))[0])}
-              for ln in lines if ln.get("file") == "criteria" and ln.get("verdict") == "not met"]
+    valid, target, missed = VD.of(chk)
+    failed = []
+    for f in missed:
+        row = {"id": f["id"], "title": f.get("title") or titles.get(f["id"], f["id"]), "why": f.get("why"),
+               "rules": list((crit.get(f["id"]) or ([],))[0]) if f.get("kind") == "line" else []}
+        if f.get("kind") != "line":
+            row.update(kind=f["kind"], room=f.get("room"), parts=list(f.get("parts") or []), no_verdict=bool(f.get("no_verdict")))
+        failed.append(row)
     judge = [titles.get(ln["id"], ln["id"]) for ln in lines if not ln.get("covered") and ln.get("verdict") is None]
-    out = {"valid": chk.get("valid"), "target_met": chk.get("target"), "words": J.check_words(chk.get("valid"), chk.get("target")),
+    out = {"valid": valid, "target_met": target, "words": J.check_words(valid, target),
            "failed": failed, "judge": judge}
     if detail is not None:
         out.update(failures=detail.get("failures") or [], furnisher=detail.get("furnisher"))
@@ -847,6 +860,8 @@ def check_codes(out: dict, judge_ids: list, plan: dict | None = None) -> dict:
     for f in out["failed"]:
         f["title_code"] = T.message_of(T.matched_line(f["title"], f["id"]))
         f["why_code"] = CW.line_why_code(f.get("why"))
+        if f.get("parts") and f["why_code"] and f["why_code"]["code"] is None and len(CW.why_codes(f["why"])) == 1:
+            f["why_code"] = CW.why_codes(f["why"])[0]       # one reason of a zone or of the studio's own checks
         f["why"] = CW.shown(f.get("why"))      # what a brief lacks: its parts by their English names ("apartment type")
     out["judge_codes"] = [T.message_of(T.matched_line(t, i)) for t, i in zip(out["judge"], judge_ids)]
     out["verdict_code"] = RS.verdict_code(out)
@@ -1117,13 +1132,14 @@ def _accept_carried(p: Path, jid: str, sid: str, apt: str, job: dict) -> None:
 
 def _save_task(p: Path, jid: str, sid: str, apt: str, draft_seen: str | None, drop_draft: bool = True) -> dict:
     """On the worker: an edit job's plan measured with the inputs frozen into the job, then the job ends done."""
+    from . import verdict as VD
     d = J.job_dir(p, jid)
     try:
         DF = _df()
         a = d / "agent"
         brief = json.loads((a / "apts" / apt / "brief.json").read_text(encoding="utf-8"))
         plan = json.loads((d / "result" / "plans" / apt / f"{LETTER}.layout.json").read_text(encoding="utf-8"))
-        m = measure(brief, plan, DF.load(a / "design"), _z().load(a / "zones.md"), d / "result" / "plans" / apt / f"{LETTER}.png",
+        m = measure(brief, plan, VD.job_files(a, DF.load(a / "design")), _z().load(a / "zones.md"), d / "result" / "plans" / apt / f"{LETTER}.png",
                     f"{jid} {apt} {LETTER}")
         _finish(p, jid, sid, apt, m, None, draft_seen, drop_draft)
         return {"job": jid, "state": "done"}
