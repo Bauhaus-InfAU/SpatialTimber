@@ -170,8 +170,8 @@ const KIND_EN: Record<Kind, string> = { through: "through", corner: "corner", si
 const KIND_DE: Record<Kind, string> = { through: "durchgesteckt", corner: "über Eck", single: "einseitig", none: "ohne Fassade" };
 const DIR_DE: Record<string, string> = { N: "N", E: "O", S: "S", W: "W", NE: "NO", SE: "SO", SW: "SW", NW: "NW" };
 /** A line of the panel with every number bound to its unit (German: a no-break space, so "0,32 m/m²", "3,75 m",
- *  "2 Türen" and "Kinderzimmer 1:" never part at a line's end); English as it is. */
-export const unitsBound = (s: string, l: Lang = getLang()): string => (l === "de" ? s.replace(/(\p{L}) (?=\d+:)/gu, "$1\u00a0").replace(/(\d) (?=(?:m\/m²|m²|m|%|Türen|Tür|Ecken|Ecke)(?![\p{L}\d/²]))/gu, "$1\u00a0") : s);
+ *  "2 Türen" and "Kinderzimmer 1:" never part at a line's end; English "15 %", "0.32 m/m²"). */
+export const unitsBound = (s: string, l: Lang = getLang()): string => (l === "de" ? s.replace(/(\p{L}) (?=\d+:)/gu, "$1\u00a0").replace(/(\d) (?=(?:m\/m²|m²|m|%|Türen|Tür|Ecken|Ecke)(?![\p{L}\d/²]))/gu, "$1\u00a0") : s.replace(/(\d) (?=(?:m\/m²|m²|m|%)(?![\p{L}\d/²]))/gu, "$1\u00a0"));
 /** which end a unit is named by */
 export type End = "worst" | "highest" | "lowest" | "most" | "least";
 const END_DE: Record<End, string> = { worst: "schlechtester Wert", highest: "höchster Wert", lowest: "niedrigster Wert", most: "höchster Wert", least: "niedrigster Wert" };

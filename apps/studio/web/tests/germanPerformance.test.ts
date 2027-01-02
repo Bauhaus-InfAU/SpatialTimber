@@ -104,7 +104,7 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(unitsBound("niedrigster Wert F1-01 Schlafzimmer: 2 Türen", "de"), "niedrigster Wert F1-01 Schlafzimmer: 2\u00a0Türen");
   assert.equal(unitsBound("81 %", "de"), "81\u00a0%");
   assert.equal(unitsBound("9 von 35 Räumen mit unbelichteter Fläche", "de"), "9 von 35 Räumen mit unbelichteter Fläche");
-  assert.equal(unitsBound("highest F1-01 0.32 m/m²", "en"), "highest F1-01 0.32 m/m²");
+  assert.equal(unitsBound("7 of 23 apartments above 15 %, 0.32 m/m²", "en"), "7 of 23 apartments above 15\u00a0%, 0.32\u00a0m/m²");
   assert.equal(en.dotAgainst("good", "at most 12 %"), "good against the target: at most 12 %");
   assert.equal(de.dotAgainst("ok", "höchstens 12 %"), "in Ordnung gegenüber dem Ziel: höchstens 12 %");
   assert.equal(en.dotNotJudged(false, null), "not judged: the measures line states no threshold");
