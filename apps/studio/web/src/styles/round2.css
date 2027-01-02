@@ -88,9 +88,9 @@
 /* R42 (H302): the edit card (the variants) stands above the chat line, never under it; the line's
    height comes from ui/talkRoom.ts */
 .sn-work .sn-mid .ex-card { bottom: calc(var(--sn-talk-h, 72px) + 26px); max-height: calc(100% - var(--sn-talk-h, 72px) - 40px); overflow-y: auto; }
-/* and above the canvas's foot (the zoom row with the scale bar, the legend where it has risen over it: `--sn-foot-h`,
-   ui/canvasHost.ts), never under it; so does the list of an apartment's designs at the lower left */
-.sn-work .sn-mid .ex-card, .sn-work .sn-mid .sn-designs { --sn-over-foot: max(calc(var(--sn-talk-h, 72px) + 26px), calc(var(--sn-foot-h, 0px) + 8px)); bottom: var(--sn-over-foot); }
+/* and so above the canvas's foot, which stands under the chat bar (styles/canvas3.css `--sn-over-chat`); so does the
+   list of an apartment's designs at the lower left */
+.sn-work .sn-mid .ex-card, .sn-work .sn-mid .sn-designs { --sn-over-foot: var(--sn-over-chat, 134px); bottom: var(--sn-over-foot); }
 .sn-work .sn-mid .ex-card { max-height: calc(100% - var(--sn-over-foot) - 14px); }
 .sn-work .sn-mid .sn-designs { max-height: min(46%, calc(100% - var(--sn-over-foot) - 70px)); }
 .sn-work .sn-talk.running { border-color: var(--st-clay); }

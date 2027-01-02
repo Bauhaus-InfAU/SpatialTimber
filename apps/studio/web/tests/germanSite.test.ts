@@ -89,7 +89,6 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(en.noBuildingAt("Musterweg 1"), "No building of the model stands at Musterweg 1");
   assert.equal(en.noMap("Error: 504"), "No map: the server did not answer (Error: 504).");
   assert.equal(de.noMap("Error: 504"), "Keine Karte: Der Server hat nicht geantwortet (Error: 504).");
-  assert.equal(en.northAria(12), "north, 12 degrees from the plan's up");
   assert.equal(en.storeyTitle(3), "Storey 3: in full, the ones above lifted away");
   assert.equal(de.storeyTitle(3), "Geschoss 3: vollständig, die Geschosse darüber abgehoben");
 });

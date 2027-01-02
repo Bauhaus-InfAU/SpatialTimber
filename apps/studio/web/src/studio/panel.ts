@@ -17,6 +17,12 @@ export function taskCounts(list: readonly { state: JobState }[]): { asking: numb
   return { asking: list.filter((x) => isAsking(x.state)).length, working, waiting: active.length - working, ended: list.filter((x) => isEnded(x.state)).length };
 }
 
+/** The ended tasks by how they ended, for the folded strip beside the chat: a failed one is never counted as done. */
+export function endedCounts(list: readonly { state: JobState }[]): { done: number; failed: number; stopped: number } {
+  const n = (s: JobState) => list.filter((x) => x.state === s).length;
+  return { done: n("done"), failed: n("failed"), stopped: n("stopped") };
+}
+
 // ── the chat's header while it is closed ─────────────────────────────────────────────────────────────────────────────
 
 type TurnLike = { state?: string | null; reply?: string | null; error?: string | null };
