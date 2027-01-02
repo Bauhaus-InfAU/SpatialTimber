@@ -11,6 +11,7 @@
 // The pure parts (which cells, the binary format, the ranges) are tested in tests/stream.test.ts.
 import * as THREE from "three";
 import { FOG } from "./look3d";
+import { slenderIds } from "./slender";
 
 export const E0 = 392795.9518, N0 = 5825964.6534;   // the scene's origin (site.py)
 export const STREAM = {
@@ -116,6 +117,15 @@ export function parseCell(buf: ArrayBuffer, off: number, len: number): CellData 
   return { level, ox, oz, q, nB, positions, index, eave, inner, centres, ranges, ids, bytes: len };
 }
 
+/** The needles among a cell's buildings (slender.ts): left out of the view. */
+export function needlesOf(d: CellData): Set<string> {
+  return slenderIds(Array.from({ length: d.nB }, (_, b) => {
+    const s = d.ranges[b * 6] * 3, n = d.ranges[b * 6 + 1] * 3, tri = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) tri[k * 3 + c] = d.positions[d.index[s + k] * 3 + c] * d.q;
+    return { id: d.ids[b], tri };
+  }));
+}
+
 export type BatchItem = { status: 0 | 1 | 2; off: number; len: number };
 /** The batch answer of `site_cells`: per key its status (0 ready, 1 being built, 2 no tile there) and its bytes. */
 export function parseBatch(buf: ArrayBuffer): BatchItem[] {
@@ -163,7 +173,7 @@ export function blank(d: CellData, index: Uint16Array | Uint32Array, eave: Uint1
 }
 
 // ── the cells in the scene ────────────────────────────────────────────────────────────────────────────────────────
-type CellObj = { data: CellData; group: THREE.Group; mesh: THREE.Mesh; index: Uint16Array | Uint32Array; eave: Uint16Array | Uint32Array; inner: Uint16Array | Uint32Array; hidden: Set<string>; lines: THREE.LineSegments[] } | "empty";
+type CellObj = { data: CellData; group: THREE.Group; mesh: THREE.Mesh; index: Uint16Array | Uint32Array; eave: Uint16Array | Uint32Array; inner: Uint16Array | Uint32Array; hidden: Set<string>; needles: ReadonlySet<string>; lines: THREE.LineSegments[] } | "empty";
 type Entry = { cell: string; objs: Partial<Record<Level, CellObj>>; shown: Level | null };
 export type StreamStats = { cells: number; shown: number; triangles: number; buildings: number; queued: number; inflight: number; pending: number; bytes: number; settled: boolean; requests: number; lastMs: number; at: [number, number] | null };
 
@@ -337,8 +347,8 @@ export class CityStream {
       group.add(ls);
       lines.push(ls);
     }
-    const o = { data: d, group, mesh, index, eave, inner, hidden: new Set<string>(), lines };
-    blank(d, index, eave, inner, this.hide, o.hidden);
+    const o = { data: d, group, mesh, index, eave, inner, hidden: new Set<string>(), needles: needlesOf(d), lines };
+    blank(d, index, eave, inner, this.hideIn(o.needles), o.hidden);
     group.visible = false;
     this.root.add(group);
     e.objs[w.level] = o;
@@ -353,6 +363,9 @@ export class CityStream {
     if (e.objs[w.level]) this.show(e, e.objs[w.level] === "empty" ? null : w.level);
   }
 
+  /** What a cell does not draw: the buildings drawn as meshes of their own, and its needles. */
+  private hideIn(needles: ReadonlySet<string>): ReadonlySet<string> { return needles.size ? new Set([...this.hide, ...needles]) : this.hide; }
+
   /** The buildings drawn as meshes of their own: blanked in their cells. */
   setHidden(ids: ReadonlySet<string>): void {
     this.hide = ids;
@@ -361,7 +374,7 @@ export class CityStream {
       for (const lv of [0, 1] as Level[]) {
         const o = e.objs[lv];
         if (!o || o === "empty") continue;
-        if (blank(o.data, o.index, o.eave, o.inner, ids, o.hidden)) {
+        if (blank(o.data, o.index, o.eave, o.inner, this.hideIn(o.needles), o.hidden)) {
           (o.mesh.geometry.index as THREE.BufferAttribute).needsUpdate = true;
           o.lines.forEach((l) => ((l.geometry.index as THREE.BufferAttribute).needsUpdate = true));
           any = true;
