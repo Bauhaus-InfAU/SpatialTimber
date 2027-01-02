@@ -81,12 +81,13 @@ test("the zoom row names the plan's level; the levels from 22.4 and 64 px a metr
   near(l.furniture, 64);
 });
 
-test("the places: the canvases host ui's CanvasFoot, the attribution under the chat bar, no Fit in the top pill", () => {
+test("the places: the canvases host ui's CanvasFoot as one row with the site's north, the attribution under it, no Fit in the top pill", () => {
   for (const f of ["DesignCanvas.tsx", "BuildingCanvas.tsx"]) {
     const src = readFileSync(new URL(`../src/ui/${f}`, import.meta.url), "utf8");
     assert.match(src, /<CanvasFoot/);
     assert.match(src, /st-zc/);
     assert.match(src, /--st-foot/);
+    assert.match(src, /north=\{(b|building)\.site\?\.northDeg\}\s*foot="strip"/);
     assert.match(src, /className="sn-credit"/);
     assert.doesNotMatch(src, /title="Fit the view"/);
     assert.match(src, /<FullScreenButton \/>/);

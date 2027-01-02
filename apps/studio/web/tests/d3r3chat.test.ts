@@ -8,12 +8,12 @@ import { storeyPicks } from "../src/site/storeys";
 const css = readFileSync(new URL("../src/styles/talkbar.css", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/ui/Chat.tsx", import.meta.url), "utf8");
 
-test("the bar: 52 px high, 22 px above the canvas foot, the open history leaves the top 100 px free", () => {
+test("the bar: 52 px high, 72 px above the lower edge (over the foot's row), the open history leaves the top 100 px free", () => {
   assert.equal(TALK_BAR_PX, 52);
-  assert.equal(TALK_BOTTOM_PX, 22);
+  assert.equal(TALK_BOTTOM_PX, 72);
   assert.equal(TALK_TOP_FREE_PX, 100);
   assert.equal(talkOpenPx(624), 300, "at 1366 x 768 (canvas 624 px high) at least 300 px, well under the top 100 px");
-  assert.equal(talkOpenPx(380), 258, "a canvas 380 px high: all but the top 100 px and the foot");
+  assert.equal(talkOpenPx(380), 208, "a canvas 380 px high: all but the top 100 px and the foot");
   assert.ok(Math.abs(talkOpenPx(936) - (936 * 0.334 + 64)) < 1e-9, "at 1920 x 1080 a third of the canvas plus the bar");
   assert.ok(talkOpenPx(300) <= 300 - TALK_BOTTOM_PX - TALK_TOP_FREE_PX, "a low canvas: never into the top");
   assert.equal(talkOpenPx(50), 0);
@@ -24,8 +24,8 @@ test("the bar's stylesheet keeps one line at every width and the numbers of stud
   assert.match(last, /\.sn-tbar-row \{[^}]*flex-wrap: nowrap/, "the row never wraps");
   assert.match(last, /\.sn-chips \{[^}]*flex-wrap: nowrap[^}]*overflow-x: auto/, "the chips scroll sideways, never a second line");
   assert.match(last, /\.bc-input \{[^}]*min-width: 0/, "the field gives way instead of pushing Chat onto a second line");
-  assert.match(last, new RegExp(`bottom: ${TALK_BOTTOM_PX}px`));
-  assert.match(last, new RegExp(`calc\\(100% - ${TALK_BOTTOM_PX + TALK_TOP_FREE_PX}px\\)`), "the open history's cap");
+  assert.match(last, new RegExp(`bottom: var\\(--sn-talk-bottom, ${TALK_BOTTOM_PX}px\\)`));
+  assert.match(last, new RegExp(`max-height: calc\\(100% - ${TALK_TOP_FREE_PX}px - var\\(--sn-talk-bottom, ${TALK_BOTTOM_PX}px\\)\\)`), "the open history's cap");
   assert.match(last, new RegExp(`min-height: ${TALK_BAR_PX - 2}px`), "the row plus the bar's 1 px border is TALK_BAR_PX");
 });
 

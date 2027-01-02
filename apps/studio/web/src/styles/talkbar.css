@@ -80,11 +80,11 @@
 
 /* D3 round 3 (board Chat; studio/talkBar.ts TALK_*): one line at every width, 1366 included: the chips (scrolling
    sideways when they do not fit, never a second line), the field with attach at its end, Send as an arrow, the task
-   pill, Chat with its chevron. The bar stands 22 px above the canvas foot, the map's attribution one small line under
-   it; 52 px high with one line in the field. Open, the history grows up from the bar in the panels' colour and leaves
+   pill, Chat with its chevron. The bar stands 72 px above the lower edge, over the foot's row and the map's attribution
+   (`--sn-talk-bottom`, styles/canvas3.css); 52 px high with one line in the field. Open, the history grows up from the bar in the panels' colour and leaves
    the top 100 px of the canvas (Options, Select) free. */
-.sn-work .sn-talk.sn-talk { bottom: 22px; background: var(--sn-panel, var(--st-paper)); }
-.sn-work .sn-talk.sn-talk.open { height: min(calc(100% - 122px), max(300px, calc(33.4% + 64px))); max-height: calc(100% - 122px); }
+.sn-work .sn-talk.sn-talk { bottom: var(--sn-talk-bottom, 72px); background: var(--sn-panel, var(--st-paper)); }
+.sn-work .sn-talk.sn-talk.open { height: min(calc(100% - 100px - var(--sn-talk-bottom, 72px)), max(300px, calc(33.4% + 64px))); max-height: calc(100% - 100px - var(--sn-talk-bottom, 72px)); }
 .sn-tbar-row { flex-wrap: nowrap; gap: 6px; padding: 7px 8px 7px 10px; min-height: 50px; box-sizing: border-box; }
 .sn-bar2 .sn-tbar .bc-input textarea, :root[data-theme="dark"] .sn-bar2 .sn-tbar .bc-input textarea { padding-top: 7px; padding-bottom: 7px; }
 .sn-bar2 .sn-tbar-row .sn-chips { flex: 0 1 auto; min-width: 0; max-width: 34%; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }

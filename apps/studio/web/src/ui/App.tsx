@@ -151,7 +151,7 @@ import { leaveReleases } from "../studio/buildingLayers";
 import { REQUEST_ON } from "../studio/requests";
 import { useAutoFit, useCanvasNav } from "./useCanvasNav";
 import { fitBoxOf } from "./fit";
-import { FOOT_PX, canvasHost } from "./canvasHost";
+import { canvasHost, talkTopNow } from "./canvasHost";
 import { askStorey, storeyShown, storeysTaken } from "../site/storeyAsk";
 import { startOverAsk } from "../studio/startOver";
 import { LocksDialog, useLocksAsk } from "./LocksDialog";
@@ -1822,12 +1822,12 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   }, [folder, changeWaits]);
   useEffect(() => () => setChangeHost(null), []);
 
-  // D3 round 3 (board Canvas): a toast stands just above the chat bar and the foot's legend, centred on the plan
+  // D3 round 3 (board Canvas): a toast stands just above the chat bar, centred on the plan
   const toastAt = ((): CSSProperties | undefined => {
     const m = opened && shownView === "plan" ? midRef.current : null;
     if (!m) return undefined;
     const r = m.getBoundingClientRect();
-    return r.width > 0 ? { left: r.left + r.width / 2, bottom: Math.max(22, window.innerHeight - r.bottom) + FOOT_PX + 54 } : undefined;
+    return r.width > 0 ? { left: r.left + r.width / 2, bottom: Math.max(22, window.innerHeight - r.bottom) + talkTopNow() + 14 } : undefined;
   })();
   // the Tasks and the running task's pill: in the chat bar, and alone in its place while the chat is locked
   /* D3 round 1 (Q5): no run chip in the chat bar; the run's status and Stop are the step bar's */

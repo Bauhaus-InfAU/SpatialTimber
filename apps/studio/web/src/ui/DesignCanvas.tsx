@@ -1416,7 +1416,7 @@ function DesignCanvasDrawn({
   );
 
   // the legend chip of Design performance's overlay: the row and its count (two measures: each with its hatch); the
-  // cross closes the overlay. And the frame's legend (H372). One of them is the foot's centred pill (D3 round 3).
+  // cross closes the overlay. And the frame's legend (H372). One of them stands at the left of the foot's row.
   const perfLegendEl = (
     <div className={`pf-legend sn-hit-ignore${perf?.error ? " err" : ""}${perfLegend.length > 1 ? " two" : ""}`} role="status" aria-label={tc.perfOnCanvas(S.names.performance)}>
       {perfLegend.map((l) => (
@@ -1974,7 +1974,7 @@ function DesignCanvasDrawn({
         )}
         {/* what an apartment's star means, where the pointer rests on it */}
         <StarHint host={wrap} transform={transform} layouts={herLayouts} offset={offset} hide={floor && band ? (i) => !floor.rolling && !shownSet!.has(i) : undefined} off={hidden || !!inside || !!outlines || tool !== "select"} />
-        {/* D3 round 3: the map's attribution one small line under the chat bar */}
+        {/* D3 round 3: the map's attribution one small line under the foot's row */}
         {building.site && <div className="sn-credit"><GroundCredit site={building.site} /></div>}
         {outlines ? (
           <div className="sd-toolbar sn-hit-ignore" role="toolbar" aria-label={tc.outlinesAria}>
@@ -2012,8 +2012,8 @@ function DesignCanvasDrawn({
         )}
         {/* the legend chip of Design performance's overlay: the row and its count (two measures: each with its hatch);
             the cross closes the overlay */}
-        {/* D3 round 3 (APP_RULES.md 16, 17): the foot: the plan's legend (a measure's, else the frame's) the one centred
-            pill above the chat bar, the zoom row bottom right (the scale, the level named); nothing over the drawing */}
+        {/* D3 round 3 (APP_RULES.md 16, 17): the foot, one row under the chat bar: the plan's legend (a measure's, else the
+            frame's) at the left, north, the scale and the zoom (the level named) at the right; nothing over the drawing */}
         {!hidden && (
           <CanvasFoot
             legend={perfLegend.length > 0 ? perfLegendEl : complyLegendEl ? complyLegendEl : materialShown(structure, sid) ? materialLegend() : frame ? frameLegendEl : null}
@@ -2022,7 +2022,8 @@ function DesignCanvasDrawn({
             onOut={() => { onTouch?.(); setTransform(zoomAt(transform, size, { x: size.w / 2, y: size.h / 2 }, 1 / ZOOM_STEP)); }}
             onIn={() => { onTouch?.(); setTransform(zoomAt(transform, size, { x: size.w / 2, y: size.h / 2 }, ZOOM_STEP)); }}
             onFit={fitView}
-            zoomAt="bottom-right"
+            north={building.site?.northDeg}
+            foot="strip"
           />
         )}
         {!outlines && selected.size === 0 && tool === "select" && Object.keys(shown).length === 0 && (

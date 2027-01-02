@@ -29,6 +29,7 @@ import type { Address } from "./addresses";
 import type { StoreysData } from "./storeysData";
 import type { BuiltStoreys, StoreyStep } from "./storeys";
 import { storeyPicks } from "./storeys";
+import { Foot3d, NorthWatch } from "./Foot3d";
 import { Storeys3D, useBuiltStoreys } from "./Storeys3D";
 import type { StoreysFrame } from "./Storeys3D";
 import type { GroundData } from "./ground";
@@ -336,6 +337,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
       <Canvas frameloop="demand" dpr={[1, 2]} gl={{ antialias: true, alpha: true }} onCreated={(s) => { s.gl.toneMapping = THREE.ACESFilmicToneMapping; s.gl.toneMappingExposure = 0.9; }}>
         <Suspense fallback={null}>
           <World {...props} ctl={ctl.current} director={director} arrived3d={arrived3d} acts={act} onSelection={setSel} onLoading={setLoadingArea} built={storeysOn ? built : null} storey={storey} onStorey={setStorey} onBox={onBox.current} menuOn={!!card} />
+          <NorthWatch />
         </Suspense>
       </Canvas>
       {!loaded && <div className="ss-hint">{t.loadingSite}</div>}
@@ -375,6 +377,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
       )}
       {loadingArea && <div className="ss-hint ss-loading">{loadingArea}</div>}
       <Hint {...props} hidden={!!card || !!loadingArea} storeysOn={storeysOn && want === "3d"} />
+      <Foot3d />
       <span className="ss-credit">{t.credit}</span>
     </div>
   );

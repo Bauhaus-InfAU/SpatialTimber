@@ -70,12 +70,12 @@ export function sendTitle(s: { running: boolean; sending: boolean; reading: bool
 }
 
 // D3 round 3 (board Chat): the bar is one line at every width (chips, the field with attach, Send as an arrow, the task
-// pill, Chat); it stands TALK_BOTTOM_PX above the canvas foot, leaving the line of the map's attribution under it, and is
+// pill, Chat); it stands TALK_BOTTOM_PX above the lower edge, over the foot's row and the map's attribution, and is
 // TALK_BAR_PX high while its field holds one line (a longer message grows it, as before; `--sn-talk-h` on the plan area
 // is its height as measured, ui/talkRoom.ts). Open, the history grows up from it and leaves TALK_TOP_FREE_PX of the
 // canvas free at the top, where Options and Select stand.
 export const TALK_BAR_PX = 52;
-export const TALK_BOTTOM_PX = 22;
+export const TALK_BOTTOM_PX = 72;
 export const TALK_TOP_FREE_PX = 100;
 /** The button that opens and closes the history: one word, the chevron says which way (the English; the page reads
  *  `talkWord` of texts/chat.ts in the language shown). */

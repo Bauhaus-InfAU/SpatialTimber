@@ -1,6 +1,6 @@
-// The existing roof under the drawing (H286; DESIGN.md 5.3): its outline as a guide on her plan, and the north arrow
-// (IN18), drawn over her canvas without taking any input. Plain SVG in plan metres with her canvas's view box
-// (ui/fit.ts `viewBoxOf`); no three.js.
+// The existing roof under the drawing (H286; DESIGN.md 5.3): its outline as a guide on her plan, drawn over her canvas
+// without taking any input. Plain SVG in plan metres with her canvas's view box (ui/fit.ts `viewBoxOf`); no three.js.
+// North stands in the foot's row (ui NorthMark, APP_RULES.md 16), not here.
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ViewerTransform } from "../building/herCanvas";
 import { viewBoxOf } from "../ui/fit";
@@ -71,12 +71,6 @@ export function RoofGuide({ site, transform }: { site: SiteRef; transform: Viewe
             <text x={LEFT ? xv - 6 * mpp : xv + 6 * mpp} y={(d.y0 + d.y1) / 2} style={LEFT ? { fontSize: fs, textAnchor: "end" } : { fontSize: fs }} className="v">{textsIn(SITE).metres2(d.across)}</text>
           </g>
         )}
-      </svg>
-      <svg className="ss-north" viewBox="-20 -20 40 40" aria-label={textsIn(SITE).northAria(Math.round(site.northDeg))}>
-        <g transform={`rotate(${site.northDeg})`}>
-          <path d="M0 -15 L6 8 L0 4 L-6 8 Z" />
-        </g>
-        <text x="0" y="19">N</text>
       </svg>
     </>
   );
