@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { PROJECT } from "@spatialtimber/ui";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { REPORT } from "../src/texts/report";
 import type { Verdict } from "../src/texts/report";
@@ -292,7 +293,9 @@ test("what is missing or old is said, the first step first", () => {
 test("no dash of the long kind, no name of a person, in either language", () => {
   const src = readFileSync(new URL("../src/texts/report.ts", import.meta.url), "utf8");
   assert.ok(!src.includes("\u2014"));
-  assert.ok(!/Bielik|Osintseva|Schäferling|Zhang|Beckh|König/.test(src));
+  const people = PROJECT.research.flatMap((r) => r.authors.map((a) => a.name.split(" ").pop()!));
+  assert.ok(people.length > 0);
+  for (const name of people) assert.ok(!src.includes(name));
 });
 
 // ── what the browser keeps ──

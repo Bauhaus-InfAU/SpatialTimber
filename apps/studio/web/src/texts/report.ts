@@ -29,8 +29,8 @@ export const roomsOf = (type: string): number | null => { const m = /^(\d+)\s*r$
 export type Verdict = { total: number; withInterior: number; failing: readonly string[]; /** interiors without a check; null: not known */ unchecked: number | null; /** criteria in force; null: not known */ criteria: number | null; old: boolean };
 export type TaskFacts = { floors: number; w: number; d: number; shape: "rectangle" | "L" | "other"; cores: number; /** the types asked for */ types: readonly string[]; onRoof: boolean };
 type RoomWord = { type: string; n: number };
-const ROOMS_EN: Record<string, [string, string]> = { "Living room": ["living", "living rooms"], Studio: ["studio", "studios"], Bedroom: ["bedroom", "bedrooms"], Children: ["child", "children"], Kitchen: ["kitchen", "kitchens"], "Open kitchen": ["open kitchen", "open kitchens"], Bathroom: ["bath", "baths"], WC: ["WC", "WCs"], Loggia: ["loggia", "loggias"], "Storage room": ["storage", "storage rooms"] };
-const ROOMS_DE: Record<string, [string, string]> = { "Living room": ["Wohnen", "Wohnzimmer"], Studio: ["Wohnen und Schlafen", "Wohn- und Schlafräume"], Bedroom: ["Schlafen", "Schlafzimmer"], Children: ["Kind", "Kinder"], Kitchen: ["Küche", "Küchen"], "Open kitchen": ["offene Küche", "offene Küchen"], Bathroom: ["Bad", "Bäder"], WC: ["WC", "WCs"], Loggia: ["Loggia", "Loggien"], "Storage room": ["Abstellraum", "Abstellräume"] };      // the keys are room type ids
+const ROOMS_EN: Record<string, [string, string]> = { "Living room": ["living", "living rooms"], Studio: ["studio", "studios"], Bedroom: ["bedroom", "bedrooms"], Children: ["child", "children's rooms"], Kitchen: ["kitchen", "kitchens"], "Open kitchen": ["open kitchen", "open kitchens"], Bathroom: ["bath", "baths"], WC: ["WC", "WCs"], Loggia: ["loggia", "loggias"], "Storage room": ["storage", "storage rooms"] };
+const ROOMS_DE: Record<string, [string, string]> = { "Living room": ["Wohnen", "Wohnzimmer"], Studio: ["Wohnen und Schlafen", "Wohn- und Schlafräume"], Bedroom: ["Schlafen", "Schlafzimmer"], Children: ["Kind", "Kinderzimmer"], Kitchen: ["Küche", "Küchen"], "Open kitchen": ["offene Küche", "offene Küchen"], Bathroom: ["Bad", "Bäder"], WC: ["WC", "WCs"], Loggia: ["Loggia", "Loggien"], "Storage room": ["Abstellraum", "Abstellräume"] };      // the keys are room type ids
 
 const mixEn = (types: readonly string[]): string => {
   const r = types.map(roomsOf);
@@ -114,8 +114,8 @@ export const REPORT = texts({
   partnerLead: [(chair: string) => `${chair} (lead)`, (chair: string) => `${chair} (Leitung)`],
   demo: ["For demonstration only.", "Nur zur Demonstration."],
   demoText: [
-    "The building is an example. This report is not a building project, not a building application and not a structural proof.",
-    "Das Gebäude ist ein Beispiel. Dieser Bericht ist kein Bauvorhaben, kein Bauantrag und kein Standsicherheitsnachweis.",
+    "The building is an example. This report does not describe a planned building project; it is neither a building application nor a structural proof.",
+    "Das Gebäude ist ein Beispiel. Dieser Bericht beschreibt kein Bauvorhaben und ist weder Bauantrag noch Standsicherheitsnachweis.",
   ],
   sitePlan: [(scale: number) => `Site plan 1:${scale}`, (scale: number) => `Lageplan 1:${scale}`],
   outlinePlan: [(scale: number) => `Outline 1:${scale}`, (scale: number) => `Umriss 1:${scale}`],
@@ -247,7 +247,7 @@ export const REPORT = texts({
   noteWallsNone: ["Walls: the structure has not been calculated yet.", "Wände: Das Tragwerk wurde noch nicht berechnet."],
   noteWallsOld: ["Walls: the structure was calculated for an earlier state of the design and is left out.", "Wände: Das Tragwerk wurde für einen früheren Stand des Entwurfs berechnet und ist weggelassen."],
   noteWallsSkipped: ["Walls: the outline is too large for the structure model.", "Wände: Der Umriss ist zu groß für das Tragwerksmodell."],
-  noteLoggias: ["Loggias count half toward the living area.", "Loggien zählen zur Hälfte zur Wohnfläche."],
+  noteLoggias: ["Loggias are counted here at half their area as living area.", "Loggien sind zur Hälfte als Wohnfläche angesetzt."],
   noteCounted: [(n: number, of: number) => `Openings and fittings are counted in the ${n} of ${of} apartments with an interior.`, (n: number, of: number) => `Öffnungen und Ausstattung sind in den ${n} von ${of} Wohnungen mit Grundriss gezählt.`],
   noteCosts: ["Costs are not included.", "Kosten sind nicht enthalten."],
 
