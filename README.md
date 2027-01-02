@@ -2,6 +2,8 @@
 
 The demonstrator of the research project SpatialTimber (Zukunft Bau): a home page, the Design Studio and five small tools, each running its real engine, in one look. It shows how timber storeys can be added to existing roofs, from the site to the furnished apartment. Built for BAU Munich, January 2027.
 
+**New here? Read the [User Guide](docs/guide/README.md):** how to start the apps and how to use each of them, with pictures.
+
 | Tool | What it does | Folder | Port |
 |---|---|---|---|
 | Home page | shows every tool with its state, starts and stops them | `apps/launcher` | 8760 |
@@ -21,7 +23,7 @@ The demonstrator of the research project SpatialTimber (Zukunft Bau): a home pag
 | `ui/` | the shared look every tool imports (`@spatialtimber/ui`): tokens, header, panels, plan drawing |
 | `engines/` | pinned runtime copies of the project's engines, each with a `manifest.json` naming source, commit, authors and terms |
 | `setup/` | which repositories and versions belong together (`repos.lock.json`), bootstrap, check, start and stop scripts |
-| `docs/` | `ARCHITECTURE.md` (how the parts fit) and `APP_CONTRACT.md` (what every tool must provide) |
+| `docs/` | `guide/` (the User Guide), `ARCHITECTURE.md` (how the parts fit) and `APP_CONTRACT.md` (what every tool must provide) |
 
 Not in this repository: model weights, the archive of designed apartments, the Berlin map data. `setup/repos.lock.json` lists them under `data_outside_git`; `setup/README.md` says how to get them. The archive of designed apartments is published as data in its own repository, [SpatialTimber-Apartment-Archive](https://github.com/Bauhaus-InfAU/SpatialTimber-Apartment-Archive), under CC BY 4.0.
 

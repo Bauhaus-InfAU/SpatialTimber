@@ -23,6 +23,7 @@ Issues are read in batches, sorted by tool, and answered in the issue. An issue 
 1. Make a branch from the current `main`: `git switch -c <tool>/<short-name>`, for example `furnisher/window-rule`.
 2. Stay inside one folder where you can: `apps/<name>/` for a tool, `ui/` for the shared look, `stc/` for the shared Python library, `setup/` for the scripts. The folders under `engines/` are runtime copies of the engines and are not edited here: an engine changes in its own repository and arrives here as a new pin in `setup/repos.lock.json`.
 3. Check before you push: `npm run typecheck`, `npm run build`, `npm test --workspaces --if-present`, and the page in the browser.
+   If it changes what a visitor sees or does in a tool, check that tool's page in the [User Guide](docs/guide/README.md) and say in the pull request whether it still holds.
 4. Push the branch and open a pull request against `main`. Say what changes, where, and how you checked it. Link the issue with `Closes #<number>`.
 5. Martin reviews. `main` accepts nothing without his approval, and a new push to the pull request asks for it again.
 

@@ -96,7 +96,7 @@ State of this part: the sample run was done on 2026-12-15 and passed every step;
 
 ### The archive of designed apartments
 
-`archive\` is its own git repository without a public home yet. It moves between machines as a git bundle: `make_bundle.ps1` on the machine that has it, `bootstrap.ps1 -Data <folder>` on the new one. Its stored measures (`archive\archive\facts.sqlite`) are rebuilt by `bootstrap.ps1` when the bundle carries none, which takes many minutes. Without the archive the Archive tool and the studio's reuse step have nothing to show; the other tools run.
+`archive\` is its own git repository. Its data is published at https://github.com/Bauhaus-InfAU/SpatialTimber-Apartment-Archive (CC BY 4.0); using a clone of that repository as `archive\` has not been tested yet. The tested way between machines is a git bundle: `make_bundle.ps1` on the machine that has it, `bootstrap.ps1 -Data <folder>` on the new one. Its stored measures (`archive\archive\facts.sqlite`) are rebuilt by `bootstrap.ps1` when the bundle carries none, which takes many minutes. Without the archive the Archive tool and the studio's reuse step have nothing to show; the other tools run.
 
 ### Local documents
 
