@@ -71,8 +71,7 @@ export function RankDemo() {
       <p className="st-rank-more" style={{ margin: "12px 0 4px" }}>look="focus" ramp="high" (the Mix)</p>
       <RankTable look="focus" ramp="high" columns={COLS} rows={MIX_ROWS} sort={sort} onSort={setSort} selected={sel} onPick={setSel} lead="mix" limit={5} />
       <p className="st-rank-more" style={{ margin: "12px 0 4px" }}>look="focus" pinUse, a row in use (the studio's Options): click a row to pick it, again to let go</p>
-      <RankTable look="focus" ramp="high" pinUse columns={COLS} rows={STUDIO_ROWS} sort={sort} onSort={setSort} selected={pick} onPick={(id) => setPick(pick === id ? null : id)} lead="mix" limit={5}
-        action={() => <button type="button" className="st-btn st-btn--sm st-btn--primary">Apply</button>} />
+      <div style={{ width: 285 }}><RankTable look="focus" ramp="high" pinUse useAt="lead" columns={COLS.slice(0, 4)} rows={STUDIO_ROWS} sort={sort} onSort={setSort} selected={pick} onPick={(id) => setPick(pick === id ? null : id)} lead="mix" limit={5} /></div>
     </div>
   );
 }
