@@ -254,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
             ap.error(str(e))
         out = a.out or site.index_of(city)
         gpkg = a.gpkg or site.gpkg_of(city)
-        words = {} if city is cities.BERLIN else {"source": f"building footprints with addresses, {city.name['en']}", "licence": f"{city.credit}; {city.credit_osm}"}
+        words = {} if city is cities.BERLIN else {"source": f"building footprints with addresses, {city.name['en']}", "licence": str(city.credit)}
         print(f"{out}: {build_index(gpkg, out, **words)}")
         return 0
     if a.city != "berlin":

@@ -166,7 +166,9 @@ def _normal(ring) -> tuple[float, float, float]:
 
 
 def triangulate(rings2d: list[list[tuple[float, float]]]) -> list[tuple[int, int, int]]:
-    """Triangles of a planar polygon (the outer ring, then its holes, in 2D) as indices into the rings run together."""
+    """Triangles of a planar polygon (the outer ring, then its holes, in 2D) as indices into the rings run together, each
+    counter-clockwise, so a face looks the way its ring did: the page finds a roof by the faces that look up. (The C
+    triangulator gives them so; shapely's came clockwise, and no building of a tile built without the C one could be used.)"""
     if _earcut is not None:
         flat = np.array([p for r in rings2d for p in r], dtype=np.float64).reshape(-1, 2)
         ends = np.cumsum([len(r) for r in rings2d]).astype(np.uint32)
@@ -190,9 +192,11 @@ def triangulate(rings2d: list[list[tuple[float, float]]]) -> list[tuple[int, int
     out = []
     for t in getattr(tris, "geoms", []):
         c = list(t.exterior.coords)[:3]
-        ks = [look.get((round(x, 6), round(y, 6))) for x, y in c]
+        ks = [look.get((round(p[0], 6), round(p[1], 6))) for p in c]
         if None not in ks and len(set(ks)) == 3:
-            out.append(tuple(ks))
+            a, b, c = (pts[k] for k in ks)
+            ccw = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]) > 0
+            out.append(tuple(ks) if ccw else (ks[0], ks[2], ks[1]))
     return out
 
 
@@ -677,13 +681,15 @@ def _disk(city: C.City = C.BERLIN) -> set[tuple[int, int]]:
 
 def _ask_build(te: int, tn: int, city: C.City = C.BERLIN) -> None:
     key = (city.id, te, tn)
+    # the places are read now, not when the builder comes to it: the tile goes into the folder it was asked from
+    out, zp = stream_dir(city), S.lod2_of(city) / f"LoD2_{te}_{tn}.zip"
     with _guard:
         fu = _pending.get(key)
         if fu is not None and not fu.done():   # type: ignore[attr-defined]
             return
         def run():
             try:
-                write_tile(te, tn, city=city)
+                write_tile(te, tn, out, zp, city)
             finally:
                 with _guard:
                     _pending.pop(key, None)

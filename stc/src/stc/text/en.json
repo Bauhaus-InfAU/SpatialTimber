@@ -919,7 +919,7 @@
   "ground.licence.berlin": "Geodata (c) Geoportal Berlin, dl-de/zero-2.0",
   "ground.licence.osm": "benches, playgrounds (c) OpenStreetMap contributors, ODbL",
   "ground.licence.munich": "Geodata: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, edited",
-  "ground.licence.osm.munich": "streets, addresses, benches, playgrounds (c) OpenStreetMap contributors, ODbL",
+  "ground.licence.osm.munich": "street names, cycle paths, benches, playgrounds (c) OpenStreetMap contributors, ODbL",
   "reg.force.binding": "Binding: {words}",
   "reg.force.should": "Should: {words}",
   "reg.rule.no_walk_through": "Bedrooms and children's rooms are not walk-through rooms: no room is reached only through one of them",

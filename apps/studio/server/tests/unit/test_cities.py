@@ -165,7 +165,16 @@ def two(tmp_path, monkeypatch):
     monkeypatch.delenv(G.ENV_ONLINE, raising=False)
     monkeypatch.setattr(G, "_get", lambda url: (_ for _ in ()).throw(AssertionError("no WFS request")))
     monkeypatch.setattr(G, "_post_overpass", lambda q: (_ for _ in ()).throw(AssertionError("no Overpass request")))
-    return {"berlin": b, "munich": m, "metas": metas}
+    yield {"berlin": b, "munich": m, "metas": metas}
+    _drain()
+
+
+def _drain():
+    """The background builders finish what a test asked of them while its folders still stand in for the real ones."""
+    for pool in (T._pool, T._gpool):
+        for fu in [pool.submit(lambda: None) for _ in range(pool._max_workers * 2)]:
+            fu.result(30)
+    _wait(lambda: not T._pending and all(f.done() for f in list(T._gpending.values())))
 
 
 def at(city: C.City, e: float, n: float) -> dict:
@@ -269,6 +278,24 @@ def test_the_buildings_around_a_point_come_from_the_citys_own_tile_first_from_th
     assert TX.say(a["message_code"]["code"], a["message_code"]["params"], "de", TX.names("de")) == "Außerhalb der Kartendaten für München: hier keine Gebäude."
 
 
+def test_a_built_roof_looks_up_with_the_c_triangulator_and_without_it(two, monkeypatch):
+    """The page takes a building's roof from the faces that look up (precheck.ts flatRoof, cut.ts): a tile built here must
+    have them so, also where `mapbox_earcut` is not installed."""
+    import numpy as np
+    monkeypatch.setattr(T, "_earcut", None)
+    T.write_tile(TE, TN, city=C.MUNICH)
+    for level in (0, 1):
+        d = T.cell_parse(T.read_cell(T.tile_path(TE, TN, C.MUNICH), level, 0))
+        t = d["positions"][d["triangles"]]
+        ny = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])[:, 1]
+        assert ny[np.abs(ny) > 1].size == 2 and (ny[np.abs(ny) > 1] > 0).all(), level
+    ring, hole = [(0, 0), (10, 0), (10, 10), (0, 10)], [(4, 4), (4, 6), (6, 6), (6, 4)]
+    pts = ring + hole
+    tris = T.triangulate([ring, hole])
+    areas = [((pts[b][0] - pts[a][0]) * (pts[c][1] - pts[a][1]) - (pts[c][0] - pts[a][0]) * (pts[b][1] - pts[a][1])) / 2 for a, b, c in tris]
+    assert min(areas) > 0 and sum(areas) == pytest.approx(96.0)
+
+
 def test_the_same_cell_key_gives_each_city_its_own_cell_in_its_own_scene(two):
     key = f"{TE}_{TN}_0_0"
     got = {}
@@ -287,6 +314,19 @@ def test_the_same_cell_key_gives_each_city_its_own_cell_in_its_own_scene(two):
     # each file lies in its own city's folder, and the format is the same
     files = [two[c] / "cache" / "stream" / "v1" / f"{TE}_{TN}.bin" for c in ("berlin", "munich")]
     assert all(f.read_bytes()[:4] == b"BZT1" for f in files) and files[0].read_bytes() != files[1].read_bytes()
+
+
+def test_a_tile_asked_for_is_built_into_the_folder_it_was_asked_from(two, monkeypatch, tmp_path):
+    """The builder runs later, on a thread of its own; the folders of then are not its business."""
+    held = []
+    monkeypatch.setattr(T, "_pool", type("P", (), {"submit": lambda self, f: held.append(f), "_max_workers": 1})())
+    assert struct.unpack_from("<I", get("site_cells", k=f"{TE}_{TN}_0_0")[1], 8)[0] == 1
+    with monkeypatch.context() as later:
+        later.setattr(S, "BERLIN", tmp_path / "later")
+        later.setattr(S, "LOD2_DIR", tmp_path / "later" / "lod2")
+        held[0]()
+    assert (two["berlin"] / "cache" / "stream" / "v1" / f"{TE}_{TN}.bin").is_file() and not (tmp_path / "later").exists()
+    monkeypatch.undo()
 
 
 def test_the_index_of_one_city_is_not_the_others_also_when_it_is_kept(two):
@@ -309,10 +349,10 @@ def test_the_ground_of_each_city_with_its_credit_and_the_3d_boxes_of_munich_from
         assert g["bn"][0] == pytest.approx([round((TE * 1000 + 230 - c.e0) * 10), round(-(TN * 1000 + 230 - c.n0) * 10)], abs=1)     # the zone
     assert a["berlin"]["licence"] == "Geodata (c) Geoportal Berlin, dl-de/zero-2.0; benches, playgrounds (c) OpenStreetMap contributors, ODbL"
     assert a["munich"]["licence"] == ("Geodata: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, edited; "
-                                      "streets, addresses, benches, playgrounds (c) OpenStreetMap contributors, ODbL")
+                                      "street names, cycle paths, benches, playgrounds (c) OpenStreetMap contributors, ODbL")
     assert "; ".join(TX.say(m["code"], m["params"], "de") for m in a["munich"]["licence_codes"]) == (
         "Geodaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet; "
-        "Straßen, Adressen, Bänke, Spielplätze (c) OpenStreetMap-Mitwirkende, ODbL")
+        "Straßennamen, Radwege, Bänke, Spielplätze (c) OpenStreetMap-Mitwirkende, ODbL")
     # the 3D view's box: pending, then there, from Munich's own cache; Berlin's cache holds nothing of it
     q = at(C.MUNICH, 200, 200)
     assert get("site_ground_cached", **q, r="120", city="munich")[1]["pending"] is True
@@ -387,7 +427,7 @@ def test_the_three_tools_build_munichs_files_with_city(two, tmp_path):
     _run("site_addresses", "--index", "--city", "munich")
     assert [a["a"] for a in get("site_search", q="lindenstr", city="munich")[1]["addresses"]] == ["Lindenstraße 7", "Lindenstraße 9"]
     con = sqlite3.connect(m / "cache" / "addresses.sqlite")
-    assert dict(con.execute("SELECT k, v FROM meta"))["licence"] == f"{C.MUNICH.credit}; {C.MUNICH.credit_osm}"
+    assert dict(con.execute("SELECT k, v FROM meta"))["licence"] == C.MUNICH.credit
     con.close()
     # the ground store: a layer without a folder stays empty, one without its DONE file is refused
     raw = tmp_path / "raw"

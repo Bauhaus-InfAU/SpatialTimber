@@ -94,7 +94,7 @@ MUNICH = City(
     e0=692000.0, n0=5331000.0,
     env=config.ENV_MUNICH_DATA, data=config.munich_data, lod2="lod2", store="ground/munich_ground.sqlite",
     credit=T.coded("Geodata: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, edited", "ground.licence.munich"),
-    credit_osm=T.coded("streets, addresses, benches, playgrounds (c) OpenStreetMap contributors, ODbL", "ground.licence.osm.munich"),
+    credit_osm=T.coded("street names, cycle paths, benches, playgrounds (c) OpenStreetMap contributors, ODbL", "ground.licence.osm.munich"),
     home=tuple(round(v, 2) for v in utm_of(*CENTRE_MUNICH, 32)),
 )
 CITIES: dict[str, City] = {c.id: c for c in (BERLIN, MUNICH)}

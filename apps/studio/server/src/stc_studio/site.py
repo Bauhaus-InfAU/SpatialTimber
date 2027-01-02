@@ -74,7 +74,7 @@ def cache_of(city: C.City) -> Path:
     if city is C.BERLIN:
         return cache_dir()
     d = folder_of(city) / "cache"
-    d.mkdir(parents=True, exist_ok=True)
+    d.mkdir(exist_ok=True)          # (never the city's folder itself: a city is offered by that folder's being there)
     return d
 
 
