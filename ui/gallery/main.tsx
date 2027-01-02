@@ -114,7 +114,7 @@ function Gallery() {
         <Section title="Performance measures" tag="PerformanceCard, AccessGraph"><MeasuresDemo /></Section>
         <Section title="Outline drawing" tag="PlanOutline"><OutlineDemo /></Section>
         <Section title="Outline editor" tag="useOutlineEditor"><EditorDemo /></Section>
-        <Section title="Scale and zoom" tag="ScaleBar"><ScaleDemo /></Section>
+        <Section title="Scale, north and zoom" tag="ScaleBar, NorthMark, CanvasFoot foot=strip"><ScaleDemo /></Section>
         <Section title="Plan drawing" tag="st-plan, st-canvas">
           <PlanGallery />
         </Section>

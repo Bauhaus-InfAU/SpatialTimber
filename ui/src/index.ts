@@ -42,7 +42,7 @@ export type { EditOutline, OutlineSel, OutlineShape, OutlineEditor, OutlineTool 
 export { PlanRooms, roomsWeights } from "./rooms0";
 export { PlanCentreLines, lineSideMenu, nearestOnNet, addCentrePoint, removeCentrePoint, CENTRE_LINE_ACTIONS } from "./centrelines";
 export type { CentreNet } from "./centrelines";
-export { ParallelPlot, inRanges, PlanPager, ZoomPill, ScaleBar, RampLegend, KindLegend, OptionCard, ShapeTile, BigCount } from "./explore";
+export { ParallelPlot, inRanges, PlanPager, ZoomPill, ScaleBar, NorthMark, RampLegend, KindLegend, OptionCard, ShapeTile, BigCount } from "./explore";
 export type { PlotAxis, LegendKind, PlotRanges, PlotValue } from "./explore";
 export { borderPlaces, dragBorder, pickBorder, axisOf, rangeTo, grouped, capacityOf, frameQueue } from "./mixLogic";
 export type { MixType, Axis, AreaEnd, Capacity } from "./mixLogic";

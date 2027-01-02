@@ -287,6 +287,10 @@ button.st-perf[data-look="row"]:hover { background: color-mix(in srgb, var(--st-
 .st-scale svg { display: block; }
 .st-scale svg path { fill: none; stroke: var(--st-ink); stroke-width: 1.2; }
 .st-scale svg rect { fill: var(--st-ink); }
+/* NorthMark: a round pill as high as the zoom row, a circle and one line from its centre towards north */
+.st-north { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; box-sizing: border-box; border-radius: 999px; background: var(--st-glass, rgba(34, 33, 30, .92)); border: 1px solid var(--st-hair); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); backdrop-filter: blur(6px); }
+.st-north svg { display: block; overflow: visible; }
+.st-north svg circle, .st-north svg path { fill: none; stroke: var(--st-ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 .st-zoom button { background: transparent; padding: 3px 10px; }
 .st-zoom .st-zoom-fit { border-left: 1px solid var(--st-hair); border-radius: 0 999px 999px 0; }
 .st-ramp-legend { border-radius: 10px; padding: 7px 12px; gap: 10px; }
@@ -590,8 +594,17 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-rank[data-look="focus"] .st-rank-table tr[data-on] td { background: var(--st-card); box-shadow: none; }
 .st-rank[data-look="focus"] .st-rank-table tr[data-on] td:first-child { color: var(--st-ink); box-shadow: inset 3px 0 0 var(--st-clay); }
 .st-rank[data-look="focus"] .st-rank-table tbody tr { transition: opacity .12s var(--st-ease); }
-.st-rank[data-look="focus"] .st-rank-table:has(tr[data-on]) tbody tr:not([data-on]) { opacity: .5; }
-.st-rank[data-look="focus"] .st-rank-table:has(tr[data-on]) tbody tr:not([data-on]):hover { opacity: .85; }
+.st-rank[data-look="focus"] .st-rank-table:is(:has(tr[data-on]), :has(tr[data-use])) tbody tr:not([data-on], [data-use]) { opacity: .5; }
+.st-rank[data-look="focus"] .st-rank-table:is(:has(tr[data-on]), :has(tr[data-use])) tbody tr:not([data-on], [data-use]):hover { opacity: .85; }
+/* the row in use (focus): a lighter band and a solid badge with a check, ink on light in the dark theme and the reverse
+   on paper; clay stays the mark of the row picked but not applied */
+.st-rank[data-look="focus"] .st-rank-table tr[data-use] td { background: color-mix(in srgb, var(--st-ink) 9%, var(--st-card)); }
+.st-rank[data-look="focus"] .st-rank-table tr[data-use] td:first-child { color: var(--st-ink); font-weight: 700; }
+.st-rank[data-look="focus"] .st-rank-table tr[data-pin] td { border-bottom: 0; box-shadow: 0 1px 0 var(--st-hair); }
+.st-rank[data-look="focus"] .st-rank-table tr[data-pin][data-on] td:first-child { box-shadow: inset 3px 0 0 var(--st-clay), 0 1px 0 var(--st-hair); }
+.st-rank-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 5px; border-radius: 999px; background: var(--st-ink); color: var(--st-paper); font: 600 10.5px var(--st-sans); white-space: nowrap; }
+.st-rank-badge svg { display: block; flex: none; }
+.st-rank-badge path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .st-rank-use { font: 500 10.5px var(--st-sans); color: var(--st-clay-dark); }
 .st-rank-more, .st-rank-empty { margin: 0; font-size: 11.5px; color: var(--st-gray); }
 
@@ -732,6 +745,15 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 }
 @container st-zc (max-width: 1100px) {
   .st-zc-legend { width: min(520px, calc(100% - 24px)); bottom: calc(60px + var(--st-foot, 0px)); }
+}
+/* foot="strip" (the studio): one row along the foot, the kinds and the legend at the left, north, scale and zoom at the
+   right; the legend keeps 420 px free for the tools (the German row with north is 395 px) and wraps before it
+   reaches them; below 760 px of canvas it rises one line above the tools. A 3D view uses the same two classes. */
+.st-foot-strip { position: absolute; z-index: 4; left: 12px; bottom: calc(12px + var(--st-foot, 0px)); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 24px - 420px); }
+.st-zc-legend.st-foot-strip { transform: none; width: auto; justify-content: flex-start; }
+.st-foot-tools { position: absolute; z-index: 4; right: 12px; bottom: calc(12px + var(--st-foot, 0px)); display: flex; align-items: center; gap: 8px; }
+@container st-zc (max-width: 760px) {
+  .st-zc-legend.st-foot-strip, .st-foot-strip { bottom: calc(52px + var(--st-foot, 0px)) !important; max-width: calc(100% - 24px); }
 }
 .st-type-legend { flex-wrap: wrap; gap: 6px 12px; }
 .st-type-legend > span { display: inline-flex; align-items: center; gap: 5px; }

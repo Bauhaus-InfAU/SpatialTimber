@@ -13,6 +13,7 @@ const T = texts({
   of: [(i: number, n: number) => `${i} of ${n}`, (i: number, n: number) => `${i} von ${n}`],
   prev: ["Previous", "Zurück"], next: ["Next", "Weiter"], zoomOut: ["Zoom out", "Verkleinern"], zoomIn: ["Zoom in", "Vergrößern"], fit: ["Fit", "Einpassen"],
   scale: [(m: string) => `Scale: the bar is ${m} m`, (m: string) => `Maßstab: der Balken ist ${m} m`],
+  north: [(d: number) => `North, ${d} degrees from the plan's up`, (d: number) => `Norden, ${d} Grad gegenüber oben im Plan`],
   facade: ["facade", "Außenwand"], party: ["party or core wall", "Wohnungstrenn- oder Kernwand"], core: ["core", "Kern"], corridor: ["corridor", "Flur"],
   entrance: ["entrance zone", "Eingangszone"], inner: ["inner wall", "Innenwand"],
 });
@@ -342,6 +343,22 @@ export function ScaleBar({ pxPerM, min = 48 }: { pxPerM: number; min?: number })
         <rect x={1} y={6} width={w / 2} height={3} />
       </svg>
       <span>{fnum(L, L < 1 ? 1 : 0)} m</span>
+    </span>
+  );
+}
+
+/** Where north is on a plan or in a view (APP_RULES.md 16): a circle and one line from its centre to the rim, turned
+ *  `deg` clockwise from up (the plan's up, or the camera's in 3D), no letter, no arrowhead (the project lead,
+ *  2027-01-02). In a pill like ScaleBar, first in the zoom row. */
+export function NorthMark({ deg, size = 18 }: { deg: number; size?: number }) {
+  const t = useTexts(T);
+  const d = Math.round((((deg % 360) + 360) % 360));
+  return (
+    <span className="st-north" role="img" aria-label={t.north(d)} title={t.north(d)}>
+      <svg width={size} height={size} viewBox="-10 -10 20 20" aria-hidden="true">
+        <circle r={9.25} />
+        <path d="M0 0V-9.25" transform={`rotate(${deg})`} />
+      </svg>
     </span>
   );
 }
