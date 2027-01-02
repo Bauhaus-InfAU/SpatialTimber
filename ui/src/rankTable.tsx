@@ -47,7 +47,7 @@ export type RankRow = {
   title?: string;
 };
 
-export function RankTable({ columns, rows, sort, onSort, sortRow = false, selected, onPick, onHover, action, lead, limit, more, empty: empty0, unknown = "[n]", inUseLabel: inUseLabel0, look = "studio", ramp = "merit", pinUse = false }: {
+export function RankTable({ columns, rows, sort, onSort, sortRow = false, selected, onPick, onHover, action, lead, limit, more, empty: empty0, unknown = "[n]", inUseLabel: inUseLabel0, look = "studio", ramp = "merit", pinUse = false, useAt = "end" }: {
   columns: RankColumn[]; rows: RankRow[];
   /** The column sorted by (descending merit); leave out to keep the rows' order. */
   sort?: string; onSort?: (key: string) => void;
@@ -72,6 +72,9 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
   ramp?: "merit" | "high";
   /** The row in use stands first when the order puts it further down (or past `limit`), with its own place number. */
   pinUse?: boolean;
+  /** Where the row in use carries its tag or badge: "end" (default) in a column after the values, "lead" under the
+   *  picture in the lead cell (the studio's narrow Options panel, where a column more would not fit). */
+  useAt?: "end" | "lead";
 }) {
   const t = useTexts(T), empty = empty0 ?? t.empty, inUseLabel = inUseLabel0 ?? t.inUse;
   if (!rows.length) return <p className="st-rank-empty">{empty}</p>;
@@ -90,7 +93,9 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
   const hidden = ranked.length - shown.length;
   const sortable = columns.filter((c) => c.sortable !== false);
   const focus = look === "focus";
-  const hasAct = !!action || rows.some((r) => r.inUse);
+  const inLead = useAt === "lead" && lead !== undefined;
+  const hasAct = !!action || (!inLead && rows.some((r) => r.inUse));
+  const useMark = focus ? <span className="st-rank-badge"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.2 4 7.6 8.6 2.6" /></svg>{inUseLabel}</span> : <span className="st-rank-use">{inUseLabel}</span>;
   return (
     <div className="st-rank" data-look={focus ? "focus" : undefined}>
       {sortRow && onSort ? (
@@ -119,13 +124,13 @@ export function RankTable({ columns, rows, sort, onSort, sortRow = false, select
               <tr key={r.id} data-on={on ? "" : undefined} data-use={r.inUse ? "" : undefined} data-pin={pinned ? "" : undefined} data-pick={onPick ? "" : undefined} title={r.title}
                 onClick={onPick ? () => onPick(r.id) : undefined} onMouseEnter={onHover ? () => onHover(r.id) : undefined}>
                 <td className="n">{r.n ?? (pinUse ? place.get(i) : at + 1)}</td>
-                {lead !== undefined ? <td className="lead">{r.lead}</td> : null}
+                {lead !== undefined ? <td className="lead">{inLead && r.inUse ? <span className="st-rank-lead">{r.lead}{useMark}</span> : r.lead}</td> : null}
                 {columns.map((c) => {
                   const k = rampStep(shade[c.key][i]), v = r.values[c.key];
                   const text = r.text?.[c.key] ?? (typeof v === "number" && Number.isFinite(v) ? num(v, 2) : unknown);
                   return <td key={c.key} title={r.titles?.[c.key]}><span className="st-rank-cell" data-step={k ?? undefined} data-na={k === null ? "" : undefined}>{text}</span></td>;
                 })}
-                {hasAct ? <td className="act">{r.inUse ? (focus ? <span className="st-rank-badge"><svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 5.2 4 7.6 8.6 2.6" /></svg>{inUseLabel}</span> : <span className="st-rank-use">{inUseLabel}</span>) : on && action ? action(r) : null}</td> : null}
+                {hasAct ? <td className="act">{r.inUse && !inLead ? useMark : on && action ? action(r) : null}</td> : null}
               </tr>
             );
           })}
