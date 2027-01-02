@@ -12,6 +12,7 @@ const T = texts({
   aria: ["Range of the measure", "Bereich des Kennwerts"], to: [(a: string, b: string) => `${a} to ${b}`, (a: string, b: string) => `${a} bis ${b}`], none: ["no range", "kein Bereich"],
   thisDesign: ["this design", "dieser Entwurf"], clear: ["Clear range", "Bereich aufheben"], drag: ["drag on the ramp for a range", "auf der Skala ziehen für einen Bereich"],
   building: ["the building", "das Gebäude"], slab: ["slab area", "Deckenfläche"], wall: ["wall length", "Wandlänge"],
+  selected: [(a: string, b: string) => `${a} to ${b} selected`, (a: string, b: string) => `Auswahl ${a} bis ${b}`],
 });
 import { UTIL_OVER_HATCH, utilColour } from "./planLoad";
 import type { LoadStorey } from "./planLoad";
@@ -47,6 +48,12 @@ export type RangeSpec = {
   /** a value as text (handles), default a percentage */
   format?: (v: number) => string;
   bins?: number;
+  /** a row of 2 or 3 figures under the bar (label small in gray, value in mono), spread over the width, wrapping in a
+   *  narrow panel; while a range is set a line above them names it in clay ("25 to 150+ selected"). The caller passes
+   *  the figures of the whole or of the range; the bar only draws them. Leave out for none. */
+  figures?: { label: string; value: string }[];
+  /** the line over the figures while a range is set, instead of "a to b selected" */
+  figuresHead?: string;
 };
 
 /** Utilisation's ticks: 0, 50, "100 limit", "150+". */
@@ -150,6 +157,12 @@ export function RangeBar({ spec }: { spec: RangeSpec }) {
         {typeof marker === "number" ? <span className="st-range-key"><svg width={8} height={6} aria-hidden="true"><path d="M0 0h8l-4 6z" /></svg>{spec.markerLabel ?? t.thisDesign}</span> : null}
         <span className="st-range-act">{value ? <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={() => onChange(null)}>{t.clear}</button> : t.drag}</span>
       </span>
+      {spec.figures?.length ? (
+        <div className="st-range-figs">
+          {r ? <p className="st-range-sel">{spec.figuresHead ?? t.selected(fmt(r[0]).replace(/\s*%$/, ""), fmt(value![1] === Infinity ? hi_ : r[1]).replace(/\s*%$/, ""))}</p> : null}
+          <dl className="st-range-figrow">{spec.figures.map((f, i) => <div key={i}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
+        </div>
+      ) : null}
     </div>
   );
 }

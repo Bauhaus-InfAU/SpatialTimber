@@ -1051,6 +1051,13 @@ button.st-perf[data-look="row"]:not([data-selected]):hover::before { content: ""
 .st-range-key i[data-look="line"] { width: 4px; background: var(--st-ink); opacity: .7; }
 .st-range-key svg path { fill: var(--st-ink); }
 .st-range-act { margin-left: auto; }
+/* RangeBar figures: a row of 2 or 3 under a hairline, the range set named above them in clay */
+.st-range-figs { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--st-hair); }
+.st-range-sel { margin: 0; font: 600 12.5px var(--st-sans); color: var(--st-sel-ink, var(--st-clay)); }
+.st-range-figrow { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; }
+.st-range-figrow > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.st-range-figrow dt { font: 500 11.5px var(--st-sans); color: var(--st-gray); }
+.st-range-figrow dd { margin: 0; font: 600 14px var(--st-mono); color: var(--st-ink); white-space: nowrap; }
 
 /* ==================================================================
    One behaviour for every panel (the project lead's decision, 2026-12-15, the boxed version; rows.tsx): panel, section,

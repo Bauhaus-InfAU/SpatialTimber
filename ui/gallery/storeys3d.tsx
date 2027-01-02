@@ -52,6 +52,12 @@ export function Storeys3DDemo() {
   const [picked, setPicked] = useState(true);
   const [range, setRange] = useState<MeasureRange | null>([0.5, 0.8]);
   const inR = loadInRange(storeys, range);
+  const avgOf = (ss: typeof storeys, r: [number, number] | null) => {
+    const sl = ss.flatMap((st) => st.slab.map((c) => c.util)).filter((v): v is number => typeof v === "number" && (!r || (v >= r[0] && v <= r[1])));
+    const wl = ss.flatMap((st) => st.walls.filter((w) => w.load_bearing).map((w) => w.util)).filter((v): v is number => typeof v === "number" && (!r || (v >= r[0] && v <= r[1])));
+    const m = (xs: number[]) => (xs.length ? xs.reduce((a, v) => a + v, 0) / xs.length : 0);
+    return { slab: m(sl), wall: m(wl), all: m([...sl, ...wl]), over: sl.filter((v) => v > 1).length };
+  };
   const max = Math.max(...storeys.flatMap((st) => [...st.slab.map((c) => c.util ?? 0), ...st.walls.map((w) => w.util ?? 0)]));
   const PPM = 7.5, wv = W + 1, hv = D + 1;
   return (
@@ -65,7 +71,8 @@ export function Storeys3DDemo() {
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 340px) minmax(0, 1fr)", gap: 14, alignItems: "start" }}>
         <div style={{ display: "grid", gap: 4 }}>
           <PerformanceCard look="row" bar="range" label="Load used" value={`${Math.round(max * 100)} %`} share={Math.min(1, max / 1.5)} compare="highest in the building"
-            selected={picked} onClick={() => setPicked(true)} note={picked ? "shown on the plans" : undefined} range={utilRangeSpec(storeys, range, setRange, max)} />
+            selected={picked} onClick={() => setPicked(true)} note={picked ? "shown on the plans" : undefined} range={{ ...utilRangeSpec(storeys, range, setRange, avgOf(storeys, null).all), markerLabel: "average",
+              figures: (() => { const a = avgOf(storeys, range); return [{ label: "Average, floors", value: `${Math.round(a.slab * 100)} %` }, { label: "Average, walls", value: `${Math.round(a.wall * 100)} %` }, { label: range ? "Floor area" : "Above the limit", value: range ? `${Math.round(inR.slabM2)} m²` : `${a.over} spots` }]; })() }} />
           <PerformanceCard look="row" label="Deflection" value="0.3 mm" share={0.2} compare="largest" selected={!picked} onClick={() => setPicked(false)} />
           <p className="st-muted" style={{ fontSize: 12.5, margin: "6px 12px" }}>{range ? <>In the range: {Math.round(inR.wallM)} m of wall, {Math.round(inR.slabM2)} m² of slab, on {inR.levels.map((l) => (l === storeys.length - 1 ? "the roof" : `floor ${l + 1}`)).join(", ") || "no floor"}.</> : "No range: everything in its colour."}</p>
           <svg width={wv * PPM} height={hv * PPM} viewBox={`${X0 - 0.5} ${-(Y0 + D) - 0.5} ${wv} ${hv}`} style={{ background: "var(--st-canvas)", borderRadius: 8 }}>
