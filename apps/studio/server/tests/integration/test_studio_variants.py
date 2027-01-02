@@ -249,6 +249,7 @@ def test_a_variant_keeps_who_made_it_its_storeys_and_the_numbers_shown_when_it_w
 
     cur = by_id(t)[t["current"]]
     nums = {"fit": 0.97, "structure_p99": 0.55, "timber_m3": 340.2, "extra": 5}
+    none = {k: None for k in VA.NUMBER_KEYS}
     # a measure's headline: the sentence as shown, and what it is worded from (the page words it again in the language
     # shown later); a source of an unknown kind or a large one is not kept, the words stand; a record without one as before
     src = {"kind": "units", "facts": {"spec": {"unit": "room", "units": "rooms", "kind": "number"}, "n": 61, "misses": 0, "yes": 39, "judged": False,
@@ -262,9 +263,13 @@ def test_a_variant_keeps_who_made_it_its_storeys_and_the_numbers_shown_when_it_w
     assert s == 400 and "not of" in e["error"]
     early = dict(nums, structure_p99=None, timber_m3=None)   # before the structure run of these designs
     r = ok("variant_record", {"folder": str(p), "id": cur["id"], "designs": cur["designs"], "numbers": early, "measures": ms})
-    assert r["new"] and r["recorded"]["numbers"] == {"fit": 0.97, "structure_p99": None, "timber_m3": None}
+    assert r["new"] and r["recorded"]["numbers"] == {**none, "fit": 0.97}
     later = ok("variant_record", {"folder": str(p), "id": cur["id"], "designs": cur["designs"], "numbers": dict(nums, fit=0.5)})
-    assert later["new"] is False and later["recorded"]["numbers"] == {"fit": 0.97, "structure_p99": 0.55, "timber_m3": 340.2}, "filled in, never changed"
+    assert later["new"] is False and later["recorded"]["numbers"] == {**none, "fit": 0.97, "structure_p99": 0.55, "timber_m3": 340.2}, "filled in, never changed"
+    # a record made before the page kept the floors' average and the spots above the limit gets them, the rest stays
+    plain = {"structure_avg": 0.159, "structure_spots": 3, "structure_over_m2": 1.5625, "structure_over_wall_m": 0}
+    more = ok("variant_record", {"folder": str(p), "id": cur["id"], "designs": cur["designs"], "numbers": dict(nums, structure_p99=0.9, **plain)})
+    assert more["recorded"]["numbers"] == {"fit": 0.97, "structure_p99": 0.55, "timber_m3": 340.2, **plain}
     assert r["recorded"]["measures"]["daylight-depth"] == {"value": 39.0, "words": "39 of 61 rooms with dark areas"}
     assert r["recorded"]["measures"]["hall-share"] == {"value": None, "words": "highest 18.9 %", "source": src}
     assert r["recorded"]["measures"]["room-elongation"] == {"value": 1.0, "words": "w"} and r["recorded"]["measures"]["apartment-furniture-score"] == {"value": 1.0, "words": "w"}

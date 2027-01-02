@@ -5,8 +5,8 @@
 // utilisation: the slab cells and the carrying walls coloured by their value on the shared measure ramp of
 // @spatialtimber/ui (request Q4: oat at 0 to clay at 0.95, ten even steps between); above 1.0 ui's over-capacity look
 // (5a38f97; 2026-12-13: the earlier near-black "looks like holes"): a cell in the top clay hatched with clay-dark
-// lines at 45° (UTIL_OVER_HATCH), a wall in clay-dark, the flat UTIL_OVER where no pattern can be drawn (3D); a slab cell left out of the count (`excluded`, over a support) hatched in
-// #B2AEA7 instead. Nothing is drawn from a run that is not of the designs in use now (`current` false): an old result is
+// lines at 45° (UTIL_OVER_HATCH), a wall in clay-dark, the flat UTIL_OVER where no pattern can be drawn (3D); a slab cell left out of the count (`excluded`, over a support) hatched
+// in grey instead. Every place above the limit is ringed. Nothing is drawn from a run that is not of the designs in use now (`current` false): an old result is
 // never drawn on new walls. The numbers are a comparison between designs, not a structural proof.
 // A layer that lives in Select with no tool, no key and no handlers: render only, over the plan.
 import { createElement as h } from "react";
@@ -20,6 +20,7 @@ import { inRings } from "../studio/anchor";
 import type { XY } from "../design/model";
 import { MEASURE_RAMP, MeasureLegend, UTIL_OVER, UTIL_OVER_HATCH, UTIL_OVER_SWATCH } from "@spatialtimber/ui";
 import { MATERIAL_LEGEND } from "../studio/perfPanel";
+import { structureLoad } from "../studio/structureFigures";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { CANVAS } from "../texts/canvas";
 
@@ -37,7 +38,6 @@ export const OVER = UTIL_OVER.toUpperCase();
 export const OVER_HATCH = UTIL_OVER_HATCH;
 export const OVER_WALL = UTIL_OVER_HATCH.line;
 const isOver = (u: number) => u > 1.0;
-export const EXCLUDED = "#B2AEA7";
 
 const hex = (c: string): [number, number, number] => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 const toHex = (v: [number, number, number]): string => "#" + v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -183,15 +183,25 @@ export function onRunDesigns(segs: readonly Seg[], units: readonly { apt: string
 // ── the layer ──
 
 /** The utilisation drawn into the overlay: per floor of the stack (shifted by `offset * index`) the slab cells and the
- *  carrying walls coloured by value, the excluded cells hatched. `u` turns screen pixels into world units. */
-export function utilDrawing(read: StructureRead, floors: readonly number[], offset: number, u: (px: number) => number, hatchId = "st-util-hatch", range: readonly [number, number] | null = null): ReactNode {
+ *  carrying walls coloured by value, the excluded cells hatched. `u` turns screen pixels into world units. The colours are
+ *  the scale's own (the project lead, 2027-01-02: the apartments' colours shone through): every cell drawn opaque over a
+ *  ground in the ramp's first step that closes the seams between the cells; the walls lie on a dark casing so they read on
+ *  any load; with `rings` every place above the limit has a ring (studio/structureFigures.ts: cells that touch are one).
+ *  The ground is light in both themes, so the marks on it take ui's .st-on-neutral turned round: its canvas is the dark,
+ *  its ink the light. */
+export function utilDrawing(read: StructureRead, floors: readonly number[], offset: number, u: (px: number) => number, hatchId = "st-util-hatch", range: readonly [number, number] | null = null, rings = true): ReactNode {
   // outside the range set on the card: a cell is left out (the plan shows through), a wall is drawn in the line grey
   const inR = (v: number) => !range || (v >= range[0] && v <= range[1]);
   const idx = storeyIndex(floors);
+  const ground: ReactNode[] = [];
   const cells: ReactNode[] = [];
+  const casing: ReactNode[] = [];
   const walls: ReactNode[] = [];
+  const out: ReactNode[] = [];
+  const marks: ReactNode[] = [];
   let hatched = false;
   let overs = false;
+  const seam = u(0.6);
   for (const st of read.result?.storeys ?? []) {
     const f = idx.get(st.storey);
     if (f === undefined || f < 0) continue;
@@ -203,12 +213,29 @@ export function utilDrawing(read: StructureRead, floors: readonly number[], offs
         cells.push(h("rect", { key, x: c.x, y: c.y + dy, width: CELL_M, height: CELL_M, fill: `url(#${hatchId})`, className: "st-util-excluded" }));
       } else if (typeof c.util === "number" && inR(c.util)) {
         if (isOver(c.util)) overs = true;
+        ground.push(h("rect", { key, x: c.x - seam, y: c.y + dy - seam, width: CELL_M + 2 * seam, height: CELL_M + 2 * seam }));
         cells.push(h("rect", { key, x: c.x, y: c.y + dy, width: CELL_M, height: CELL_M, fill: isOver(c.util) ? `url(#${hatchId}-over)` : utilColour(c.util), className: isOver(c.util) ? "st-util-cell st-util-over" : "st-util-cell" }));
       }
     }
     for (const w of st.walls) {
       if (!w.load_bearing || typeof w.util !== "number") continue;
-      walls.push(h("line", { key: `w${st.storey}:${w.a.join(",")}:${w.b.join(",")}`, x1: w.a[0], y1: w.a[1] + dy, x2: w.b[0], y2: w.b[1] + dy, ...(inR(w.util) ? { stroke: isOver(w.util) ? OVER_WALL : utilColour(w.util) } : { style: { stroke: "var(--st-line)" } }), strokeWidth: u(inR(w.util) ? 3 : 1.5), strokeLinecap: "square", className: inR(w.util) ? "st-util-wall" : "st-util-wall st-util-out" }));
+      const at = { key: `w${st.storey}:${w.a.join(",")}:${w.b.join(",")}`, x1: w.a[0], y1: w.a[1] + dy, x2: w.b[0], y2: w.b[1] + dy, strokeLinecap: "square" as const };
+      if (!inR(w.util)) out.push(h("line", { ...at, style: { stroke: "var(--st-line)" }, strokeWidth: u(1.5), className: "st-util-wall st-util-out" }));
+      else {
+        casing.push(h("line", { ...at, style: { stroke: "var(--st-canvas)" }, strokeWidth: u(7) }));
+        walls.push(h("line", { ...at, stroke: isOver(w.util) ? OVER_WALL : utilColour(w.util), strokeWidth: u(3.5), className: "st-util-wall" }));
+      }
+    }
+  }
+  if (rings) {
+    const load = structureLoad(read.result?.storeys);
+    for (const p of load ? [...load.spots, ...load.overWalls] : []) {
+      const f = idx.get(p.storey);
+      if (f === undefined || f < 0 || !p.values.some(inR)) continue;
+      const m = u(5);
+      const box = { x: p.box[0] - m, y: p.box[1] - m + offset * f, width: p.box[2] - p.box[0] + 2 * m, height: p.box[3] - p.box[1] + 2 * m, rx: u(6), fill: "none" };
+      const key = `${p.storey}:${p.box.join(",")}`;
+      marks.push(h("rect", { ...box, key: `h${key}`, style: { stroke: "var(--st-ink)" }, strokeWidth: u(5) }), h("rect", { ...box, key, style: { stroke: "var(--st-canvas)" }, strokeWidth: u(2.4), className: "st-util-ring" }));
     }
   }
   const sp = u(6);
@@ -217,44 +244,45 @@ export function utilDrawing(read: StructureRead, floors: readonly number[], offs
     ? h(
         "defs",
         { key: "defs" },
-        hatched ? h("pattern", { key: "x", id: hatchId, patternUnits: "userSpaceOnUse", width: sp, height: sp, patternTransform: "rotate(45)" }, h("line", { x1: 0, y1: 0, x2: 0, y2: sp, stroke: EXCLUDED, strokeWidth: u(1.2) })) : null,
+        hatched ? h("pattern", { key: "x", id: hatchId, patternUnits: "userSpaceOnUse", width: sp, height: sp, patternTransform: "rotate(45)" }, h("rect", { width: sp, height: sp, style: { fill: "var(--st-ink)" } }), h("line", { x1: 0, y1: 0, x2: 0, y2: sp, style: { stroke: "var(--st-gray)" }, strokeWidth: u(3) })) : null,
         overs ? h("pattern", { key: "o", id: `${hatchId}-over`, patternUnits: "userSpaceOnUse", width: pi, height: pi, patternTransform: "rotate(45)" }, h("rect", { width: pi, height: pi, fill: OVER_HATCH.fill }), h("rect", { width: pi / 3, height: pi, fill: OVER_HATCH.line })) : null,
       )
     : null;
-  return h("g", { className: "st-util", pointerEvents: "none" }, defs, h("g", { key: "cells", className: "st-util-cells", opacity: 0.78 }, cells), h("g", { key: "walls" }, walls));
+  return h(
+    "g",
+    { className: "st-util st-on-neutral", pointerEvents: "none" },
+    defs,
+    h("g", { key: "ground", className: "st-util-ground", fill: RAMP[0][1] }, ground),
+    h("g", { key: "cells", className: "st-util-cells" }, cells),
+    h("g", { key: "out" }, out),
+    h("g", { key: "casing", className: "st-util-casing" }, casing),
+    h("g", { key: "walls" }, walls),
+    marks.length ? h("g", { key: "rings", className: "st-util-rings" }, marks) : null,
+  );
 }
 
-/** The words of the legend of the utilisation (the canvas, while the switch is on). */
-export const LEGEND = { get low() { return tx().utilLow; }, get high() { return tx().utilHigh; }, get over() { return tx().utilOver; }, get excluded() { return tx().utilExcluded; }, ticks: ["0", "50", "100 %"] } as const;      // the words in the language shown when read
 /** Half the widest note's width in screen pixels ("carries, used 100 %"), its margin from the canvas edge. */
 export const NOTE_HALF = 70;
 export const LIGHT_LINE = { carries: "#1A1917", not: "#8A867E" } as const;
 
-/** The legend of the utilisation: a bar from oat to clay (0, 50, 100 %), the ink of a place over the limit and the
- *  hatch of a cell left out next to a support. Screen pixels, in the canvas's html layer. */
+/** Whether the load is drawn on the subdivision open now because its switch is on (not a run playing by itself). */
+export function utilShown(s: StructureView, subdivision: string | null): boolean {
+  return s.util && !!drawable(s, subdivision);
+}
+
+/** The legend of the load, one line in the foot's row (ui/DesignCanvas.tsx), where every plan legend stands: ui's ramp
+ *  from 0 to 100 %, the limit; a ringed place above it; the hatch of a cell at a support; a carrying wall on its casing. */
 export function utilLegend(): ReactNode {
-  const stops = RAMP.map(([v, c]) => `${c} ${Math.round((v / 0.95) * 100)}%`).join(", ");
+  const t = tx();
+  const key = (k: string, mark: ReactNode, words: string) => h("span", { key: k }, mark, words);
   return h(
     "div",
-    { className: "st-util-legend", key: "legend", "aria-label": tx().utilLegendAria },
-    h(
-      "div",
-      { className: "st-ul-scale" },
-      h("span", { className: "st-ul-word" }, LEGEND.low),
-      h("span", { className: "st-ul-bar", style: { background: `linear-gradient(90deg, ${stops})` } }),
-      h("span", { className: "st-ul-word" }, LEGEND.high),
-      h("span", null),
-      h("span", { className: "st-ul-ticks" }, ...LEGEND.ticks.map((t) => h("span", { key: t }, t))),
-      h("span", null),
-    ),
-    h(
-      "div",
-      { className: "st-ul-row" },
-      h("span", { className: "st-ul-sw", style: { background: UTIL_OVER_SWATCH } }),
-      h("span", { className: "st-ul-word" }, LEGEND.over),
-      h("span", { className: "st-ul-sw st-ul-hatch", style: { backgroundImage: `repeating-linear-gradient(45deg, ${EXCLUDED} 0 1.5px, transparent 1.5px 5px)` } }),
-      h("span", { className: "st-ul-word" }, LEGEND.excluded),
-    ),
+    { className: "sn-fr-legend st-util-legend", key: "legend", "aria-label": t.utilLegendAria },
+    h("b", null, t.load),
+    h("span", { key: "ramp" }, "0", h("span", { className: "st-ramp-bar" }, ...MEASURE_RAMP.map((c) => h("span", { key: c, style: { background: c } }))), t.loadLimit),
+    key("over", h("i", { className: "st-ul-over", style: { background: UTIL_OVER_SWATCH } }), t.utilOver),
+    key("excluded", h("i", { className: "st-ul-support st-on-neutral" }), t.utilExcluded),
+    key("wall", h("i", { className: "st-ul-wall st-on-neutral", style: { background: RAMP[2][1] } }), t.utilWall),
   );
 }
 
@@ -375,8 +403,7 @@ export const structureLayer: CanvasLayer = {
     if (s.light && view.detail === 0 && !material) svg.push(outlineLevelWalls(r, floors, view.model.offset, view.u));
     if (material) svg.push(materialDrawing(r, floors, view.model.offset, view.u, (view.detail ?? 0) >= 1));
     if (s.util || s.live) {
-      svg.push(h("g", { key: "util" }, utilDrawing(r, floors, view.model.offset, view.u, undefined, s.range ?? null)));
-      if (s.util) html.push(utilLegend());
+      svg.push(h("g", { key: "util" }, utilDrawing(r, floors, view.model.offset, view.u, undefined, s.range ?? null, !s.live)));
     }
     if (s.live) svg.push(liveMarks(s.live, view));
     if (s.active && s.note) {

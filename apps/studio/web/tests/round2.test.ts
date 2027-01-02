@@ -55,6 +55,7 @@ test("a criterion as a compact row: its numbers as chips in order, the sentence 
 });
 
 import { indicatorsOf, MAIN_MEASURES, MAIN_NAMES, mixFit, rampStep, rankCells, shortValue } from "../src/studio/perfPanel";
+import { LOAD } from "./fixtures/load";
 
 test("program fit: 1 minus half the summed differences of the shares (the proposal's 97 % for 7/6/2/4/2 against 30/30/10/20/10)", () => {
   const fit = mixFit({ "1r": 7, "2r": 6, "3r": 2, "4r": 4, "5r": 2 }, [{ name: "1r", share: 30 }, { name: "2r", share: 30 }, { name: "3r", share: 10 }, { name: "4r", share: 20 }, { name: "5r", share: 10 }]);
@@ -65,10 +66,10 @@ test("program fit: 1 minus half the summed differences of the shares (the propos
 test("the indicators: each says which step fills it while it has nothing, and fills as the steps give data", () => {
   const none = indicatorsOf({ drawn: null, goal: [], check: null, structure: null });
   assert.deepEqual(none.map((x) => [x.name, x.value, x.empty]), [["Program fit", "after Floor", true], ["Structure", "after Walls", true], ["Material", "after Walls", true], ["Architectural quality", "to come", true]]);
-  const all = indicatorsOf({ drawn: { "1r": 1, "2r": 1 }, goal: [{ name: "1r", share: 50 }, { name: "2r", share: 50 }], check: { counted: 2, valid: 1, apartments: 2 }, structure: { stage: "after walls left out", p99: 0.551, wallM: 809.4, removedM: 142.5, interiorM: 381, current: true } });
+  const all = indicatorsOf({ drawn: { "1r": 1, "2r": 1 }, goal: [{ name: "1r", share: 50 }, { name: "2r", share: 50 }], check: { counted: 2, valid: 1, apartments: 2 }, structure: { stage: "after walls left out", load: LOAD, p99: 0.551, wallM: 809.4, removedM: 142.5, interiorM: 381, current: true } });
   assert.equal(all[0].value, "100 %");
   assert.match(all[0].line, /1 of 2 interiors meet the criteria/);
-  assert.equal(all[1].value, "0.55");
+  assert.deepEqual([all[1].value, all[1].unit], ["16 %", "used on average"]);
   assert.equal(all[2].value, "340 m³", "809.4 m x 2.8 m x 0.15 m");
   assert.match(all[2].line, /142.50 m of 381 m interior wall left out/);
 });

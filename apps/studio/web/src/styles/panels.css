@@ -84,5 +84,8 @@
 .ms-info p { margin: 0; }
 .ms-info-target { font: 10.5px/1.45 var(--st-mono); color: var(--st-gray); }
 .pk-fit-rows { display: block; }
+/* the small line under the folded Structure bar: what is above the limit, and the word of the bar's tick at its end */
+.st-perf-compare:has(> .pk-under) { flex: 1; }
+.pk-under { display: flex; justify-content: space-between; gap: 10px; }
 /* Material opened: its three charts (ui's SplitBar and ShareBars) one under the other */
 .pk-material { display: flex; flex-direction: column; gap: 12px; }

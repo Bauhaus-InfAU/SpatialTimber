@@ -187,7 +187,7 @@ export const STEPS = texts({
   details: ["details", "Details"],
   checkedCount: [(n: number) => `${n} checked`, (n: number) => `${n} geprüft`],
   /** each in two parts around the number in bold */
-  loadBelow: [() => ["in 99 of 100 places the load stays below ", ""] as const, () => ["an 99 von 100 Stellen bleibt die Ausnutzung unter ", ""] as const],
+  averageLoad: [(over: string) => ["floors used ", ` on average, ${over}`] as const, (over: string) => ["Decken im Mittel zu ", ` ausgenutzt, ${over}`] as const],
   highest: ["highest ", "höchste "],
   peakAt: [(where: PeakWhere, floor: number) => `, ${where}, floor ${floor}`, (where: PeakWhere, floor: number) => `, ${WHERE_DE[where]}, Geschoss ${floor}`],
   notCarrying: [
@@ -257,7 +257,7 @@ export const STEPS = texts({
 
   // ---- the structure run in words -------------------------------------------------------------------------------------
   noRunYet: ["no run yet", "noch kein Durchlauf"],
-  loadBelowShort: [(p99: string) => `load below ${p99} in 99 of 100`, (p99: string) => `99 von 100 Stellen unter ${p99}`],
+  averageShort: [(avg: string, over: string) => `${avg} average, ${over}`, (avg: string, over: string) => `${avg} im Mittel, ${over}`],
   structureResult: [
     (peak: string | null, share: string | null) => [peak !== null ? `highest load ${peak}` : null, share !== null ? `${share} of the interior walls need not carry` : null].filter(Boolean).join(", ") || "done, but the run gave no numbers",
     (peak: string | null, share: string | null) => [peak !== null ? `höchste Ausnutzung ${peak}` : null, share !== null ? `${share} der Innenwände müssen nicht tragen` : null].filter(Boolean).join(", ") || "fertig, aber der Durchlauf lieferte keine Zahlen",

@@ -83,7 +83,13 @@ export const within = (v: number | null, r: Range): boolean => v !== null && v >
 export function keysIn(u: PerfUnits, r: Range): string[] {
   // a fixed axis (the furniture score from 70, as the Archive's) holds values beyond its low end at that end: a range
   // that starts there takes them in, as ui's range bar does at the high end
-  const lo = u.kind === "number" ? stripOf(u).lo : null;
+  if (u.kind === "yesno") {
+    // two answers, each over its half of the ramp: a range takes in the answers whose half it touches (by the values 0
+    // and 1 alone, a range dragged inside one half lit nothing)
+    const has = (v: number) => (v ? r[1] > 0.5 : r[0] < 0.5);
+    return u.values.filter((x) => has(rangeValue(x, u) ?? 0)).map(unitKey);
+  }
+  const lo = stripOf(u).lo;
   const from: Range = lo !== null && r[0] <= lo + 1e-9 ? [-Infinity, r[1]] : r;
   return u.values.filter((x) => within(rangeValue(x, u), from)).map(unitKey);
 }

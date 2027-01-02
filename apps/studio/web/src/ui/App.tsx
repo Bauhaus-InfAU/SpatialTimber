@@ -38,6 +38,7 @@ import { staleSteps as staleOf } from "../studio/outlines";
 import { useOutlineEdit, useOutlineSid } from "./useOutlineEdit";
 import { useMetBy } from "./useMetBy";
 import { REC_SETTLE_MS, interiorRecord, subdivisionScores } from "../studio/variantRecord";
+import { structureLoad } from "../studio/structureFigures";
 import { Header } from "./Header";
 import { JobsPanel } from "./JobsPanel";
 import { JobSheet } from "./JobSheet";
@@ -984,7 +985,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     drawn,
     goal: b.building.types.map((t) => ({ name: t.name, share: t.share })),
     check: chk ? { counted: chk.counted, valid: chk.valid, apartments: chk.apartments } : null,
-    structure: stage ? { stage: stage.w, p99: stage.m.p99_util ?? null, wallM: stage.m.wall_m ?? null, removedM: d.structure.result?.thinning?.removed_m ?? null, interiorM: d.structure.result?.thinning?.interior_m ?? null, current: d.structure.current } : null,
+    structure: stage ? { stage: stage.w, load: structureLoad(d.structure.result?.storeys), p99: stage.m.p99_util ?? null, wallM: stage.m.wall_m ?? null, removedM: d.structure.result?.thinning?.removed_m ?? null, interiorM: d.structure.result?.thinning?.interior_m ?? null, current: d.structure.current } : null,
   };
 
   // the structure's numbers (the Walls line of the step bar, H341)

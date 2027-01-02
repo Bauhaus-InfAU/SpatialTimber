@@ -54,8 +54,6 @@ test("the tree's table: English as it read, German whole", () => {
   assert.equal(en.share(0.84), "84\u202f%", "the tree's share keeps its narrow space in English");
   assert.equal(de.share(0.84), "84 %");
   assert.equal(en.pct(0.855), "86 %");
-  assert.equal(en.two(0.845), (0.845).toFixed(2));
-  assert.equal(de.two(0.84), "0,84");
   assert.equal(en.timberM3(1234.4), "1234 m³");
   assert.equal(en.rankOf(2, 12), "2 of 12");
   assert.equal(de.rankOf(2, 12), "2 von 12");
@@ -77,8 +75,8 @@ test("the tree's logic words follow the language shown at the moment they are re
     assert.equal(numbersLine(T, byId("S1/R1")), "highest 84\u202f% · 30\u202f% need not carry · by Run");
     assert.deepEqual(compare(T, "I2", "I3").rows.map((r) => r.label), ["Building", "Subdivision", "Option", "Apartments", "With a design", "Highest load", "Walls that need not carry"]);
     assert.deepEqual(recordRows(byId("S1")), [{ label: "Rank in Floor", value: "2 of 12" }, { label: "Total score", value: "85 %" }, { label: "Furnishable", value: "90 %" }, { label: "Shape", value: "80 %" }, { label: "Structure score", value: "not recorded" }]);
-    assert.deepEqual(recordRows(byId("I1")).slice(0, 3), [{ label: "Program fit", value: "80 %" }, { label: "Structure, 99 %", value: (0.845).toFixed(2) }, { label: "Timber", value: "12 m³" }]);
-    assert.deepEqual(recordRows({ ...byId("I1"), recorded: { numbers: { fit: null, structure_p99: null, timber_m3: null } } }).slice(0, 3).map((r) => r.value), ["-", "no run of these designs", "no run of these designs"]);
+    assert.deepEqual(recordRows(byId("I1")).slice(0, 3), [{ label: "Program fit", value: "80 %" }, { label: "Structure", value: "99 of 100 places below 85 %" }, { label: "Above the limit", value: "not recorded" }]);
+    assert.deepEqual(recordRows({ ...byId("I1"), recorded: { numbers: { fit: null, structure_p99: null, timber_m3: null } } }).slice(0, 4).map((r) => r.value), ["-", "no run of these designs", "no run of these designs", "no run of these designs"]);
     setLang("de");
     assert.deepEqual(TREE_STEPS.map((s) => s.name), ["Gebäude", "Geschoss", "Wohnungen", "Wände", "Bearbeitungen"]);
     assert.equal(numbersLine(T, byId("B1")), "2 Aufteilungen, wird geändert");
@@ -86,7 +84,7 @@ test("the tree's logic words follow the language shown at the moment they are re
     assert.equal(numbersLine(T, byId("S1/R1")), "höchste Ausnutzung 84 % · 30 % müssen nicht tragen · über „Berechnen“");
     assert.deepEqual(compare(T, "I2", "I3").rows.map((r) => r.label), ["Gebäude", "Aufteilung", "Variante", "Wohnungen", "Mit Entwurf", "Höchste Ausnutzung", "Wände, die nicht tragen müssen"]);
     assert.deepEqual(recordRows(byId("S1")), [{ label: "Rang in Geschoss", value: "2 von 12" }, { label: "Gesamtwert", value: "85 %" }, { label: "Möblierbarkeit", value: "90 %" }, { label: "Zuschnitt", value: "80 %" }, { label: "Punktzahl Tragwerk", value: "nicht erfasst" }]);
-    assert.deepEqual(recordRows(byId("I1")).slice(0, 3), [{ label: "Programmerfüllung", value: "80 %" }, { label: "Tragwerk, 99 %", value: "0,85" }, { label: "Holz", value: "12 m³" }]);
+    assert.deepEqual(recordRows(byId("I1")).slice(0, 3), [{ label: "Programmerfüllung", value: "80 %" }, { label: "Tragwerk", value: "99 von 100 Stellen unter 85 %" }, { label: "Über der Grenze", value: "nicht erfasst" }]);
     assert.ok(recordRows(byId("I3")).every((r) => r.value === "nicht erfasst"));
   } finally {
     setLang("en");

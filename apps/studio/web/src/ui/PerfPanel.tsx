@@ -7,9 +7,11 @@
 // Program fit: folded the fit and one bar of the types drawn; open the share drawn per type against the goal (ui's
 // ShareBars). Pointing at a type's row lights that type's apartments on the plan and in 3D (the canvas's own fading,
 // ui/usePerfOverlay.ts `previewUnits`); leaving lets go.
-// Structure: folded the slab's utilisation and one bar with a tick at its limit. A click keeps it: the walls'
-// utilisation is drawn on the plan and in 3D (the switch of parts/structureLayer.ts that Walls and the 3D view read)
-// and the card opens into ui's histogram of the slab and the walls; a range dragged on it greys what lies outside.
+// Structure (plain figures since 2027-01-02, studio/structureFigures.ts): folded how much the floors use on average, one
+// bar with a tick at the limit and a small line of what is above it. A click keeps it: the load is drawn on the plan and
+// in 3D (the switch of parts/structureLayer.ts that Walls and the 3D view read) and the card opens into ui's histogram
+// of the floors and the walls with its marker at the average and a row of three figures; a range dragged on it greys what
+// lies outside and turns the figures to what lies in it. The i says it in plain words with this building's numbers.
 // Material (the project lead, 2026-12-16), after Structure: folded the share of the interior wall Walls took out, by
 // length, on one bar (more out is less timber, the good direction). A click keeps it: the card opens into the wall
 // taken out against the wall kept, the share out per floor and the timber saved against the timber that stays, and
@@ -24,7 +26,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { LayerRow, PerformanceCard, Section, ShareBars, SplitBar, utilRangeSpec } from "@spatialtimber/ui";
-import type { ShareRow } from "@spatialtimber/ui";
+import type { RangeSpec, ShareRow } from "@spatialtimber/ui";
+import { structureFigures, structureHow, structureLoad } from "../studio/structureFigures";
 import { indicatorsOf, materialOf, materialHow, QUALITY_MEASURES, QUALITY_NAMES, mixFit, wallsByStorey } from "../studio/perfPanel";
 import { textsIn, useTexts } from "@spatialtimber/ui/lang";
 import { PERF, typeSaid } from "../texts/performance";
@@ -86,9 +89,8 @@ export function generalSummary(row: (k: string) => string, outline: boolean): st
   return outline ? textsIn(PERF).generalSummary(row("gross"), row("units")) : textsIn(PERF).noOutlineYet;
 }
 
-/** How the two results are worked out, for their info sections. */
+/** How the result is worked out, for its info section. */
 export const FIT_HOW = textsIn(PERF, "en").fitHow;      // the English, the source (texts/performance.ts); the panel reads the table
-export const STRUCTURE_HOW = textsIn(PERF, "en").structureHow;
 
 /** Material in ui's two colours: the wall taken out in the highlight (less timber, the good direction), the wall kept in ink. */
 const OUT_COLOUR = "var(--st-clay)";
@@ -155,11 +157,18 @@ export function PerfPanel(p: PerfPanelProps) {
   const structure = by("structure");
   const material = by("material");
   const fitShare = facts.drawn ? mixFit(facts.drawn, facts.goal) : null;
-  const util = facts.structure?.p99 ?? null;
+  const util = facts.structure?.load?.floors ?? null;
   // the structure run that may be drawn on the design in use: kept, its utilisation is on the plan and in 3D
   const read = p.upToDate.floor ? drawable(st, p.current) : null;
   const storeys = read?.result?.storeys ?? null;
   const kept = st.util && !!storeys && !structure.empty && !structure.caution;
+  // ui's scale of the floors and the walls, its marker at the floors' average, the row of figures under it
+  const loadSpec = (): RangeSpec | undefined => {
+    if (!storeys) return undefined;
+    const spec = utilRangeSpec(storeys as never, st.range ?? null, (r) => setStructure({ range: r }), util);
+    return { ...spec, markerLabel: t.markerAverage, series: spec.series?.map((x, i) => (i ? x : { ...x, label: t.keyFloorArea })), figures: structureFigures(storeys, st.range ?? null) };
+  };
+  const keptLoad = kept ? structureLoad(storeys) : null;
   // one analysis is kept at a time (the one selected mark): keeping Structure lets a kept quality analysis go
   const keepStructure = () => {
     if (!kept) closeOverlay();
@@ -224,16 +233,17 @@ export function PerfPanel(p: PerfPanelProps) {
               bar="range"
               label={structure.name}
               value={structure.value}
+              unit={structure.unit}
               share={util === null ? null : Math.min(1, util / UTIL_SCALE)}
               limit={kept ? undefined : 1 / UTIL_SCALE}
               selected={kept}
-              range={storeys ? utilRangeSpec(storeys as never, st.range ?? null, (r) => setStructure({ range: r }), util) : undefined}
-              compare={kept ? undefined : storeys ? undefined : t.runNotOfDesigns}
+              range={kept ? loadSpec() : undefined}
+              compare={kept ? undefined : storeys ? <span className="pk-under"><span>{structure.short}</span><span>{t.limit}</span></span> : t.runNotOfDesigns}
               action={kept ? <InfoButton open={stInfo} onToggle={() => setStInfo((x) => !x)} /> : undefined}
               onClick={storeys ? keepStructure : undefined}
             />
           )}
-          {kept && stInfo && <InfoSection text={t.structureHow} target={t.sentence(structure.line)} />}
+          {keptLoad && stInfo && <InfoSection text={structureHow(keptLoad, facts.structure?.p99 ?? null)} target={t.structureProof} />}
         </div>
         <div className="pk-card st-ar-perf-item" data-result="material" data-open={matKept ? "" : undefined}>
           {!mat ? (

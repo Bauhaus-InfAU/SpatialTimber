@@ -12,6 +12,7 @@ import type { IndicatorFacts } from "../src/studio/perfPanel";
 import { PerfPanel } from "../src/ui/PerfPanel";
 import type { PerfPanelProps } from "../src/ui/PerfPanel";
 import { seedBuilding } from "../src/ui/useBuilding";
+import { LOAD } from "./fixtures/load";
 
 test("up to date as one chain: a step out of date makes every later one out of date", () => {
   assert.deepEqual(upToDateOf(0, {}), { floor: false, apartments: false, walls: false });
@@ -35,7 +36,7 @@ test("Floor is out of date when a version of the building not fixed yet lies bes
 });
 
 test("the facts cut to the steps up to date", () => {
-  const f: IndicatorFacts = { drawn: { "1r": 2 }, goal: [], check: { counted: 2, valid: 1, apartments: 2 }, structure: { stage: "outlines only", p99: 0.5, wallM: 10, removedM: null, interiorM: null, current: true } };
+  const f: IndicatorFacts = { drawn: { "1r": 2 }, goal: [], check: { counted: 2, valid: 1, apartments: 2 }, structure: { stage: "outlines only", load: LOAD, p99: 0.5, wallM: 10, removedM: null, interiorM: null, current: true } };
   assert.deepEqual(knownFacts(f, { floor: true, apartments: false, walls: false }), { drawn: { "1r": 2 }, goal: [], check: null, structure: null });
   assert.equal(knownFacts(f, { floor: false, apartments: false, walls: false }).drawn, null);
 });
@@ -52,14 +53,14 @@ test("the building's rows: roof, gross floor area of the storeys, area for apart
   assert.equal(buildingRows({ footprintArea: 0, floors: 1, netArea: 0, totalUnits: 0, supports: 0, overSpaced: 0, outline: false })[0].value, "-");
 });
 
-// the panel drawn for the building of R40: the old design had 20 apartments, a fit of 95 %, a structure of 0.64
+// the panel drawn for the building of R40: the old design had 20 apartments, a fit of 95 %, a structure of 16 % on average
 const seed = seedBuilding();
 const s = { building: seed, prepared: prepare(seed), overSpacedIds: new Set<string>(), options: [], scores: new Map(), browsing: null } as unknown as PerfPanelProps["s"];
 const OLD: IndicatorFacts = {
   drawn: { "1r": 4, "2r": 6, "3r": 4, "4r": 4, "5r": 2 },
   goal: seed.types.map((t) => ({ name: t.name, share: t.share })),
   check: { counted: 20, valid: 19, apartments: 20 },
-  structure: { stage: "after walls left out", p99: 0.64, wallM: 778.8, removedM: 182.5, interiorM: 404, current: true },
+  structure: { stage: "after walls left out", load: LOAD, p99: 0.64, wallM: 778.8, removedM: 182.5, interiorM: 404, current: true },
 };
 const MARK = "MEASURES-OF-THE-DESIGN";
 const panel = (up: PerfPanelProps["upToDate"], opened: string[] = ["general", "fit"]) =>
@@ -73,7 +74,7 @@ test("a project whose Floor is out of date: the panel shows no number of Floor, 
   assert.ok(!/Program fit<\/span><span class="st-perf-num">\d/.test(html), "no program fit number");
   assert.match(html, /<div class="pk-card st-ar-perf-item" data-result="fit"[^>]*><button type="button" class="st-perf" data-look="row" data-waiting=""/, "the card waits");
   assert.ok(!html.includes("19 of 20"), "no interiors of the old design");
-  assert.ok(!html.includes("0.64") && !html.includes("m³"), "no structure, no material");
+  assert.ok(!html.includes("used on average") && !html.includes("m³"), "no structure, no material");
   assert.ok(!html.includes(MARK), "no measures of the old design");
   assert.ok(html.includes("after Floor") && html.includes("after Apartments") && html.includes("after Walls"));
   // the seed: 40 x 13.75 m, 3 storeys
@@ -89,20 +90,20 @@ test("every step up to date: its numbers come back; Walls out of date hides only
   const all = panel(upToDateOf(3, {}));
   // Program fit opened: its types' rows (its long sentence stands behind the info button now)
   const ROWS = 'class="st-sharebar" data-id="1r"';
-  assert.ok(all.includes(ROWS) && !all.includes("20 apartments drawn") && all.includes("0.64") && all.includes(MARK));
+  assert.ok(all.includes(ROWS) && !all.includes("20 apartments drawn") && all.includes("used on average") && all.includes(MARK));
   const walls = panel(upToDateOf(3, { structure: true }));
   assert.ok(walls.includes(ROWS) && walls.includes(MARK));
-  assert.ok(!walls.includes("0.64") && walls.includes("after Walls"));
+  assert.ok(!walls.includes("used on average") && walls.includes("after Walls"));
 });
 
 test("Floor out of date: the step's own run (the fill, the structure run) is not shown either, its place says after Floor", () => {
   const RUN = "RUN-OF-THE-OLD-DESIGN";
-  const props = (up: PerfPanelProps["upToDate"]): PerfPanelProps => ({ step: "structure", facts: OLD, upToDate: up, s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: null, run: createElement("i", null, RUN), runSummary: "load below 60 % in 99 of 100", opened: ["run"] });
+  const props = (up: PerfPanelProps["upToDate"]): PerfPanelProps => ({ step: "structure", facts: OLD, upToDate: up, s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: () => undefined, onOpenSubdivision: () => undefined, measures: null, run: createElement("i", null, RUN), runSummary: "16 % on average, nothing above the limit", opened: ["run"] });
   const out = renderToStaticMarkup(createElement(PerfPanel, props(upToDateOf(3, { apartments: true }))));
   assert.ok(!out.includes(RUN) && out.includes("after Floor: the building changed"));
   assert.ok(renderToStaticMarkup(createElement(PerfPanel, props(upToDateOf(3, {})))).includes(RUN));
   // folded, as the panel opens: the run's headline as the section's summary, its numbers behind the fold
   const folded = renderToStaticMarkup(createElement(PerfPanel, { ...props(upToDateOf(3, {})), opened: [] }));
-  assert.ok(!folded.includes(RUN) && folded.includes("load below 60 % in 99 of 100"));
+  assert.ok(!folded.includes(RUN) && folded.includes("16 % on average, nothing above the limit"));
   assert.ok(renderToStaticMarkup(createElement(PerfPanel, { ...props(upToDateOf(3, { apartments: true })), opened: [] })).includes(">after Floor<"), "out of date: the summary says which step brings it");
 });

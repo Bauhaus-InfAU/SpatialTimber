@@ -47,6 +47,8 @@ import { goalMeasure, goalsByMeasure } from "../studio/goals";
 import { MAIN_NAMES, QUALITY_NAMES, figureAndWords, shortValue } from "../studio/perfPanel";
 import { apartmentValue, figureShare, keysIn, oneValue, qualitySummary, rangeScale } from "../studio/perfRange";
 import type { Range } from "../studio/perfRange";
+import { rangeHead, unitFigures } from "../studio/unitFigures";
+import type { ShaftCounts } from "../studio/unitFigures";
 import { indicesOf, paintOf, unitKey } from "../studio/perfBrush";
 import type { RowModel } from "../studio/perfView";
 import { setStructure, structureNow } from "../parts/structureLayer";
@@ -155,7 +157,7 @@ export function howOf(r: RowModel, knowledge: Ctx["knowledge"]): { text: string 
  *  Pointing at it previews the measure on the plan; a click keeps it (the one selected mark) and opens it into the
  *  histogram of its units over the measure's ramp, with a marker at the selected apartment's value; a range dragged on
  *  the ramp keeps the units in it coloured on the plan and in 3D and lets the rest step back (the brush of IN95, through
- *  ui's range). A second click on its head lets it go; Shift and a click adds it as a second measure beside the first,
+ *  ui's range). Under the scale a row of plain figures, of the building or of the range (studio/unitFigures.ts). A second click on its head lets it go; Shift and a click adds it as a second measure beside the first,
  *  drawn with the hatch the other way (IN79 3B, H294). `goal`: the goal of the brief that aims at it, as a tag. */
 function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null }: { r: RowModel; c: Ctx; on: boolean; second?: boolean; onPoint: (on: boolean) => void; onSelect: (add: boolean) => void; goal?: string | null }) {
   const t = useTexts(DESIGNS);
@@ -173,7 +175,7 @@ function MeasureCard({ r, c, on, second = false, onPoint, onSelect, goal = null 
   const how = howOf(r, c.knowledge);
   const toggleInfo = () => setInfo((x) => !x);
   const spec: RangeSpec | undefined = scale && u
-    ? { ...scale, ramp: "measure", marker, markerLabel: c.apartment ?? undefined, value: range, onChange: (v) => c.rangeTo?.(r.id, u, v) }
+    ? { ...scale, ramp: "measure", marker, markerLabel: c.apartment ?? undefined, value: range, onChange: (v) => c.rangeTo?.(r.id, u, v), figures: unitFigures(r.id, u, range, (r.row as { shafts?: ShaftCounts } | null)?.shafts), figuresHead: rangeHead(u, range) ?? undefined }
     : undefined;
   return (
     <li className={`ms st-ar-perf-item${kept ? " on" : ""}${r.quiet ? " quiet" : ""}`} data-measure={r.id} title={kept ? undefined : t.measureTitle(name, r.why)} onPointerEnter={() => onPoint(true)} onPointerLeave={() => onPoint(false)} onClickCapture={(e) => { shift.current = e.shiftKey; }}>

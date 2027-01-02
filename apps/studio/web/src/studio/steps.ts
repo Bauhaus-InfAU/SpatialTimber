@@ -12,6 +12,8 @@
 // server without these routes (an older one) reads as "nothing yet" and the page goes on (`readSteps`), and the words of
 // the panels (`fillSummary`, `structureNumbers`).
 import { getLang, textsIn } from "@spatialtimber/ui/lang";
+import { overOf, structureLoad } from "./structureFigures";
+import { PERF } from "../texts/performance";
 import { oneInterior } from "../texts/comply";
 import { FRAME } from "../texts/frame";
 import { STEPS as T } from "../texts/steps";
@@ -506,12 +508,12 @@ export const notAProof = (): string => tx().notAProof;
 /** Where the most used place lies, in the language shown. */
 export const peakWords = (p: PeakPlace): string => tx().peakAt(p.where, p.floor);
 
-/** The headline of a step's run, the summary of the Performance panel's folded section "The run": for Walls where the
- *  load stays in 99 of 100 places, for Apartments how many apartments are filled; null without a run to speak of. */
+/** The headline of a step's run, the summary of the Performance panel's folded section "The run": for Walls the
+ *  floors' average load and what is above the limit, for Apartments how many apartments are filled; null without a run to speak of. */
 export function runHeadline(step: Step, d: StepsData, apartments: readonly string[], inUse: ReadonlySet<string>, notComplying: ReadonlySet<string> = NONE): string | null {
   if (step === "structure") {
-    const p99 = structureNumbers(d.structure.result).p99;
-    return p99 === null ? tx().noRunYet : tx().loadBelowShort(pct(p99));
+    const load = structureLoad(d.structure.result?.storeys);
+    return load === null ? tx().noRunYet : tx().averageShort(pct(load.floors), textsIn(PERF).overShort(overOf(load)));
   }
   if (step === "interiors") return apartments.length ? tx().filledShort(apartments.filter((a) => inUse.has(a)).length, apartments.length, apartments.filter((a) => inUse.has(a) && notComplying.has(a)).length) : null;
   return null;

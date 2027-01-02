@@ -33,6 +33,7 @@ import { upToDateOf } from "../src/studio/perfKnown";
 import { endedWords, runLine } from "../src/studio/steps";
 import { DEFAULT_PIPELINE, planRun, runButton, stepStates } from "../src/studio/pipeline";
 import type { PipeFacts } from "../src/studio/pipeline";
+import { LOAD } from "./fixtures/load";
 
 type Case = { name: string; contours: { points: { x: number; y: number }[] }[]; fits: boolean; longOver: boolean; shortOver: boolean };
 const CASES: Case[] = JSON.parse(readFileSync(new URL("./fixtures/outline_cases.json", import.meta.url), "utf8")).cases;
@@ -243,7 +244,7 @@ test("the Performance panel: Structure reads 'outline too large' in caution, bef
   const facts = { drawn: null, goal: [], check: null, structure: null };
   const st = indicatorsOf({ ...facts, tooLarge: true }).find((x) => x.key === "structure")!;
   assert.deepEqual([st.value, st.caution, st.empty], ["outline too large", true, false]);
-  const after = indicatorsOf({ ...facts, structure: { stage: "after walls left out", p99: 0.64, wallM: 10, removedM: null, interiorM: null, current: false }, tooLarge: true }).find((x) => x.key === "structure")!;
+  const after = indicatorsOf({ ...facts, structure: { stage: "after walls left out", load: LOAD, p99: 0.64, wallM: 10, removedM: null, interiorM: null, current: false }, tooLarge: true }).find((x) => x.key === "structure")!;
   assert.equal(after.value, "outline too large", "an older run's number never stands for a building too large");
   assert.equal(indicatorsOf(facts).find((x) => x.key === "structure")!.value, "after Walls", "fits: as ever");
   const panel = (b: BuildingInputs) => {

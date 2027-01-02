@@ -65,7 +65,7 @@ test("the frame's legend stands in the row at the foot of the plan, under the ch
   // APP_RULES.md 17, foot="strip" (2027-01-02): the frame's legend (or a measure's) is the one legend of ui's CanvasFoot,
   // in the canvas host (not in the layer clipped to the floor band), at the left of the foot's row
   const dc = readFileSync(new URL("../src/ui/DesignCanvas.tsx", import.meta.url), "utf8");
-  assert.match(dc, /legend=\{perfLegend\.length > 0 \? perfLegendEl : complyLegendEl \? complyLegendEl : materialShown\(structure, sid\) \? materialLegend\(\) : frame \? frameLegendEl : null\}/);
+  assert.match(dc, /legend=\{perfLegend\.length > 0 \? perfLegendEl : complyLegendEl \? complyLegendEl : materialShown\(structure, sid\) \? materialLegend\(\) : utilShown\(structure, sid\) \? utilLegend\(\) : frame \? frameLegendEl : null\}/);
   assert.match(dc, /const frameLegendEl = \(\s*<div className=\{`sn-fr-legend d\$\{detail\}`\}/);
   const css = readFileSync(new URL("../src/styles/canvas3.css", import.meta.url), "utf8");
   assert.match(css, /\.st-zc > \.st-zc-legend > \.sn-fr-legend/);

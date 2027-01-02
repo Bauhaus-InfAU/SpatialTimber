@@ -12,7 +12,7 @@
   --sn-over-chat: calc(var(--sn-talk-bottom) + var(--sn-talk-h, 52px) + 10px);
 }
 /* the notes and legends a layer draws itself stand over the bar too, never under it or on the row */
-.sn-work .sn-mid .wn-note, .sn-work .sn-mid .dl-legend, .sn-work .sn-mid .st-util-legend { bottom: var(--sn-over-chat); }
+.sn-work .sn-mid .wn-note, .sn-work .sn-mid .dl-legend { bottom: var(--sn-over-chat); }
 
 /* her own scale bar (bottom left, in her svg) gives way to the zoom row's ScaleBar */
 .sn-mid .scale-bar { display: none; }
