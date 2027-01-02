@@ -13,7 +13,7 @@ const T = texts({
   of: [(i: number, n: number) => `${i} of ${n}`, (i: number, n: number) => `${i} von ${n}`],
   prev: ["Previous", "Zurück"], next: ["Next", "Weiter"], zoomOut: ["Zoom out", "Verkleinern"], zoomIn: ["Zoom in", "Vergrößern"], fit: ["Fit", "Einpassen"],
   scale: [(m: string) => `Scale: the bar is ${m} m`, (m: string) => `Maßstab: der Balken ist ${m} m`],
-  north: [(d: number) => `North, ${d} degrees from the plan's up`, (d: number) => `Norden, ${d} Grad gegenüber oben im Plan`],
+  north: [(d: number) => `North, ${d} degrees clockwise from up`, (d: number) => `Norden, ${d} Grad im Uhrzeigersinn von oben`],
   facade: ["facade", "Außenwand"], party: ["party or core wall", "Wohnungstrenn- oder Kernwand"], core: ["core", "Kern"], corridor: ["corridor", "Flur"],
   entrance: ["entrance zone", "Eingangszone"], inner: ["inner wall", "Innenwand"],
 });
