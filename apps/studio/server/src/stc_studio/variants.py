@@ -36,7 +36,9 @@ records once per node (`variant_record {folder, id, designs?, numbers?, measures
 `id` "current" with `subdivision`: the interiors in use there) the
 numbers it showed for it (a number it could not show yet, the structure of a later run of the same designs, is filled
 in later; a number once kept is never changed): for an interior node, while its designs were the ones in use (`designs` must be the node's),
-the building's indicators (`numbers`: program fit, the structure's 99th percentile, the timber in m3) and the four main
+the building's indicators (`numbers`: program fit, the structure's 99th percentile, the timber in m3; since 2027-01-02
+also what the page shows of the structure: the floors' average load, the spots above the limit, their area and the
+carrying wall above it in metres; an earlier record gets them when its designs are in use again) and the four main
 measures (`measures`: per line its value, its headline as the page showed it (`words`, in the language of that
 moment) and what the headline is worded from (`source`: the page's own small record of codes and values, kept as sent
 when it is of a kind named in `SOURCE_KINDS` and small; the page words it again when it shows the record, in the
@@ -62,7 +64,7 @@ I_RE = re.compile(r"^I[1-9][0-9]{0,6}$")
 R_RE = re.compile(r"^(S[1-9][0-9]{0,5})/(R[1-9][0-9]{0,5})$")
 NAME_MAX = 60
 FILL_KINDS = ("fill", "found", "carried")       # interior nodes drawn in step 3; the others (accepts) in step 5
-NUMBER_KEYS = ("fit", "structure_p99", "timber_m3")
+NUMBER_KEYS = ("fit", "structure_p99", "timber_m3", "structure_avg", "structure_spots", "structure_over_m2", "structure_over_wall_m")
 SCORE_KEYS = ("furnishable", "shape", "structure", "total", "rank", "of")
 MEASURES_MAX = 12
 SOURCE_KINDS = ("coded", "units")      # what a measure's headline is worded from (the page's `HeadlineSource`)
@@ -317,12 +319,16 @@ def fill_shown(p, sid: str, runs: list[str]) -> str | None:
 # ---------------------------------------------------------------------------------------------------- the tree --
 
 def _peak(result: dict | None) -> tuple[float | None, float | None]:
-    """(peak utilisation of the last stage that ran, share of the interior wall length that does not carry)."""
+    """(the highest utilisation of a rated slab cell or a carrying wall, as the page says it; a result without its storeys:
+    the engine's own peak; the share of the interior wall length that does not carry)."""
     m = (result or {}).get("measures") or {}
     last = m.get("thinned") or m.get("relooped") or m.get("filled") or m.get("outline") or {}
     t = (result or {}).get("thinning") or {}
     share = t["removed_m"] / t["interior_m"] if t.get("interior_m") else None
-    return last.get("max_util"), share
+    seen = [x.get("util") for st in (result or {}).get("storeys") or []
+            for x in [*(c for c in st.get("slab") or [] if not c.get("excluded")), *(w for w in st.get("walls") or [] if w.get("load_bearing"))]]
+    rated = [u for u in seen if isinstance(u, (int, float)) and not isinstance(u, bool)]
+    return max(rated) if rated else last.get("max_util"), share
 
 
 def _sub_floors(sub: dict) -> list:

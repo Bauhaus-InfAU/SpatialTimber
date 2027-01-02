@@ -12,6 +12,8 @@
 // server without these routes (an older one) reads as "nothing yet" and the page goes on (`readSteps`), and the words of
 // the panels (`fillSummary`, `structureNumbers`).
 import { getLang, textsIn } from "@spatialtimber/ui/lang";
+import { overOf, structureLoad } from "./structureFigures";
+import { PERF } from "../texts/performance";
 import { oneInterior } from "../texts/comply";
 import { FRAME } from "../texts/frame";
 import { STEPS as T } from "../texts/steps";
@@ -122,10 +124,11 @@ export function pillsOf(made: number, shown: Step, running: { step: Step; fracti
   });
 }
 
-/** The view the canvas shows (IN79, 6B): the plan, the 3D scene (the Building step's, H286) or the tree of variants. */
-export type View = "plan" | "3d" | "variants";
+/** The view the canvas shows (IN79, 6B): the plan, the 3D scene (the Building step's, H286), the tree of variants or the
+ *  design report (report/ReportView.tsx). */
+export type View = "plan" | "3d" | "variants" | "report";
 const viewOf = (id: View) => ({ id, get name() { return textsIn(FRAME).viewName(id); } });      // the name in the language shown when it is read
-export const VIEWS: readonly { id: View; name: string }[] = [viewOf("plan"), viewOf("3d"), viewOf("variants")];
+export const VIEWS: readonly { id: View; name: string }[] = [viewOf("plan"), viewOf("3d"), viewOf("variants"), viewOf("report")];
 /** The page hides the 3D scene (mounted once opened, H286) whenever the view shown is not 3D (H294, the coordinator's
  *  finding A: Variants chosen after 3D left the city over the tree). In Plan the scene hands over to the 2D canvas by
  *  itself, with its short fade (site/SiteScene.tsx), so the page leaves it that turn; in any other view it is hidden at
@@ -459,14 +462,15 @@ export function fillSummary(fill: FillRun, apartments: readonly string[], inUse:
   return { words, groups: [...groups.values()].sort((x, y) => y.count - x.count), failing, warnings, details, stretched: stretchedWords(fill) };
 }
 
-/** The structure run's numbers: the peak utilisation of the measures of the last stage that ran, and the share of the
+/** The structure run's numbers: the highest utilisation of a rated slab cell or a carrying wall, as the card says it (a
+ *  result without its storeys: the engine's own peak, which also counts the cells at the supports), and the share of the
  *  interior wall length that does not carry. */
 export function structureNumbers(r: StructureResult | null): { peak: number | null; p99: number | null; share: number | null; removed: number | null; interior: number | null } {
   const m = r?.measures;
   const last = m?.thinned ?? m?.relooped ?? m?.filled ?? m?.outline ?? null;
   const t = r?.thinning ?? null;
   const share = t && t.interior_m > 0 ? t.removed_m / t.interior_m : null;
-  return { peak: last?.max_util ?? null, p99: last?.p99_util ?? null, share, removed: t?.removed_m ?? null, interior: t?.interior_m ?? null };
+  return { peak: structureLoad(r?.storeys)?.highest ?? last?.max_util ?? null, p99: last?.p99_util ?? null, share, removed: t?.removed_m ?? null, interior: t?.interior_m ?? null };
 }
 
 /** A share as a percentage with a narrow no-break space ("34\u202f%"). */
@@ -506,12 +510,12 @@ export const notAProof = (): string => tx().notAProof;
 /** Where the most used place lies, in the language shown. */
 export const peakWords = (p: PeakPlace): string => tx().peakAt(p.where, p.floor);
 
-/** The headline of a step's run, the summary of the Performance panel's folded section "The run": for Walls where the
- *  load stays in 99 of 100 places, for Apartments how many apartments are filled; null without a run to speak of. */
+/** The headline of a step's run, the summary of the Performance panel's folded section "The run": for Walls the
+ *  floors' average load and what is above the limit, for Apartments how many apartments are filled; null without a run to speak of. */
 export function runHeadline(step: Step, d: StepsData, apartments: readonly string[], inUse: ReadonlySet<string>, notComplying: ReadonlySet<string> = NONE): string | null {
   if (step === "structure") {
-    const p99 = structureNumbers(d.structure.result).p99;
-    return p99 === null ? tx().noRunYet : tx().loadBelowShort(pct(p99));
+    const load = structureLoad(d.structure.result?.storeys);
+    return load === null ? tx().noRunYet : tx().averageShort(pct(load.floors), textsIn(PERF).overShort(overOf(load)));
   }
   if (step === "interiors") return apartments.length ? tx().filledShort(apartments.filter((a) => inUse.has(a)).length, apartments.length, apartments.filter((a) => inUse.has(a) && notComplying.has(a)).length) : null;
   return null;

@@ -11,7 +11,7 @@ import type { StructureRead } from "../src/studio/steps";
 import { partLayers } from "../src/studio/registries";
 import { PAGE_PARTS } from "../src/parts/index";
 import { CANVAS_LAYERS } from "../src/ui/canvasLayers";
-import { EXCLUDED, LEGEND, OVER, OVER_WALL, lightSegments, onRunDesigns, setStructure, storeyIndex, structureLayer, structureNow, utilColour, utilDrawing, wallAt } from "../src/parts/structureLayer";
+import { OVER, OVER_WALL, lightSegments, onRunDesigns, setStructure, storeyIndex, structureLayer, structureNow, utilColour, utilDrawing, utilLegend, utilShown, wallAt } from "../src/parts/structureLayer";
 import type { StructureView } from "../src/parts/structureLayer";
 import { MEASURE_RAMP, UTIL_OVER, UTIL_OVER_HATCH, UTIL_OVER_SWATCH } from "@spatialtimber/ui";
 
@@ -53,12 +53,17 @@ const READ: StructureRead = {
 };
 const U = (px: number) => px / 50;
 
-test("an excluded slab cell is drawn hatched in #B2AEA7, not coloured by its value; the others and the carrying walls by theirs", () => {
+test("an excluded slab cell is drawn hatched in grey on a light ground, not coloured by its value; the others and the carrying walls by theirs", () => {
   const html = renderToStaticMarkup(createElement("svg", null, utilDrawing(READ, [0, 1], 30, U)));
   assert.match(html, /<rect x="0" y="0" width="0.625" height="0.625" fill="#[0-9A-F]{6}" class="st-util-cell"/);
   assert.ok(html.includes(`fill="${utilColour(0.22)}"`));
   assert.match(html, /<rect x="0.625" y="0" width="0.625" height="0.625" fill="url\(#st-util-hatch\)" class="st-util-excluded"/);
-  assert.match(html, new RegExp(`<pattern id="st-util-hatch"[^>]*><line [^>]*stroke="${EXCLUDED}"`));
+  assert.match(html, /<pattern id="st-util-hatch"[^>]*><rect [^>]*style="fill:var\(--st-ink\)"><\/rect><line [^>]*style="stroke:var\(--st-gray\)"/, "in the tokens of ui's neutral, the same in both themes");
+  // the apartments' colours never shine through: the cells opaque, a ground in the ramp's first step under them
+  assert.match(html, /<g class="st-util st-on-neutral"/);
+  assert.match(html, /<g class="st-util-cells"><rect/, "no opacity");
+  assert.equal(html.slice(html.indexOf("st-util-ground"), html.indexOf("st-util-cells")).match(/<rect /g)!.length, 2, "a ground under each rated cell");
+  assert.match(html, new RegExp(`class="st-util-ground" fill="${utilColour(0)}"`));
   assert.ok(!html.includes(`fill="${utilColour(0.9)}"`), "the excluded cell's value is not drawn");
   // the second storey 30 m further in the stack, overloaded: ui's hatch (5a38f97), the top clay with clay-dark lines at
   // 45°, two to a cell, each a third of the pitch wide
@@ -73,6 +78,14 @@ test("an excluded slab cell is drawn hatched in #B2AEA7, not coloured by its val
   assert.ok(html.includes(`stroke="${OVER_WALL}"`), "a wall over capacity in clay-dark");
   assert.equal(OVER_WALL, "var(--st-clay-dark)");
   assert.equal((html.match(/class="st-util-wall"/g) ?? []).length, 2);
+  assert.equal(html.slice(html.indexOf("st-util-casing"), html.indexOf('class="st-util-wall"')).match(/<line /g)!.length, 3, "a dark casing under each carrying wall (two, and the first wall itself)");
+  // a ring round every place above the limit: the cell of the second storey, 30 m on, and the wall; none at a support
+  assert.equal((html.match(/class="st-util-ring"/g) ?? []).length, 2);
+  assert.match(html, /<rect x="-0.1" y="29.9" width="0.825" height="0.825"[^>]*class="st-util-ring"/);
+  const cut = renderToStaticMarkup(createElement("svg", null, utilDrawing(READ, [0, 1], 30, U, "h", [0.1, 0.5])));
+  assert.ok(!cut.includes("st-util-ring"), "a range without them: no ring");
+  assert.equal((renderToStaticMarkup(createElement("svg", null, utilDrawing(READ, [0, 1], 30, U, "h", [1.2, Infinity]))).match(/class="st-util-ring"/g) ?? []).length, 1, "only the places in the range");
+  assert.ok(!renderToStaticMarkup(createElement("svg", null, utilDrawing(READ, [0, 1], 30, U, "h", null, false))).includes("st-util-ring"), "a run playing: no rings");
 });
 
 test("storeys are the floors sorted by number, placed at their index in the stack", () => {
@@ -137,17 +150,19 @@ const viewAt = (subdivision: string, detail: 0 | 1 | 2, at: { x: number; y: numb
   ({ ...view(subdivision), detail, worldOf: () => at, toScreen: (p: { x: number; y: number }) => ({ x: p.x * 10, y: p.y * 10 }) }) as unknown as LayerView;
 const press = { clientX: 0, clientY: 0, button: 0, shiftKey: false, preventDefault: () => undefined };
 
-test("the legend while utilisation is on: a bar from little used to nearly full (0, 50, 100 %), ui's hatch swatch over the limit, the hatch next to a support", () => {
+test("the legend while the load is on stands in the foot's row: load 0 to 100 % = limit, above the limit, at a support and not rated, carrying wall; nothing of its own over the plan", () => {
   const was = structureNow();
   try {
     setStructure({ subdivision: "S1", read: READ, util: true, light: false });
-    const d = structureLayer.render!(viewAt("S1", 1))!;
-    const html = renderToStaticMarkup(createElement("div", null, d.html));
-    for (const w of [LEGEND.low, LEGEND.high, LEGEND.over, LEGEND.excluded, "0", "50", "100 %".replace(" ", " ")]) assert.ok(html.includes(w), w);
-    assert.ok(html.includes("repeating-linear-gradient(45deg") && html.includes("var(--st-clay-dark) 3px 4.5px"), `the swatch over the limit: ${UTIL_OVER_SWATCH}`);
-    assert.match(html, /class="st-util-legend"/);
+    assert.equal(structureLayer.render!(viewAt("S1", 1))!.html, undefined, "the layer draws no legend over the plan (the chat bar covered it)");
+    assert.deepEqual([utilShown(structureNow(), "S1"), utilShown(structureNow(), "S2")], [true, false]);
+    const html = renderToStaticMarkup(utilLegend() as never);
+    assert.equal(html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|"), "|Load|0|100 % = limit|above the limit|at a support, not rated|carrying wall|");
+    for (const c of MEASURE_RAMP) assert.ok(html.includes(`background:${c}`), `the ramp's step ${c}`);
+    assert.ok(html.includes("repeating-linear-gradient(45deg") && html.includes("var(--st-clay-dark) 3px 4.5px"), `the swatch above the limit: ${UTIL_OVER_SWATCH}`);
+    assert.match(html, /^<div class="sn-fr-legend st-util-legend"/, "the look of the foot's legends");
     setStructure({ util: false });
-    assert.equal(structureLayer.render!(viewAt("S1", 1)), null, "no legend with the switch off");
+    assert.equal(utilShown(structureNow(), "S1"), false, "no legend with the switch off");
   } finally {
     setStructure(was as StructureView);
   }

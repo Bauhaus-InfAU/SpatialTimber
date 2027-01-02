@@ -1,10 +1,11 @@
-// The buildings around a place anywhere in Berlin (H290, R29): the server's `site_area` (apps/studio/server/src/stc_studio/
+// The buildings around a place anywhere in a city (H290, R29): the server's `site_area` (apps/studio/server/src/stc_studio/
 // site.py) sends each building as its polygons in scene metres (the LoD2 city model, or the cadastre's footprints raised
 // by their storeys where no 3D tile covers the place); here they become one mesh each, named by their id like the
 // meshes of the site model, so picking, the roof outline and the grid work the same. Loaded with the 3D view only.
 import * as THREE from "three";
 import { said } from "../texts/server";
 import type { Code } from "../texts/server";
+import type { CityId } from "./sites";
 
 export type AreaBuilding = { id: string; p: [number, number, number][][] };
 /** `source` "outside" and `message` (2026-12-15): a place outside the preview map data's area (src/site/mapData.ts). */
@@ -61,9 +62,9 @@ export function areaMeshes(a: AreaAnswer, have: ReadonlySet<string>, material: T
   return out;
 }
 
-/** Ask the server for the buildings within `r` metres of a scene point. */
-export async function fetchArea(x: number, z: number, r = 220): Promise<AreaAnswer> {
-  const res = await fetch(`/api/studio/site_area?x=${x.toFixed(2)}&z=${z.toFixed(2)}&r=${r}`);
+/** Ask the server for the buildings within `r` metres of a point of a city's scene. */
+export async function fetchArea(city: CityId, x: number, z: number, r = 220): Promise<AreaAnswer> {
+  const res = await fetch(`/api/studio/site_area?x=${x.toFixed(2)}&z=${z.toFixed(2)}&r=${r}&city=${city}`);
   if (!res.ok) throw new Error(`site_area: HTTP ${res.status}`);
   return (await res.json()) as AreaAnswer;
 }

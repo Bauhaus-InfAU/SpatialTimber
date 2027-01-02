@@ -9,6 +9,7 @@
 // another part words (a server's sentence, a name the architect gave) comes in as a value and stays as it was written.
 import { list, plural, texts } from "@spatialtimber/ui/lang";
 import type { StandardEffect } from "../brief/model";
+import type { CityId } from "../site/sites";
 
 type FileId = "criteria" | "goals" | "strategies" | "measures";
 type Layer = "outline" | "cores" | "supports";
@@ -20,6 +21,13 @@ const de = (s: string) => s.replace(/\./g, ",");
 const dayDe = (s: string) => s.replace(/\b(\d{4})-(\d{2})-(\d{2})(?!\d)/, "$3.$2.$1");
 /** a core's name as the building holds it ("Core 2"), in German */
 const kern = (name: string) => name.replace(/^Core (\d+)$/, "Kern $1");
+
+// ---- the cities of the site picker (site/sites.ts) -------------------------------------------------------------------
+const CITY_EN: Record<CityId, string> = { berlin: "Berlin", munich: "Munich" };
+const CITY_DE: Record<CityId, string> = { berlin: "Berlin", munich: "München" };
+/** the cities as a list in a sentence: "Berlin", "Berlin or Munich" (`or`), "Berlin and Munich" */
+export const citiesEn = (cs: readonly CityId[], or = false) => list(cs.map((c) => CITY_EN[c]), "en", or);
+export const citiesDe = (cs: readonly CityId[], or = false) => list(cs.map((c) => CITY_DE[c]), "de", or);
 
 // ---- the files of the brief: what an entry is called -----------------------------------------------------------------
 const ONE_EN: Record<FileId, string> = { criteria: "criterion", goals: "goal", strategies: "strategy", measures: "measure" };
@@ -158,15 +166,16 @@ export const BRIEF = texts({
   cutOutline: [(w: number, h: number) => `up to ${w.toFixed(2)} x ${h.toFixed(2)} m`, (w: number, h: number) => `bis zu ${de(w.toFixed(2))} x ${de(h.toFixed(2))} m`],
 
   // ---- the address search -----------------------------------------------------------------------------------------
-  searchAddress: ["Search an address in Berlin", "Adresse in Berlin suchen"],
+  searchAddress: [(cs: readonly CityId[]) => `Search an address in ${citiesEn(cs, true)}`, (cs: readonly CityId[]) => `Adresse in ${citiesDe(cs, true)} suchen`],
   searchTitle: [
     "Street and number; Enter or a click flies the 3D view there, where the building can be picked",
     "Straße und Hausnummer; die Eingabetaste oder ein Klick führt die 3D-Ansicht dorthin, wo das Gebäude gewählt werden kann",
   ],
   searchMatches: ["Addresses that match", "Passende Adressen"],
-  berlin: ["Berlin", "Berlin"],
-  searching: ["Searching Berlin ...", "Berlin wird durchsucht ..."],
-  noAddress: ["No address in Berlin matches", "Keine passende Adresse in Berlin"],
+  city: ["City", "Stadt"],
+  cityName: [(c: CityId) => CITY_EN[c], (c: CityId) => CITY_DE[c]],
+  searching: [(cs: readonly CityId[]) => `Searching ${citiesEn(cs)} ...`, (cs: readonly CityId[]) => `${citiesDe(cs)} ${plural(cs.length, "wird", "werden")} durchsucht ...`],
+  noAddress: [(cs: readonly CityId[]) => `No address in ${citiesEn(cs, true)} matches`, (cs: readonly CityId[]) => `Keine passende Adresse in ${citiesDe(cs, true)}`],
 
   // ---- Building: the three layers -------------------------------------------------------------------------------------
   placeFromSettings: ["Place from the settings", "Nach Einstellungen platzieren"],

@@ -9,6 +9,7 @@ import type { P2, XZ } from "./plan";
 import { crownPath } from "./trees";
 import type { TreeForm } from "./look3d";
 import type { Code } from "../texts/server";
+import type { CityId } from "./sites";
 
 type Poly = number[][];          // rings, each a flat list x0, y0, x1, y1, ... (decimetres)
 export type GroundData = {
@@ -212,13 +213,13 @@ export const boxesMeet = (a: readonly number[], b: readonly number[]): boolean =
 
 // ── the request ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const asked = new Map<string, Promise<GroundData>>();
-/** The ground of the box around a scene point, asked once per box for the page (both canvases share it); a failed
+/** The ground of the box around a point of a city's scene, asked once per city and box for the page (both canvases share it); a failed
  *  request is asked again the next time. */
-export function fetchGround(x: number, z: number, r = GROUND_R): Promise<GroundData> {
-  const key = `${Math.round(x / 10)}_${Math.round(z / 10)}_${r}`;
+export function fetchGround(city: CityId, x: number, z: number, r = GROUND_R): Promise<GroundData> {
+  const key = `${city}_${Math.round(x / 10)}_${Math.round(z / 10)}_${r}`;
   let p = asked.get(key);
   if (!p) {
-    p = fetch(`/api/studio/site_ground?x=${x.toFixed(1)}&z=${z.toFixed(1)}&r=${r}`).then(async (res) => {
+    p = fetch(`/api/studio/site_ground?x=${x.toFixed(1)}&z=${z.toFixed(1)}&r=${r}&city=${city}`).then(async (res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return (await res.json()) as GroundData;
     });

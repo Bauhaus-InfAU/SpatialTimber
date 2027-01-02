@@ -33,12 +33,15 @@ powershell -File setup\start_studio.ps1 -Port 8766 -StcHome <copy of the archive
 | `STC_STUDIO_HOME` | the studio's own state |
 | `STC_SCRATCH` | scratch space for runs |
 | `STC_BERLIN_DATA` | the Berlin city model and map data for the site picker; `preview` reads the bundled preview pack even where the full data is there |
+| `STC_MUNICH_DATA` | the same for Munich, default `local/data/munich` of the hub; where the folder is missing the studio offers Berlin only |
 | `STC_GROUND_ONLINE` | `1` lets the 2D map ask the Geoportal Berlin and OpenStreetMap for what the local data lacks; off by default (nothing is fetched at run time) |
 | `STC_STRUCTURE_SERVICE` | the structure service, default `http://127.0.0.1:8775` |
 | `STC_LAYOUT_URL` | the layout service, default `http://127.0.0.1:8773` |
 
 The archive, the model weights and the full Berlin data are not in git: the hub's `setup/repos.lock.json` lists them under `data_outside_git`.
 A preview of the Berlin map data is in git: `server/data/berlin_preview/`, the 1 x 1 km square around the site, frozen and dated in its `PREVIEW.json` (made by `setup/fetch_berlin.py --preview`). Without the full data in `local/data/berlin` the studio reads it, and the site picker says so; `setup/README.md` says how to get all of Berlin.
+
+Several cities stand side by side in one server (`server/src/stc_studio/cities.py`); the site picker offers those whose data folder is on the computer. Munich's folder holds `lod2/LoD2_<te>_<tn>.zip` (CityGML tiles of 1 x 1 km), `ground/munich_ground.sqlite`, `cache/addresses.sqlite` and `cache/stream/v1/`, all in EPSG:25832, in the formats of Berlin's files; `server/tools/site_stream.py`, `site_addresses.py --index` and `ground_store.py` make them with `--city munich`. An optional `city.json` in a city's folder names where its 3D view opens (`home`, [e, n]) and, when the data covers only a part of the city, its `extent` ([e0, n0, e1, n1]).
 
 ### The chat's lock
 
@@ -69,6 +72,15 @@ Layouts the Layout Generator made are kept in the project's folder `generated/`.
 ### A document in the chat
 
 The chat reads an attached PDF and reports from its text. A document the studio holds checked rules for (`regulations.json`) is known by its bytes, by its title, gazette and date, or, for our own summary of it, by every rule standing in it word for word; its cards are built from the checked rules, and the chat names what differs in the document. Any other document is the chat's own reading, and the page says so above its cards. The WFB 2023 were valid until 31 December 2026; the studio keeps them as its example and says what followed.
+
+### The report
+
+The view "Report" beside Plan, 3D and Variants draws the project as it stands as A3 landscape sheets: a site plan 1:500, the task with the key figures, one dimensioned floor plan per storey.
+Its title, its language and its sheets are set beside it and kept in the browser; what a step has not made yet, or what is out of date, is said above the sheets and left out of the figures.
+
+"Open PDF" and "Download PDF" let the server print exactly these sheets with the Microsoft Edge that Windows has, without a window, on a profile folder of its own that is removed afterwards and with no host but 127.0.0.1 known to it (`server/src/stc_studio/report.py`).
+The file is kept in the project's folder, `reports/`, under the building's name and the day; the one of the same name is replaced.
+Where Edge is not found the page says so and offers the browser's own print dialog.
 
 ## Test it
 
@@ -111,13 +123,16 @@ server/src/stc_studio/
   start_state.py        a project's kept start, and making it empty again ("Start over")
   chat.py, prompts/, job_agents.json, orchestrator_agents.json, orchestrator_rules.md, job_protocol.md
                         the studio's chat and the agents it can start (their instructions are plain text here)
+  cities.py             the cities of the site picker: coordinates, data folders, credits
   site.py, ground.py    the site: the city model and the map under the plan
+  report.py             the design report as a PDF, printed by Edge
   archive_fill.py       filling and adapting the Apartment Archive with design agents, as a run (docs/ARCHIVE_FILL.md)
 web/src/
   ui/                   the page's frame: header, step bar, panels, canvas
   studio/               the page's logic: pipeline, steps, measures, layers (no React)
   building/             the building, its outline, cores, columns, and the Apartment Mix engine's interface
   site/                 the site picker and the 3D view
+  report/               the design report: its view, its sheets and the page its PDF is printed from
   editor/, design/      the plan editor and the plan model
   parts/                layers on the canvas (structure, daylight, windows)
   how.tsx, howFigures.tsx, howExample.ts

@@ -465,12 +465,14 @@ def _finish(out: Path, run: dict, plan, design, review, state: str, note: str | 
         summary["review"] = "not asked"
     if plan is not None:
         set_status(out, "measuring", child=None)
+        from . import compliance as CO
+        from . import zone_gate as ZG
         from . import zones as Z
-        r = TL.run_measure(brief, plan, Z.load_for(out / "designer"))
+        r = TL.run_measure(brief, plan, CO.zones_in_force(files, Z.load_for(out / "designer")))
         comp = TL.compute_measures(brief, plan, r)
         m = TL.measure_plan(brief, plan, files, run=r, comp=comp)
         _dump(res / f"{var}.measures.json", m)
-        c = TL.check_plan(brief, plan, files, run=r, comp=comp)
+        c = ZG.gate(TL.check_plan(brief, plan, files, run=r, comp=comp))       # TARGET counts the zones, as the check said
         _dump(res / f"{var}.check.json", c)
         try:
             TL.picture(brief, plan, res / f"{var}.png", run=r)

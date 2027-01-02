@@ -11,6 +11,8 @@
 // keeps them in both languages. A value in a sentence comes in as a number and is written by its language (a decimal
 // comma in German). Every statement and its source: apps/studio/HOW.md.
 import { num, texts } from "@spatialtimber/ui/lang";
+import type { CityId } from "../site/sites";
+import { citiesDe, citiesEn } from "./brief";
 
 const de = (v: number, digits = 0) => num(v, digits, "de");
 
@@ -68,8 +70,8 @@ export const HOW = texts({
   // stage 1: the site
   s1Title: ["Site: an existing building", "Grundstück: ein Bestandsgebäude"],
   s1Text: [
-    (h: number) => `Pick an existing building on the 3D city model of Berlin and drag its cutting plane to the height you build on; the building is cut there and the extension stands on the cut. The studio reads the cut's outline and sets the new outline back to the first full 0.625 m grid line inside it. In the example the base is ${h.toFixed(1)} m above the ground. A building can also be drawn by hand, without a site.`,
-    (h: number) => `Wählen Sie im 3D-Stadtmodell von Berlin ein Bestandsgebäude und ziehen Sie die Schnittebene auf die Höhe, auf der Sie bauen; dort wird das Gebäude geschnitten, und die Aufstockung steht auf dem Schnitt. Das Studio liest den Umriss des Schnitts und setzt den neuen Umriss auf die erste volle Rasterlinie von 0,625 m darin zurück. Im Beispiel liegt die Basis ${de(h, 1)} m über dem Gelände. Ein Gebäude lässt sich auch ohne Grundstück von Hand zeichnen.`,
+    (h: number, cs: readonly CityId[] = ["berlin"]) => `Pick an existing building on the 3D city model of ${citiesEn(cs, true)} and drag its cutting plane to the height you build on; the building is cut there and the extension stands on the cut. The studio reads the cut's outline and sets the new outline back to the first full 0.625 m grid line inside it. In the example the base is ${h.toFixed(1)} m above the ground. A building can also be drawn by hand, without a site.`,
+    (h: number, cs: readonly CityId[] = ["berlin"]) => `Wählen Sie im 3D-Stadtmodell von ${citiesDe(cs, true)} ein Bestandsgebäude und ziehen Sie die Schnittebene auf die Höhe, auf der Sie bauen; dort wird das Gebäude geschnitten, und die Aufstockung steht auf dem Schnitt. Das Studio liest den Umriss des Schnitts und setzt den neuen Umriss auf die erste volle Rasterlinie von 0,625 m darin zurück. Im Beispiel liegt die Basis ${de(h, 1)} m über dem Gelände. Ein Gebäude lässt sich auch ohne Grundstück von Hand zeichnen.`,
   ],
   s1Step1: ["The plane starts on the flat roof (faces within 5° of level, levels within 1 m), else at the eaves.", "Die Ebene beginnt auf dem Flachdach (Flächen bis 5° Neigung, Höhen innerhalb von 1 m), sonst an der Traufe."],
   s1Step2: ["The grid runs along the roof's longest edge; the outline keeps the grid cells wholly inside the roof, right angles only.", "Das Raster folgt der längsten Dachkante; der Umriss behält die Rasterfelder, die ganz im Dach liegen, nur rechte Winkel."],
@@ -212,7 +214,7 @@ export const HOW = texts({
   count: ["count", "Anzahl"],
   shaftsNote: ["fewest shared vertical shafts so every WC, basin, bath and sink is within 2.5 to 4 m of one", "die wenigsten gemeinsamen vertikalen Schächte, mit denen jedes WC, jeder Waschtisch, jede Wanne und jede Spüle höchstens 2,5 bis 4 m von einem entfernt liegt"],
   utilisation: ["utilisation", "Ausnutzung"],
-  structureNote: ["the value 99 of 100 places stay below, walls and slab together", "der Wert, unter dem 99 von 100 Stellen bleiben, Wände und Decke zusammen"],
+  structureNote: ["the average of the floors and of the carrying walls, and the spots above the limit; 100 % is all a place can carry", "das Mittel der Decken und der tragenden Wände sowie die Stellen über der Grenze; 100 % ist alles, was eine Stelle tragen kann"],
   material: ["Material", "Material"],
   materialNote: ["length of the walls that carry × 2.8 m × 0.15 m of cross-laminated timber", "Länge der tragenden Wände × 2,8 m × 0,15 m Brettsperrholz"],
 
@@ -249,8 +251,11 @@ export const HOW = texts({
     "One outline for every storey, a rectangle or an L, and at most 5 storeys. Over 19.4 × 59.4 m (the structure model's raster) the floors are planned but the structure is not checked.",
     "Ein Umriss für alle Geschosse, ein Rechteck oder ein Winkel, und höchstens 5 Geschosse. Über 19,4 × 59,4 m (das Raster des Tragwerksmodells) werden die Geschosse geplant, das Tragwerk aber nicht geprüft.",
   ],
-  limBerlin: ["Only buildings in Berlin", "Nur Gebäude in Berlin"],
-  limBerlinText: ["The site picker knows one city model; anywhere else the building is drawn by hand.", "Die Wahl des Grundstücks kennt ein einziges Stadtmodell; anderswo wird das Gebäude von Hand gezeichnet."],
+  limCities: [(cs: readonly CityId[]) => `Only buildings in ${citiesEn(cs)}`, (cs: readonly CityId[]) => `Nur Gebäude in ${citiesDe(cs)}`],
+  limCitiesText: [
+    (n: number) => `The site picker knows ${n === 1 ? "one city model" : n === 2 ? "two city models" : `${n} city models`}; anywhere else the building is drawn by hand.`,
+    (n: number) => `Die Wahl des Grundstücks kennt ${n === 1 ? "ein einziges Stadtmodell" : n === 2 ? "zwei Stadtmodelle" : `${n} Stadtmodelle`}; anderswo wird das Gebäude von Hand gezeichnet.`,
+  ],
   limEmpty: ["Not every apartment gets an interior", "Nicht jede Wohnung erhält einen Grundriss"],
   limEmptyText: [
     "An outline the archive has no interior for gets one from the layout model; it may break a rule and is then marked. It stays empty only when the layout model does not run or cannot take the outline.",
@@ -312,4 +317,6 @@ export const HOW = texts({
   // ---- the studio's own links (links.ts) ---------------------------------------------------------------------------
   linkCode: ["The Design Studio's code", "Der Quellcode des Design Studio"],
   linkLibrary: ["The Design Studio's library", "Die Bibliothek des Design Studio"],
+  /** the licence of Munich's map data, among the sources where Munich is offered */
+  linkMunichData: ["Map data of Munich: Bayerische Vermessungsverwaltung, edited · CC BY 4.0", "Kartendaten von München: Bayerische Vermessungsverwaltung, bearbeitet · CC BY 4.0"],
 });

@@ -20,9 +20,10 @@ import { baseWords, clampBase, cutFacts, cutOf, dragBase, outlineWords, sectionT
 import type { CutFacts, SiteCut } from "./cut";
 import { SITE_3D } from "@spatialtimber/ui";
 import { baseOf } from "./extension3d/colours";
-import type { SiteDef } from "./sites";
+import type { CityId, SiteDef } from "./sites";
+import { cityCredit, creditClass, useCities } from "./mapData";
 import { addressOf, loadAddresses } from "./addresses";
-import { hasAddress, hasRecut, onAddress, takeAddress, takeRecut } from "./searchBus";
+import { hasRecut, onAddress, takeAddress, takeHome, takeRecut } from "./searchBus";
 import { areaMeshes, areaMessage, fetchArea } from "./area";
 import { slenderIds } from "./slender";
 import type { Address } from "./addresses";
@@ -46,7 +47,7 @@ import { setStoreyTaker, tellStorey } from "./storeyAsk";
 import type { StoreyTaker } from "./storeyAsk";
 import { textsIn, useLang, useTexts } from "@spatialtimber/ui/lang";
 import { SITE } from "../texts/site";
-import { loadServerTexts } from "../texts/server";
+import { loadServerTexts, useServerTexts } from "../texts/server";
 /** The least room kept free at the foot of the view (the menu and the pill stood 86 px up before H370). */
 const FOOT_MIN = 86;
 
@@ -54,8 +55,13 @@ export type View3d = "2d" | "3d";
 
 export type SiteSceneProps = {
   site: SiteDef;
-  /** the site of the building version shown, if it has one */
+  /** the site of the building version shown, if it has one and it lies in this site's city */
   picked: SiteRef | null;
+  /** where the view opens when no building is picked in the city (scene metres) */
+  home?: XZ;
+  /** this scene takes the place of another city's (read when it is mounted): with 3D asked for it stands there at once,
+   *  without the turn up from the plan */
+  resume?: boolean;
   /** her outline on the plan (the contours), drawn on the roof */
   contours: P2[][];
   /** the version shown is fixed: nothing can be picked */
@@ -108,8 +114,16 @@ const SNAP_DEG = 15;         // the grid's direction snaps to a roof edge's dire
 const TREES_R = 400;         // H354: the trees drawn around the point looked at (m)
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-/** The orbit kept while the page lives (a remount of the scene comes back to it, R25). */
-const memory = { pos: new THREE.Vector3(87, 69, 111), target: new THREE.Vector3(0, 6, 0) };
+/** The orbit of each city kept while the page lives (a remount of the scene comes back to it, R25). It starts at `at`; a
+ *  city chosen with no building picked there starts there again (site/searchBus.ts postHome). */
+type Orbit = { pos: THREE.Vector3; target: THREE.Vector3 };
+const orbits = new Map<string, Orbit>();
+function orbitOf(city: CityId, at: XZ): Orbit {
+  if (takeHome(city)) orbits.delete(city);
+  let o = orbits.get(city);
+  if (!o) orbits.set(city, (o = { pos: new THREE.Vector3(at.x + 87, 69, at.z + 111), target: new THREE.Vector3(at.x, 6, at.z) }));
+  return o;
+}
 /** H356: the proof's slow motion of the turn (recordings of the transition); 1 in use. */
 const proof = { slow: 1 };
 
@@ -117,9 +131,9 @@ type Phase = "pick" | "grid";
 
 /** H370: the site model and the streamed city's index fetched ahead, while the page is idle (SiteLayer's `prefetch3d`),
  *  so the first 3D view finds them in memory. */
-export function preload3d(model: string): void {
-  useGLTF.preload(model);
-  void streamIndex();
+export function preload3d(site: SiteDef): void {
+  if (site.model) useGLTF.preload(site.model);
+  void streamIndex(site.city.id);
 }
 
 /** The faces of meshes that are not walls (turned up or down), each corner mapped by `to`, with their normal's up part,
@@ -166,16 +180,19 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
   const t = useTexts(SITE);
   const { want, onShown } = props;
   // the layer: visible while the 3D view is shown or moving; its opacity hands over to the 2D canvas (a quarter second)
-  const [shown, setShown] = useState<View3d | "moving">("2d");
-  const [opacity, setOpacity] = useState(0);
+  const [resume] = useState(() => !!props.resume && want === "3d");
+  const [shown, setShown] = useState<View3d | "moving">(resume ? "moving" : "2d");
+  const [opacity, setOpacity] = useState(resume ? 1 : 0);
   const [loaded, setLoaded] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
-  const op = useRef(0);
+  const op = useRef(resume ? 1 : 0);
   const fading = useRef<null | "in" | "out">(null);
   const director = useRef<{ faded: () => void } | null>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const onShownRef = useRef(onShown);
   onShownRef.current = onShown;
+  // another city's scene stood here in 3D and the plan is asked for now (back to the building in use): it is shown
+  useEffect(() => { if (want === "2d") onShownRef.current("2d"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ended = (kind: "in" | "out") => {
     fading.current = null;
@@ -204,13 +221,14 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
   // H290: the addresses of the site, the selection as the cards show it, and the World's two actions
   const [addresses, setAddresses] = useState<Address[]>([]);
   useEffect(() => {
+    if (!props.site.addresses) { setAddresses([]); return; }
     let live = true;
     void loadAddresses(props.site.addresses).then((a) => live && setAddresses(a));
     return () => { live = false; };
   }, [props.site.addresses]);
   const [sel, setSel] = useState<Selection | null>(null);
   const act = useRef<WorldActs>({ choose: () => undefined, chooseFar: async () => null, use: () => undefined, clear: () => undefined, recut: () => undefined });
-  // the buildings around a place elsewhere in Berlin are being loaded (R29); where they come from the cadastre
+  // the buildings around a place elsewhere in the city are being loaded (R29); where they come from the cadastre
   const [loadingArea, setLoadingArea] = useState<string | null>(null);
   const useBtn = useRef<HTMLButtonElement>(null);
   const live3d = want === "3d" && shown === "3d";
@@ -240,9 +258,8 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
   useEffect(() => {
     if (!live3d || !searching || !loaded) return;
     // the Building tab's "Set in 3D" (the cutting plane, 2026-12-15): the building in use selected, with its plane
-    if (hasRecut() && takeRecut()) { act.current.recut(); return; }
-    if (!hasAddress()) return;
-    const a = takeAddress();
+    if (props.picked && hasRecut() && takeRecut()) { act.current.recut(); return; }
+    const a = takeAddress(props.site.city.id);      // (one of another city waits for that city's scene)
     if (a) chooseAddress(a);
   }, [busTick, live3d, searching, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const card = live3d && searching && sel && sel.phase === "pick" && !props.storeys;
@@ -316,6 +333,9 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
     placeCard();
   });
   const selKey = sel ? sel.ids.join(",") : "";
+  const cities = useCities();
+  const lang = useServerTexts();
+  const credit = cityCredit(cities, props.site.city.id, lang);
   useLayoutEffect(() => { if (card) placeCard(); });
   // the menu's size can change after it is placed (its words, a font coming): placed again
   useEffect(() => {
@@ -336,7 +356,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
     >
       <Canvas frameloop="demand" dpr={[1, 2]} gl={{ antialias: true, alpha: true }} onCreated={(s) => { s.gl.toneMapping = THREE.ACESFilmicToneMapping; s.gl.toneMappingExposure = 0.9; }}>
         <Suspense fallback={null}>
-          <World {...props} ctl={ctl.current} director={director} arrived3d={arrived3d} acts={act} onSelection={setSel} onLoading={setLoadingArea} built={storeysOn ? built : null} storey={storey} onStorey={setStorey} onBox={onBox.current} menuOn={!!card} />
+          <Scene {...props} resume={resume} ctl={ctl.current} director={director} arrived3d={arrived3d} acts={act} onSelection={setSel} onLoading={setLoadingArea} built={storeysOn ? built : null} storey={storey} onStorey={setStorey} onBox={onBox.current} menuOn={!!card} />
           <NorthWatch />
         </Suspense>
       </Canvas>
@@ -378,7 +398,7 @@ export default function SiteScene(props: SiteSceneProps): ReactElement {
       {loadingArea && <div className="ss-hint ss-loading">{loadingArea}</div>}
       <Hint {...props} hidden={!!card || !!loadingArea} storeysOn={storeysOn && want === "3d"} />
       <Foot3d />
-      <span className="ss-credit">{t.credit}</span>
+      <span className={creditClass("ss-credit", credit)}>{credit}</span>
     </div>
   );
 }
@@ -508,12 +528,33 @@ type RGB3 = [number, number, number];
 /** The drawn crown's fill (IN130, IN131): matte, with a third of the crown's light left so the single volume reads. */
 const FLAT_CROWN = 0.7;
 
-function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded: () => void } | null }; arrived3d: () => void; acts: { current: WorldActs }; onSelection: (s: Selection | null) => void; onLoading: (words: string | null) => void; built: BuiltStoreys | null; storey: number | null; onStorey: (i: number) => void; onBox: (r: Rect | null) => void; menuOn: boolean }) {
-  const { site, picked, locked, want, view, contours, onPick, ctl, director, arrived3d, mode, gridAsk, acts, onSelection, onLoading, built, storey, onStorey, onBox, menuOn } = props;
+type WorldProps = SiteSceneProps & { ctl: Ctl; director: { current: { faded: () => void } | null }; arrived3d: () => void; acts: { current: WorldActs }; onSelection: (s: Selection | null) => void; onLoading: (words: string | null) => void; built: BuiltStoreys | null; storey: number | null; onStorey: (i: number) => void; onBox: (r: Rect | null) => void; menuOn: boolean };
+
+/** The city's own buildings: the site's model, or an empty group for a site without one (everything then comes from the
+ *  streamed cells and the areas loaded). */
+function Scene(props: WorldProps) {
+  return props.site.model ? <ModelWorld {...props} model={props.site.model} /> : <EmptyWorld {...props} />;
+}
+function ModelWorld({ model, ...props }: WorldProps & { model: string }) {
+  const { scene } = useGLTF(model);
+  return <World {...props} scene={scene} />;
+}
+function EmptyWorld(props: WorldProps) {
+  const scene = useMemo(() => new THREE.Group(), []);
+  return <World {...props} scene={scene} />;
+}
+
+function World(props: WorldProps & { scene: THREE.Group }) {
+  const { site, scene, picked, locked, want, view, contours, onPick, ctl, director, arrived3d, mode, gridAsk, acts, onSelection, onLoading, built, storey, onStorey, onBox, menuOn } = props;
   // an extension stands on the building in use (its storeys drawn) and the building is not being set up
   const extended = !!built && !props.editing;
   const lang = useLang();
-  const { scene } = useGLTF(site.model);
+  const city = site.city, at = city.origin;
+  // the scene is gone (another city's took its place): an answer that comes late adds nothing to it
+  const gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
+  // the city's orbit; a site without a model of its own has nothing at its origin: it starts at the building picked
+  const memory = useMemo(() => orbitOf(city.id, (!site.model && picked ? picked.anchor : props.home) ?? { x: 0, z: 0 }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const size = useThree((s) => s.size);
   const set = useThree((s) => s.set);
   const invalidate = useThree((s) => s.invalidate);
@@ -621,8 +662,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       const have = grounds.current.get(key);
       if (have?.d || (have?.retry ?? 0) > now) continue;
       grounds.current.set(key, { d: null as unknown as GroundData, trees: null, retry: now + 4000 });
-      void fetch(`/api/studio/site_ground_cached?x=${b.x.toFixed(2)}&z=${b.z.toFixed(2)}&r=${b.r}`).then((r) => r.json()).then((d: GroundData & { pending?: boolean }) => {
-        if (d.pending || !wantGround.current.has(key)) return;   // asked again after the retry time
+      void fetch(`/api/studio/site_ground_cached?x=${b.x.toFixed(2)}&z=${b.z.toFixed(2)}&r=${b.r}&city=${city.id}`).then((r) => r.json()).then((d: GroundData & { pending?: boolean }) => {
+        if (gone.current || d.pending || !wantGround.current.has(key)) return;   // asked again after the retry time
         arrived.current.set(key, d);
         if (!moving()) drawGround();
       }, () => undefined);
@@ -661,11 +702,15 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     }
     if (changed) invalidate();
   };
-  useEffect(() => { addGround(picked?.anchor.x ?? 0, picked?.anchor.z ?? 0); }, [picked?.anchor.x, picked?.anchor.z]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // no building picked: around the site's model, or where the view opens in a city without one
+    const p = picked?.anchor ?? (site.model ? { x: 0, z: 0 } : memory.target);
+    addGround(p.x, p.z);
+  }, [picked?.anchor.x, picked?.anchor.z]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── H354 (IN119, IN123): the rest of Berlin around the view: the city model's cells (site/stream.ts) follow the point
+  // ── H354 (IN119, IN123): the rest of the city around the view: the city model's cells (site/stream.ts) follow the point
   // looked at as it moves; the ground's 1 km boxes follow when the view rests ────────────────────────────────────────
-  const stream = useMemo(() => new CityStream({ city: mats.base, edge: mats.edge }, () => invalidate()), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const stream = useMemo(() => new CityStream({ city: mats.base, edge: mats.edge }, () => invalidate(), city), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => stream.disposeAll(), [stream]);
   const rest = useRef({ x: NaN, z: NaN, t: 0 });
   useEffect(() => {
@@ -675,7 +720,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       showTrees();
       if (performance.now() - r.t >= 500) {
         drawGround();
-        for (const b of groundBoxesAround(r.x, r.z)) if (!wantGround.current.has(b.key)) wantGround.current.set(b.key, { x: b.x, z: b.z, r: 505 });
+        for (const b of groundBoxesAround(at, r.x, r.z)) if (!wantGround.current.has(b.key)) wantGround.current.set(b.key, { x: b.x, z: b.z, r: 505 });
         // the boxes far away go
         for (const [k, b] of wantGround.current) {
           if (Math.hypot(b.x - r.x, b.z - r.z) < 2200) continue;
@@ -759,7 +804,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     setDirEnd(null);
   }, [pickedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── the rest of Berlin (R29): the buildings around a place, loaded from the server and added to the site model ──────
+  // ── the rest of the city (R29): the buildings around a place, loaded from the server and added to the site model ──────
   const [areaTick, setAreaTick] = useState(0);
   const areas = useRef<{ x: number; z: number; r: number }[]>([]);
   const cadastre = useRef(new Set<string>());
@@ -768,7 +813,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   const loadArea = async (x: number, z: number, label: string): Promise<{ hit: string | null; source: string } | null> => {
     onLoading(textsIn(SITE).loadingAround(label));
     try {
-      const a = await fetchArea(x, z);
+      const a = await fetchArea(city.id, x, z);
+      if (gone.current) return null;
       const found = areaMeshes(a, names(), mats.base);
       const out = needles(found, new Set([...(picked?.buildings ?? []), ...(a.hit ? [a.hit] : [])]));
       const ms = found.filter((m) => !out.has(m.name));
@@ -785,11 +831,12 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       if (a.message) window.setTimeout(() => onLoading(null), 5000);
       return { hit: a.hit, source: a.source };
     } catch (e) {
+      if (gone.current) return null;
       onLoading(textsIn(SITE).notLoaded(label, (e as Error).message));
       return null;
     }
   };
-  // a building version picked elsewhere in Berlin: its buildings are loaded when the scene opens
+  // a building version picked elsewhere in the city: its buildings are loaded when the scene opens
   useEffect(() => {
     if (!picked) return;
     const have = names();
@@ -1161,15 +1208,16 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
       setSelected([a.b]);
       flyTo([a.b]);
     },
-    // an address elsewhere in Berlin: load the buildings around it, select the one at the address, fly there
+    // an address elsewhere in the city: load the buildings around it, select the one at the address, fly there
     chooseFar: async (a) => {
       if (busy.current) return null;
-      const near = areas.current.some((c) => Math.hypot(c.x - a.x, c.z - a.z) < c.r * 0.5);
-      const r = near ? null : await loadArea(a.x, a.z, a.a);
-      const hit = r?.hit ?? null;
+      // a building that stands there already, loaded around another address, is selected as it is
+      const there = a.u && (scene.getObjectByName(a.u) as THREE.Mesh | undefined)?.isMesh ? a.u : null;
+      const r = there ? null : await loadArea(a.x, a.z, a.a);
+      const hit = there ?? r?.hit ?? null;
       setPhase("pick");
       if (hit) { setSelected([hit]); requestAnimationFrame(() => flyTo([hit])); }
-      else { setSelected([]); flyToPoint(a.x, a.z); if (!near && r) { onLoading(textsIn(SITE).noBuildingAt(a.a)); window.setTimeout(() => onLoading(null), 4000); } }
+      else { setSelected([]); flyToPoint(a.x, a.z); if (r) { onLoading(textsIn(SITE).noBuildingAt(a.a)); window.setTimeout(() => onLoading(null), 4000); } }
       return hit;
     },
     // "Use this building" (picking refuses nothing, the project lead 2026-12-15): the roof at the plane's base and the
@@ -1254,6 +1302,7 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   // ── the director: the orbit, the turn to the plan and back (IN15) ────────────────────────────────────────────
   const anim = useRef<null | { kind: "down" | "up" | "fly"; t: number; from: { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number }; to: { pos: THREE.Vector3; target: THREE.Vector3; up: THREE.Vector3; fov: number } }>(null);
   const stage = useRef<View3d | "moving">("2d");
+  const resume = useRef(!!props.resume);
   const wantRef = useRef<View3d>("2d");   // the scene starts on the plan; a first `want` of 3D turns up like any other
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -1358,7 +1407,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   // H356: a handle for the proof's screenshots (the same camera for every style): set or read the orbit, change the look
   useEffect(() => {
     const w = window as unknown as { __site3d?: unknown };
-    w.__site3d = {
+    const mine = {
+      city: city.id,
       pose: (p: [number, number, number], t: [number, number, number]) => {
         if (!controls.current || stage.current !== "3d") return false;
         persp.position.set(...p); controls.current.target.set(...t); controls.current.update();
@@ -1477,7 +1527,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
         return !!hit && !!pickedRef.current?.buildings.includes(hit.object.name);
       },
     };
-    return () => { delete w.__site3d; };
+    w.__site3d = mine;
+    return () => { if (w.__site3d === mine) delete w.__site3d; };     // (the next city's scene may have its own there)
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   director.current = {
@@ -1505,6 +1556,8 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
     if (want === wantRef.current) return;
     wantRef.current = want;
     busy.current = true;
+    const first = resume.current;
+    resume.current = false;
     if (controls.current) controls.current.enabled = false;
     setHovered(null);
     if (want === "2d") {
@@ -1515,6 +1568,20 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
         anim.current = { kind: "down", t: 0, from: livePose(), to: { pos: top.pos, target: top.target, up: top.up, fov: TOP_FOV } };
         invalidate();
       } else ctl.fadeOut();
+    } else if (first) {
+      // in the place of another city's view: in 3D at once, at the building in use here or where the city's orbit stands
+      ctl.show();
+      fade.current = 1;
+      applyFade();
+      spread.current = 1;
+      const p = pickedRef.current ? buildingPose(pickedRef.current.buildings) : orbitPose();
+      persp.position.copy(p.pos); persp.up.copy(p.up); persp.fov = FOV; persp.lookAt(p.target); persp.updateProjectionMatrix();
+      toPersp();
+      if (controls.current) { controls.current.target.copy(p.target); controls.current.enabled = true; controls.current.update(); }
+      stage.current = "3d";
+      busy.current = false;
+      arrived3d();
+      invalidate();
     } else {
       ctl.show();
       fade.current = pickedRef.current ? 0 : 1;

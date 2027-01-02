@@ -51,7 +51,7 @@ test("English reads as before", () => {
   assert.deepEqual(w.map((x) => [x.label, x.value]), [["furnishable", "19/21"], ["shape", "92"], ["structure", "47"]]);
   assert.equal(w[0].title, "19 of 21 apartments have an interior in the archive for exactly their arrangement, 1 only for their outline (maybe), 1 none: f2-313 (1r, maybe)");
   assert.equal(w[1].title, "shape 92 of 100: compact 95, corners 90, facade per room 88, depth 91; weakest f1-03 (2r) 80");
-  assert.equal(w[2].title, "structure 47 of 100 from the surrogate on the bare subdivision: highest load 5.51, typical (99 %) 1.20 (stand-in engine, not the surrogate)");
+  assert.equal(w[2].title, "structure 47 of 100 from the surrogate on the bare subdivision: highest load 5.51, 99 of 100 places below 1.20 (stand-in engine, not the surrogate)");
   assert.equal(scoreWords({ ...score, structure: { state: "pending", value: null, queue: 3 } })[2].title, "structure: computing (3 ahead)");
   assert.deepEqual(scoreWords({ ...score, structure: { state: "failed", value: null, error: "boom" } })[2], { key: "structure", label: "structure", value: "n/a", title: "structure not available: boom", weak: false });
   assert.equal(scoreWords({ ...score, shape: { value: null, parts: null, weakest: null } })[1].title, "no apartments");
@@ -116,7 +116,7 @@ test("German says each sentence whole, in the glossary's words; the logic follow
     assert.deepEqual(w.map((x) => x.label), ["Möblierbarkeit", "Zuschnitt", "Tragwerk"]);
     assert.equal(w[0].title, "19 von 21 Wohnungen haben im Archiv einen Grundriss für genau ihren Zuschnitt, 1 nur für ihren Umriss (bedingt), 1 keinen: f2-313 (1 Zi., bedingt)");
     assert.equal(w[1].title, "Zuschnitt 92 von 100: Kompaktheit 95, Ecken 90, Fassade je Raum 88, Tiefe 91; schwächste Wohnung f1-03 (2 Zi.) 80");
-    assert.equal(w[2].title, "Tragwerk 47 von 100 aus dem Tragwerksmodell für die Aufteilung ohne Grundrisse: höchste Ausnutzung 5,51, typische Spitzenausnutzung (99 %) 1,20 (Ersatzverfahren, nicht das Tragwerksmodell)");
+    assert.equal(w[2].title, "Tragwerk 47 von 100 aus dem Tragwerksmodell für die Aufteilung ohne Grundrisse: höchste Ausnutzung 5,51, 99 von 100 Stellen unter 1,20 (Ersatzverfahren, nicht das Tragwerksmodell)");
     assert.deepEqual(aptMeasures(apt).map((m) => m.text), ["80 / 100", "75 % belichtet", "90 % Räume"]);
     assert.equal(generatedRows([{ key: "G1-1" }] as never, new Map(), [], null, null)[0].line, "Variante 1 von 1");
     assert.equal(orderWords("failed"), "in der Reihenfolge des Generators (die Rangfolge ist fehlgeschlagen)");

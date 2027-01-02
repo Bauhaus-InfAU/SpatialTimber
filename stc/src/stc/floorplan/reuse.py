@@ -613,12 +613,14 @@ def _value(meas_values: dict, mid: str):
 
 def _evaluate(brief: dict, plan: dict, files: dict, zones, ruleset: str | None = None) -> dict:
     from . import tools as TL
+    from . import zone_gate as ZG
     r = TL.run_measure(brief, plan, zones, ruleset=ruleset)
     comp = TL.compute_measures(brief, plan, r)
-    chk = TL.check_plan(brief, plan, files, run=r, comp=comp, zones=zones)
+    chk = ZG.gate(TL.check_plan(brief, plan, files, run=r, comp=comp, zones=zones))       # a zone that misses its line fails the brief
     mes = TL.measure_plan(brief, plan, files, run=r, comp=comp, zones=zones)
     crit = [x for x in chk["lines"] if x["file"] == "criteria"]
     failed = [x["id"] for x in crit if x["covered"] and x["verdict"] == "not met"]
+    failed += [i for i in dict.fromkeys(z["line"] for z in ZG.failing(chk)) if i not in failed]
     judge = [{"id": x["id"], "why": x["why"]} for x in crit if not x["covered"] and x["verdict"] != "not applicable"]
     return {"run": r, "comp": comp, "check": chk, "measures": mes, "valid": chk["valid"], "target_met": chk["target"],
             "failed": failed, "judge": judge}
@@ -803,6 +805,7 @@ def search(brief: dict, *, conditions=None, project_designs=(), files=None, zone
     from .. import config
     from ..archive import studio as ST
     from ..evals.library import LazyArchive
+    from . import compliance as CO
     from . import tools as TL
     from . import zones as Z
     t0 = time.time()
@@ -813,7 +816,7 @@ def search(brief: dict, *, conditions=None, project_designs=(), files=None, zone
     cond = normalise(conditions, n)
     limit_eval = default_limit_eval(cond["n"]) if limit_eval is None else int(limit_eval)     # an explicit limit stays as given
     fl = _files(files)
-    zl = zones if zones is not None else Z.load()
+    zl = CO.zones_in_force(fl, zones if zones is not None else Z.load())        # the project's own table where the list is the master's
     home = Path(home) if home is not None else config.resolve_home(None).path
     t = target_of(brief)
     res = {"format": FORMAT, "apartment": brief.get("id"), "target": None, "conditions": cond, "candidates": [], "not_evaluated": 0,

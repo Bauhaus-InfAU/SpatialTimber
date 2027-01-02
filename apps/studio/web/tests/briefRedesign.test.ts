@@ -65,7 +65,7 @@ test("one address search in the page: in the Building tab, none on the 3D canvas
   assert.match(read("ui/CriteriaMix.tsx"), /type="search" placeholder=\{t\.searchMeasures\}/);
   const scene = read("site/SiteScene.tsx");
   assert.ok(!/<AddressSearch|<input/.test(scene), "the 3D scene draws no search box of its own");
-  assert.match(scene, /takeAddress\(\)/, "the scene takes the address chosen in the tab (site/searchBus.ts)");
+  assert.match(scene, /takeAddress\(props\.site\.city\.id\)/, "the scene takes the address chosen in the tab, of its own city (site/searchBus.ts)");
 });
 
 test("the three layers as ui's layer sections, folded with what is placed; the one edited on the plan open with its parameters (proposal C)", () => {

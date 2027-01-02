@@ -255,7 +255,7 @@ test("Structure with a run: the highest utilisation, the share that does not car
   assert.ok(Math.abs(n.share! - 93.75 / 276.25) < 1e-12);
   const d: StepsData = { ...NOTHING, structureState: { run: "R1", state: "done" }, structure: RESULT };
   const html = renderToStaticMarkup(createElement(StepNumbers, props("structure", d, new Set(["F1-01"]))));
-  assert.match(html, /in 99 of 100 places the load stays below <b>70\u202f%<\/b>.*highest <b>82\u202f%<\/b>/, "first the load nearly everywhere, then the highest");
+  assert.match(html, /<p class="sn-sp-nums"><span>highest <b>82\u202f%<\/b>/, "a result without its cells says no average, and not the 99 % value either");
   assert.equal(n.p99, 0.7);
   assert.doesNotMatch(html, /highest <b>82\u202f%<\/b>, /, "no place said when the result has no cells or walls");
   assert.match(html, /<b>34\u202f%<\/b> of the interior wall length does not carry \(93\.8 of 276\.3 m\)/);
@@ -359,7 +359,7 @@ test("the most used place is said only from what the result gives: next to a sup
   // the panel: first the load nearly everywhere, then the highest with its place, then the share that does not carry
   const d: StepsData = { ...NOTHING, structureState: { run: "R1", state: "done" }, structure: { ...RESULT, result: { ...RESULT.result!, storeys: support.storeys } } };
   const html = renderToStaticMarkup(createElement(StepNumbers, props("structure", d, new Set(["F1-01"]))));
-  assert.match(html, /in 99 of 100 places the load stays below <b>70 %<\/b><\/span><span>highest <b>82 %<\/b>, next to a support, floor 3<\/span><span><b>34 %<\/b> of the interior wall length does not carry/);
+  assert.match(html, /floors used <b>250\u202f%<\/b> on average, 0\.4 m² in 1 spot above the limit<\/span><span>highest <b>250 %<\/b>, next to a support, floor 3<\/span><span><b>34 %<\/b> of the interior wall length does not carry/);
   assert.ok(html.includes(NOT_A_PROOF));
 });
 

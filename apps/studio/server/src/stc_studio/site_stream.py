@@ -29,6 +29,10 @@ Routes: `site_stream_index` (the tiles on disk, which are built, the cell size, 
 of cells "te_tn_c_l", comma separated: b"BZB1", u32 n, n x (u32 status, u32 length), then the cells, each padded to 4
 bytes; status 0 ready (length 0: an empty cell), 1 being built (asked again later), 2 no tile there). A tile not built
 yet is built by one background thread, never while the request holds the app's lock.
+
+Another city than Berlin (`cities.py`; `city=` of the three routes) has the same files in its own folder, its coordinates in
+its own UTM zone and its cells in its own scene's metres; the format says nothing of the city. What is kept in memory (the
+tiles on disk, the index, the tiles and boxes being made) is kept per city.
 """
 from __future__ import annotations
 
@@ -45,6 +49,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import cities as C
 from . import site as S
 
 PREFIX = S.PREFIX
@@ -68,17 +73,17 @@ except Exception:   # noqa: BLE001
     _lx = None
 
 
-def stream_dir() -> Path:
-    return S.cache_dir() / "stream" / f"v{VERSION}"
+def stream_dir(city: C.City = C.BERLIN) -> Path:
+    return S.cache_of(city) / "stream" / f"v{VERSION}"
 
 
-def tile_path(te: int, tn: int) -> Path:
-    return stream_dir() / f"{te}_{tn}.bin"
+def tile_path(te: int, tn: int, city: C.City = C.BERLIN) -> Path:
+    return stream_dir(city) / f"{te}_{tn}.bin"
 
 
-def tiles_on_disk(lod2_dir: Path | None = None) -> list[tuple[int, int]]:
-    """The tiles of the city model on disk, (te, tn) in km of EPSG:25833."""
-    d = lod2_dir or S.LOD2_DIR
+def tiles_on_disk(lod2_dir: Path | None = None, city: C.City = C.BERLIN) -> list[tuple[int, int]]:
+    """The tiles of the city model on disk, (te, tn) in km of the city's UTM zone."""
+    d = lod2_dir or S.lod2_of(city)
     out = []
     if d.is_dir():
         for p in d.iterdir():
@@ -122,7 +127,7 @@ def _polygons(surface) -> list[tuple[list, list]]:
 
 def read_buildings(zip_path: Path) -> list[dict]:
     """The buildings of a tile: gml:id and their faces by kind (Wall, Roof, Ground, Closure), each face its outer ring
-    and holes in EPSG:25833 with Z."""
+    and holes in the city's UTM zone with Z."""
     out = []
     with zipfile.ZipFile(zip_path) as zf:
         for name in [x for x in zf.namelist() if x.lower().endswith((".xml", ".gml"))]:
@@ -161,7 +166,9 @@ def _normal(ring) -> tuple[float, float, float]:
 
 
 def triangulate(rings2d: list[list[tuple[float, float]]]) -> list[tuple[int, int, int]]:
-    """Triangles of a planar polygon (the outer ring, then its holes, in 2D) as indices into the rings run together."""
+    """Triangles of a planar polygon (the outer ring, then its holes, in 2D) as indices into the rings run together, each
+    counter-clockwise, so a face looks the way its ring did: the page finds a roof by the faces that look up. (The C
+    triangulator gives them so; shapely's came clockwise, and no building of a tile built without the C one could be used.)"""
     if _earcut is not None:
         flat = np.array([p for r in rings2d for p in r], dtype=np.float64).reshape(-1, 2)
         ends = np.cumsum([len(r) for r in rings2d]).astype(np.uint32)
@@ -185,9 +192,11 @@ def triangulate(rings2d: list[list[tuple[float, float]]]) -> list[tuple[int, int
     out = []
     for t in getattr(tris, "geoms", []):
         c = list(t.exterior.coords)[:3]
-        ks = [look.get((round(x, 6), round(y, 6))) for x, y in c]
+        ks = [look.get((round(p[0], 6), round(p[1], 6))) for p in c]
         if None not in ks and len(set(ks)) == 3:
-            out.append(tuple(ks))
+            a, b, c = (pts[k] for k in ks)
+            ccw = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]) > 0
+            out.append(tuple(ks) if ccw else (ks[0], ks[2], ks[1]))
     return out
 
 
@@ -201,11 +210,11 @@ def _project(ring, n) -> list[tuple[float, float]]:
     return [(p[1], p[2]) for p in ring] if n[0] >= 0 else [(p[2], p[1]) for p in ring]
 
 
-def _scene(e: float, n: float) -> tuple[float, float]:
-    return e - S.E0, -(n - S.N0)
+def _scene(e: float, n: float, city: C.City = C.BERLIN) -> tuple[float, float]:
+    return e - city.e0, -(n - city.n0)
 
 
-def building_level0(b: dict) -> dict | None:
+def building_level0(b: dict, city: C.City = C.BERLIN) -> dict | None:
     """Level 0 of a building: its corners (scene metres, y from its own foot), triangles of its walls and roofs, and
     its edges (eaves and inner)."""
     drawn = [(k, o, h) for k, o, h in b["faces"] if k in _DRAWN]
@@ -223,7 +232,7 @@ def building_level0(b: dict) -> dict | None:
         i = look.get(k)
         if i is None:
             i = look[k] = len(verts)
-            x, z = _scene(p[0], p[1])
+            x, z = _scene(p[0], p[1], city)
             verts.append((x, p[2] - z0, z))
         return i
 
@@ -265,11 +274,11 @@ def building_level0(b: dict) -> dict | None:
         else:
             is_eave = flat_(ns[0])
         (eave if is_eave else inner).append((a, c))
-    cx, cz = _scene(ce, cn)
+    cx, cz = _scene(ce, cn, city)
     return {"id": b["id"], "c": (cx, cz), "z0": z0, "v": verts, "t": tris, "e": eave, "i": inner}
 
 
-def building_level1(b: dict) -> dict | None:
+def building_level1(b: dict, city: C.City = C.BERLIN) -> dict | None:
     """Level 1 of a building: its footprint (the ground faces, else the roofs from above) extruded to its mean roof
     height (the roofs' heights weighted by their area seen from above); the eaves as edges."""
     from shapely.geometry import MultiPolygon, Polygon
@@ -322,7 +331,7 @@ def building_level1(b: dict) -> dict | None:
         for r in rings:
             lo, hi = [], []
             for e, n in r:
-                x, z = _scene(e, n)
+                x, z = _scene(e, n, city)
                 lo.append(len(verts)); verts.append((x, 0.0, z))
                 hi.append(len(verts)); verts.append((x, top, z))
             lows.append(lo); highs.append(hi)
@@ -339,7 +348,7 @@ def building_level1(b: dict) -> dict | None:
         del base
     if not tris:
         return None
-    cx, cz = _scene(ce, cn)
+    cx, cz = _scene(ce, cn, city)
     return {"id": b["id"], "c": (cx, cz), "z0": z0, "v": verts, "t": tris, "e": eave, "i": []}
 
 
@@ -412,35 +421,35 @@ def cell_parse(b: bytes) -> dict:
             "centres": mf, "ranges": mu, "ids": ids}
 
 
-def cell_origin(te: int, tn: int, c: int) -> tuple[float, float]:
+def cell_origin(te: int, tn: int, c: int, city: C.City = C.BERLIN) -> tuple[float, float]:
     """The scene point of a cell's centre (c = j * 4 + i, i east, j north)."""
     i, j = c % PER, c // PER
-    return _scene(te * 1000.0 + (i + 0.5) * CELL, tn * 1000.0 + (j + 0.5) * CELL)
+    return _scene(te * 1000.0 + (i + 0.5) * CELL, tn * 1000.0 + (j + 0.5) * CELL, city)
 
 
-def build_tile(te: int, tn: int, zip_path: Path | None = None) -> tuple[bytes, dict]:
+def build_tile(te: int, tn: int, zip_path: Path | None = None, city: C.City = C.BERLIN) -> tuple[bytes, dict]:
     """A tile's file and what it holds (buildings, triangles and lines per level, seconds)."""
     t0 = time.perf_counter()
-    zp = zip_path or (S.LOD2_DIR / f"LoD2_{te}_{tn}.zip")
+    zp = zip_path or (S.lod2_of(city) / f"LoD2_{te}_{tn}.zip")
     bs = read_buildings(zp)
     t1 = time.perf_counter()
     cells: list[list[list[dict]]] = [[[] for _ in range(PER * PER)] for _ in range(LEVELS)]
     for b in bs:
-        l0 = building_level0(b)
+        l0 = building_level0(b, city)
         if l0 is None:
             continue
-        e = l0["c"][0] + S.E0
-        n = S.N0 - l0["c"][1]
+        e = l0["c"][0] + city.e0
+        n = city.n0 - l0["c"][1]
         i = min(PER - 1, max(0, int(math.floor((e - te * 1000.0) / CELL))))
         j = min(PER - 1, max(0, int(math.floor((n - tn * 1000.0) / CELL))))
         cells[0][j * PER + i].append(l0)
-        l1 = building_level1(b)
+        l1 = building_level1(b, city)
         if l1 is not None:
             cells[1][j * PER + i].append(l1)
     chunks = []
     for lv in range(LEVELS):
         for c in range(PER * PER):
-            ox, oz = cell_origin(te, tn, c)
+            ox, oz = cell_origin(te, tn, c, city)
             chunks.append(cell_chunk(lv, ox, oz, cells[lv][c]))
     n = len(chunks)
     head = struct.pack("<4sIiiI", b"BZT1", VERSION, te, tn, n)
@@ -458,10 +467,10 @@ def build_tile(te: int, tn: int, zip_path: Path | None = None) -> tuple[bytes, d
     return data, stats
 
 
-def write_tile(te: int, tn: int, out_dir: Path | None = None, zip_path: Path | None = None) -> dict:
+def write_tile(te: int, tn: int, out_dir: Path | None = None, zip_path: Path | None = None, city: C.City = C.BERLIN) -> dict:
     """Build a tile and keep it (written to a temporary name, then renamed: a stop leaves no half file)."""
-    data, stats = build_tile(te, tn, zip_path)
-    d = out_dir or stream_dir()
+    data, stats = build_tile(te, tn, zip_path, city)
+    d = out_dir or stream_dir(city)
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / f"{te}_{tn}.tmp"
     tmp.write_bytes(data)
@@ -505,7 +514,7 @@ def _cell_raw(b: bytes) -> dict:
     return out
 
 
-def _cell_keep(b: bytes, keep) -> tuple[bytes, int]:
+def _cell_keep(b: bytes, keep, city: C.City = C.BERLIN) -> tuple[bytes, int]:
     """The cell with only the buildings `keep(centre e, centre n)` says yes to, and how many; the kept buildings' bytes
     are as they were (the same origin and step q, their vertices, triangles and lines renumbered)."""
     if not b:
@@ -524,7 +533,7 @@ def _cell_keep(b: bytes, keep) -> tuple[bytes, int]:
     nv = nt = ne = ni = 0
     for k in range(nb):
         cx, cz = float(r["mf"][k][0]), float(r["mf"][k][1])
-        if not keep(cx + S.E0, S.N0 - cz):
+        if not keep(cx + city.e0, city.n0 - cz):
             continue
         t0, tc, e0, ec, i0, ic = (int(v) for v in r["mu"][k])
         shift = nv - lo[k]
@@ -545,8 +554,8 @@ def _cell_keep(b: bytes, keep) -> tuple[bytes, int]:
     return b"".join(parts), len(ids)
 
 
-def clip_tile(src: Path, dst: Path, box: tuple[float, float, float, float]) -> dict:
-    """A built tile cut to a box (e0, n0, e1, n1 in EPSG:25833): a building is kept when its centre lies in the box, on
+def clip_tile(src: Path, dst: Path, box: tuple[float, float, float, float], city: C.City = C.BERLIN) -> dict:
+    """A built tile cut to a box (e0, n0, e1, n1 in the city's UTM zone): a building is kept when its centre lies in the box, on
     both levels; its bytes stay as they were. Written as `dst` (a `.bin` file, else a folder for `<te>_<tn>.bin`) by a temporary
     name, then renamed. Returns the tile, the buildings kept on level 0 and the bytes."""
     data = Path(src).read_bytes()
@@ -558,7 +567,7 @@ def clip_tile(src: Path, dst: Path, box: tuple[float, float, float, float]) -> d
     chunks, kept = [], 0
     for k in range(n):
         off, ln = struct.unpack_from("<II", data, 20 + 8 * k)
-        ch, m = _cell_keep(data[off:off + ln] if ln else b"", keep)
+        ch, m = _cell_keep(data[off:off + ln] if ln else b"", keep, city)
         chunks.append(ch)
         if k < PER * PER:
             kept += m
@@ -584,8 +593,8 @@ def clip_tile(src: Path, dst: Path, box: tuple[float, float, float, float]) -> d
 _parsed: dict[tuple[str, int, int], dict | None] = {}
 
 
-def _cell0(te: int, tn: int, c: int) -> dict | None:
-    p = tile_path(te, tn)
+def _cell0(te: int, tn: int, c: int, city: C.City = C.BERLIN) -> dict | None:
+    p = tile_path(te, tn, city)        # (the key holds the whole path: no cell of one city is another's)
     k = (str(p), p.stat().st_mtime_ns, c)
     if k not in _parsed:
         ch = read_cell(p, 0, c)
@@ -595,22 +604,22 @@ def _cell0(te: int, tn: int, c: int) -> dict | None:
     return _parsed[k]
 
 
-def area_near(e: float, n: float, r: float) -> list[dict] | None:
+def area_near(e: float, n: float, r: float, city: C.City = C.BERLIN) -> list[dict] | None:
     """The buildings whose centre lies within `r` metres of (e, n) as site.py's `area` reads them from the zips (gml:id,
-    centre, foot Z, faces in EPSG:25833 with Z: here the drawn triangles, as an array of (triangles, 3, 3), and the box seen
+    centre, foot Z, faces in the city's UTM zone with Z: here the drawn triangles, as an array of (triangles, 3, 3), and the box seen
     from above `bb`), from the tiles built for streaming; None when
     a tile the box needs is on disk but not built yet, or the point's own tile is not on disk (site.py reads the zips or
     the cadastre then)."""
     t0e, t0n = int(math.floor((e - r) / 1000.0)), int(math.floor((n - r) / 1000.0))
     t1e, t1n = int(math.floor((e + r) / 1000.0)), int(math.floor((n + r) / 1000.0))
-    if (int(math.floor(e / 1000.0)), int(math.floor(n / 1000.0))) not in _disk():
+    if (int(math.floor(e / 1000.0)), int(math.floor(n / 1000.0))) not in _disk(city):
         return None
     out = []
     for te in range(t0e, t1e + 1):
         for tn in range(t0n, t1n + 1):
-            if (te, tn) not in _disk():
+            if (te, tn) not in _disk(city):
                 continue
-            if not tile_path(te, tn).exists():
+            if not tile_path(te, tn, city).exists():
                 return None
             for c in range(PER * PER):
                 i, j = c % PER, c // PER
@@ -619,20 +628,20 @@ def area_near(e: float, n: float, r: float) -> list[dict] | None:
                 dy = max(cn0 - n, 0.0, n - (cn0 + CELL))
                 if math.hypot(dx, dy) > r:
                     continue
-                cell = _cell0(te, tn, c)
+                cell = _cell0(te, tn, c, city)
                 if cell is None:
                     continue
                 P, T3 = cell["positions"], cell["triangles"]
                 for k, bid in enumerate(cell["ids"]):
                     cx, cz, _, z0 = (float(v) for v in cell["centres"][k])
-                    be, bn = cx + S.E0, S.N0 - cz
+                    be, bn = cx + city.e0, city.n0 - cz
                     if math.hypot(be - e, bn - n) > r:
                         continue
                     t0, tc = int(cell["ranges"][k][0]), int(cell["ranges"][k][1])
                     tri = P[T3[t0:t0 + tc]]          # (tc, 3, 3): x, y, z in scene metres, y from the foot
                     utm = np.empty_like(tri)
-                    utm[..., 0] = tri[..., 0] + S.E0
-                    utm[..., 1] = S.N0 - tri[..., 2]
+                    utm[..., 0] = tri[..., 0] + city.e0
+                    utm[..., 1] = city.n0 - tri[..., 2]
                     utm[..., 2] = tri[..., 1] + z0
                     bb = (float(utm[..., 0].min()), float(utm[..., 1].min()), float(utm[..., 0].max()), float(utm[..., 1].max()))
                     out.append({"id": bid, "c": [round(be, 2), round(bn, 2)], "z0": round(z0, 3), "p": utm, "bb": bb})
@@ -642,14 +651,14 @@ def area_near(e: float, n: float, r: float) -> list[dict] | None:
 # ── the background builder (a tile asked for before the batch made it) ──────────────────────────────────────────────
 
 _pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="stc-stream")
-_pending: dict[tuple[int, int], object] = {}
+_pending: dict[tuple[str, int, int], object] = {}          # (city, te, tn)
 _guard = threading.Lock()
-_on_disk: tuple[Path, set[tuple[int, int]]] | None = None
+_on_disk: dict[str, tuple[Path, set[tuple[int, int]]]] = {}   # per city
 
 
-def built_on_disk(folder: Path | None = None) -> list[tuple[int, int]]:
-    """The tiles built for streaming (`<te>_<tn>.bin` in `cache/stream/v1/`), (te, tn) in km of EPSG:25833."""
-    d = folder or stream_dir()
+def built_on_disk(folder: Path | None = None, city: C.City = C.BERLIN) -> list[tuple[int, int]]:
+    """The tiles built for streaming (`<te>_<tn>.bin` in `cache/stream/v1/`), (te, tn) in km of the city's UTM zone."""
+    d = folder or stream_dir(city)
     out = []
     if d.is_dir():
         for p in d.iterdir():
@@ -659,35 +668,39 @@ def built_on_disk(folder: Path | None = None) -> list[tuple[int, int]]:
     return sorted(out)
 
 
-def _disk() -> set[tuple[int, int]]:
+def _disk(city: C.City = C.BERLIN) -> set[tuple[int, int]]:
     """The tiles on disk (read once per folder of the city model): those with a zip, and (2026-12-15, the preview pack
     of the map data has the built tiles without their zips) those built for streaming. A tile built here later always
     has its zip, so the set made once stays whole."""
-    global _on_disk
-    if _on_disk is None or _on_disk[0] != S.LOD2_DIR:
-        _on_disk = (S.LOD2_DIR, set(tiles_on_disk()) | set(built_on_disk()))
-    return _on_disk[1]
+    d = S.lod2_of(city)
+    have = _on_disk.get(city.id)
+    if have is None or have[0] != d:
+        have = _on_disk[city.id] = (d, set(tiles_on_disk(city=city)) | set(built_on_disk(city=city)))
+    return have[1]
 
 
-def _ask_build(te: int, tn: int) -> None:
+def _ask_build(te: int, tn: int, city: C.City = C.BERLIN) -> None:
+    key = (city.id, te, tn)
+    # the places are read now, not when the builder comes to it: the tile goes into the folder it was asked from
+    out, zp = stream_dir(city), S.lod2_of(city) / f"LoD2_{te}_{tn}.zip"
     with _guard:
-        fu = _pending.get((te, tn))
+        fu = _pending.get(key)
         if fu is not None and not fu.done():   # type: ignore[attr-defined]
             return
         def run():
             try:
-                write_tile(te, tn)
+                write_tile(te, tn, out, zp, city)
             finally:
                 with _guard:
-                    _pending.pop((te, tn), None)
-                    _index["at"] = None          # the tile is built: the index says so on the next ask
-        _pending[(te, tn)] = _pool.submit(run)
+                    _pending.pop(key, None)
+                    _indexes[city.id]["at"] = None      # the tile is built: the index says so on the next ask
+        _pending[key] = _pool.submit(run)
 
 
-def cells(keys: list[str]) -> bytes:
+def cells(keys: list[str], city: C.City = C.BERLIN) -> bytes:
     """The batch answer for cell keys "te_tn_c_l"."""
     heads, body = [], []
-    folder = stream_dir()   # once: finding STC_HOME takes a few milliseconds
+    folder = stream_dir(city)   # once: finding STC_HOME takes a few milliseconds
     for k in keys:
         try:
             te, tn, c, lv = (int(x) for x in k.split("_"))
@@ -700,8 +713,8 @@ def cells(keys: list[str]) -> bytes:
             ch = read_cell(p, lv, c)
             heads.append((0, len(ch)))
             body.append(_pad4(ch))
-        elif (te, tn) in _disk():
-            _ask_build(te, tn)
+        elif (te, tn) in _disk(city):
+            _ask_build(te, tn, city)
             heads.append((1, 0))
         else:
             heads.append((2, 0))
@@ -712,50 +725,57 @@ def cells(keys: list[str]) -> bytes:
 # again when a tile has been built here, when the folder of the cache changes, and after INDEX_S seconds (a batch of
 # tools/site_stream.py may be building tiles in another process)
 INDEX_S = 60.0
-_index: dict = {"at": None, "folder": None, "value": None}
+_indexes: dict[str, dict] = {c: {"at": None, "folder": None, "value": None} for c in C.CITIES}      # per city
+_index = _indexes[C.BERLIN.id]
 
 
-def index() -> dict:
-    d = stream_dir()
+def index(city: C.City = C.BERLIN) -> dict:
+    d = stream_dir(city)
+    kept = _indexes[city.id]
     now = time.monotonic()
     with _guard:
-        if _index["at"] is not None and _index["folder"] == d and now - _index["at"] < INDEX_S:
-            return _index["value"]
+        if kept["at"] is not None and kept["folder"] == d and now - kept["at"] < INDEX_S:
+            return kept["value"]
     built = {p.stem for p in d.glob("*.bin")} if d.exists() else set()
-    tiles = [[te, tn, 1 if f"{te}_{tn}" in built else 0] for te, tn in sorted(_disk())]
-    value = {"version": VERSION, "cell": CELL, "per": PER, "levels": LEVELS, "origin": [S.E0, S.N0], "tiles": tiles,
-             "built": sum(t[2] for t in tiles), "licence": "Geodata (c) Geoportal Berlin, dl-de/zero-2.0"}
+    tiles = [[te, tn, 1 if f"{te}_{tn}" in built else 0] for te, tn in sorted(_disk(city))]
+    value = {"version": VERSION, "cell": CELL, "per": PER, "levels": LEVELS, "origin": [city.e0, city.n0], "tiles": tiles,
+             "built": sum(t[2] for t in tiles), "licence": city.credit}
     with _guard:
-        _index.update(at=now, folder=d, value=value)
+        kept.update(at=now, folder=d, value=value)
     return value
 
 
 def warm_up(home) -> None:
     """At the server's start (H370, as the structure worker's warm-up, H250): the index of the streamed city made once in
-    a thread of its own, so the first 3D view does not pay for listing the tiles; returns at once."""
+    a thread of its own, so the first 3D view does not pay for listing the tiles; returns at once. Berlin first, then
+    every other city offered."""
     def run():
-        try:
-            index()
-        except Exception:   # noqa: BLE001  (the first ask makes it, as before)
-            pass
+        for c in [C.BERLIN, *(x for x in S.offered() if x is not C.BERLIN)]:
+            try:
+                index(c)
+            except Exception:   # noqa: BLE001  (the first ask makes it, as before)
+                pass
     threading.Thread(target=run, name="site stream warm-up", daemon=True).start()
 
 
 # ── the ground around the view (ground.py's boxes), never waiting under the app's lock ──────────────────────────────
 
 _gpool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="stc-stream-ground")   # the WFS answers three at once
-_gpending: dict[str, object] = {}
+_gpending: dict[tuple[str, str], object] = {}      # (city, box)
 
 
-def ground_cached(x: float, z: float, r: float) -> dict:
+def ground_cached(x: float, z: float, r: float, city: C.City = C.BERLIN) -> dict:
     """ground.py's answer for a box when its Geoportal groups are in the cache (read from there, the OSM group too if it
     is there), else {"pending": true} and the box is fetched by a background thread (the WFS takes about 9 s), for the
     page to ask again."""
     from . import ground as G
     cx, cz, rr, key = G.box_key(x, z, r)
-    folder = G.ground_dir() / key
-    if all((folder / f"{g}.json").exists() for g in G.ALL_GROUPS if g not in G.OSM_GROUPS):
-        out: dict = {"x": cx, "z": cz, "r": rr, "unit": "dm", "origin": [S.E0, S.N0], "licence": G.LICENCE}
+    folder = G.ground_dir_of(city) / key
+    if city is not C.BERLIN and not G.store_ready(G.store_of(city)):
+        return G.ground(x, z, r, city)      # nothing to wait for: the answer names what is missing
+    # (Berlin's OpenStreetMap group may come late; another city's comes from its store with the others)
+    if all(G.kept_group(folder, g, city) for g in G.ALL_GROUPS if g not in G.OSM_GROUPS or city is not C.BERLIN):
+        out: dict = {"x": cx, "z": cz, "r": rr, "unit": "dm", "origin": [city.e0, city.n0], "licence": city.credit}
         sources: dict[str, str] = {}
         for g in G.ALL_GROUPS:
             f = folder / f"{g}.json"
@@ -765,35 +785,37 @@ def ground_cached(x: float, z: float, r: float) -> dict:
             except (OSError, ValueError):
                 for k in G.KEYS[g]:
                     out[k] = []
-        if any(out.get(k) for k in G.KEYS["furniture"]):
-            out["licence"] = G.LICENCE_BOTH
+        out["licence"] = G.credit_of(city, out)
         out["licence_codes"] = G.T.messages_of(out["licence"])
         missing = [g for g in G.ALL_GROUPS if g not in sources]
         out.update({"sources": sources, "missing": missing, "message": G.missing_words(missing, [])})
         out["message_codes"] = G.T.messages_of(out["message"])
         return out
     with _guard:
-        fu = _gpending.get(key)
+        fu = _gpending.get((city.id, key))
         if fu is None or fu.done():   # type: ignore[attr-defined]
-            _gpending[key] = _gpool.submit(G.ground, x, z, r)
+            _gpending[(city.id, key)] = _gpool.submit(G.ground, x, z, r, city)
     return {"x": cx, "z": cz, "r": rr, "pending": True}
 
 
 # ── the routes ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def _site_stream_index(query, body):
-    return 200, index()
+@S.per_city
+def _site_stream_index(query, body, city: C.City):
+    return 200, index(city)
 
 
-def _site_cells(query, body):
+@S.per_city
+def _site_cells(query, body, city: C.City):
     raw = S._q(query, "k", "") or ""
     keys = [k for k in str(raw).split(",") if k]
     if not keys or len(keys) > 64:
         return 400, {"error": "k: 1 to 64 cell keys te_tn_c_l, comma separated"}
-    return 200, cells(keys), "application/octet-stream"
+    return 200, cells(keys, city), "application/octet-stream"
 
 
-def _site_ground_cached(query, body):
+@S.per_city
+def _site_ground_cached(query, body, city: C.City):
     try:
         x, z = float(S._q(query, "x")), float(S._q(query, "z"))
         r = float(S._q(query, "r", 505) or 505)
@@ -801,7 +823,7 @@ def _site_ground_cached(query, body):
         return 400, {"error": "x and z (scene metres) are needed"}
     if not all(math.isfinite(v) for v in (x, z, r)):
         return 400, {"error": "x, z and r must be numbers"}
-    return 200, ground_cached(x, z, r)
+    return 200, ground_cached(x, z, r, city)
 
 
 # H370: these three read files only (a tile or a ground box not there yet is made by a background thread) and are thread

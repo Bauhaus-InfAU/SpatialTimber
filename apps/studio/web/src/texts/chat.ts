@@ -194,7 +194,7 @@ export const CHAT = texts({
   sizeAria: ["Size of the chat window", "Größe des Chatfensters"],
   sizeTitle: [
     "Drag to change the size of the chat window, or use the arrow keys. Double click (or Enter): the default size",
-    "Ziehen ändert die Größe des Chatfensters, ebenso die Pfeiltasten. Doppelklick (oder Eingabetaste): Standardgröße",
+    "Größe des Chatfensters ändern: ziehen oder Pfeiltasten verwenden. Doppelklick oder Eingabetaste: Standardgröße",
   ],
   sizeNow: [(w: number, h: number) => `${w} by ${h} pixels`, (w: number, h: number) => `${w} mal ${h} Pixel`],
 

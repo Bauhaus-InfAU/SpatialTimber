@@ -16,7 +16,6 @@ import { changeWords, coreFree, outlineKept, removeCorner } from "../src/studio/
 import { CORE_TYPE_SHORT, sizeDiffers } from "../src/studio/coreMenu";
 import { legendWords } from "../src/studio/daylight";
 import { sheetOf } from "../src/studio/nameTag";
-import { LEGEND } from "../src/parts/structureLayer";
 
 const en = textsIn(CANVAS, "en"), de = textsIn(CANVAS, "de");
 const NAMES = { knowledge: "Design Knowledge", task: "task", tasks: "Tasks", sheet: "design sheet", performance: "Design performance", documents: "Documents" } as never;
@@ -137,7 +136,7 @@ test("the canvas logic's words follow the language shown at the moment they are 
     outlineBlock({ ...(ok as object), inUse: null } as never), outlineLine("S1", "G2-7", "G1-3"), addStroke([], [[0, 0]]).refused, pickWords("all"), pickWords(1),
     areaText(72.45), areaWords(125.04, ["over"]).text, dimText(9.375), dimText(-2.5), changeWords("supports", { hasSubdivision: true, nextVersion: null }).change,
     changeWords("cores", { hasSubdivision: true, nextVersion: "B3" }).change, outlineKept(), removeCorner(tri, 0).why, coreFree([{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }], tri, []),
-    CORE_TYPE_SHORT["twin-lift"], sizeDiffers("twin-lift", { width: 5, depth: 5 }), legendWords(4.4).hatch, legendWords().ramp, sheetOf(undefined, "J7/F2-03/A", NAMES)?.title, LEGEND.over,
+    CORE_TYPE_SHORT["twin-lift"], sizeDiffers("twin-lift", { width: 5, depth: 5 }), legendWords(4.4).hatch, legendWords().ramp, sheetOf(undefined, "J7/F2-03/A", NAMES)?.title, textsIn(CANVAS).utilOver,
   ];
   try {
     assert.deepEqual(said(), [
@@ -148,7 +147,7 @@ test("the canvas logic's words follow the language shown at the moment they are 
       "72.5 m²", "125.0 m² ▲", "9.37⁵", "-2.50", "A change keeps the floor plan, the apartments and their interiors; the numbers are computed again.",
       "A change here starts building B3: Floor, Apartments and Walls are made again on it (the design in use stays in Variants).", "the outline stays as it was", "An outline needs three corners at least: the outline stays as it was",
       "A core stands inside the outline: not placed there",
-      "Type 2 · flat", "Not the type's size (5.62⁵ x 3.12⁵ m): set by hand.", "less light than 4.4 m from a full window", "bright to dim", "Open the design sheet of J7-A (task J7)", "over the limit",
+      "Type 2 · flat", "Not the type's size (5.62⁵ x 3.12⁵ m): set by hand.", "less light than 4.4 m from a full window", "bright to dim", "Open the design sheet of J7-A (task J7)", "above the limit",
     ]);
     setLang("de");
     assert.deepEqual(said(), [

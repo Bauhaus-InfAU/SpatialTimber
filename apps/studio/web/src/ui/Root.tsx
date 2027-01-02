@@ -4,7 +4,7 @@ import { Icon, useTexts } from "@spatialtimber/ui";
 import { App } from "./App";
 import { FRAME } from "../texts/frame";
 // Start over (ui's template, the architect approved the design canvas 2026-12-13): the studio's opening state is what a visitor
-// sees when the page first loads with no project remembered: no project open, the New project dialog. App saves the
+// sees when the page first loads with no project remembered: no project open, the list of projects. App saves the
 // building's waiting change, closes the project (the browser forgets it; nothing on disk is touched) and asks this root
 // to mount it anew, so every panel, selection and the undo history start as on a first load. The services and any run
 // on the server go on. The header's own "Started over" note goes with the old header, so this root shows the same note

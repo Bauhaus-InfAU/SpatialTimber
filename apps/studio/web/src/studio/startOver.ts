@@ -9,3 +9,6 @@ import { FRAME } from "../texts/frame";
 export const startOverAsk = (empties = false): string => (empties ? textsIn(FRAME).startOverEmptyAsk : textsIn(FRAME).startOverAsk);
 /** The English source (texts/frame.ts), for the template's test. */
 export const START_OVER_ASK = textsIn(FRAME, "en").startOverAsk;
+
+/** The projects as the start window lists them: those with a kept start first, each group in the server's order. */
+export const startsFirst = <T extends { start?: boolean }>(ps: readonly T[]): T[] => [...ps.filter((p) => p.start), ...ps.filter((p) => !p.start)];

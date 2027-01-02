@@ -174,8 +174,11 @@ body { margin: 0; background: var(--st-ground); font-family: var(--st-sans); col
 .sd-dialog { width: min(620px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; box-shadow: var(--st-shadow-float); }
 .sn-locksask { width: min(440px, calc(100vw - 32px)); }
 .sd-dialog-head { display: flex; flex-direction: column; gap: 4px; }
-.sd-projects { display: flex; flex-direction: column; gap: 2px; max-height: 200px; overflow: auto; }
-.sd-proj { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; background: none; border: 0; border-radius: var(--st-r-sm); cursor: pointer; text-align: left; font: 500 13px var(--st-sans); color: var(--st-ink-2); }
+.sd-projects { display: flex; flex-direction: column; gap: 2px; max-height: min(440px, calc(100vh - 220px)); overflow: auto; }
+.sd-proj { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 8px; background: none; border: 0; border-radius: var(--st-r-sm); cursor: pointer; text-align: left; font: 500 13px var(--st-sans); color: var(--st-ink-2); }
+/* the first project after the prepared Start projects: a thin line apart */
+.sd-proj--rest { margin-top: 7px; position: relative; }
+.sd-proj--rest::before { content: ""; position: absolute; left: 8px; right: 8px; top: -5px; border-top: 1px solid var(--st-line); }
 .sd-proj:hover { background: rgba(var(--sn-glass-rgb), .6); }
 .sd-proj .num { font-size: 11px; color: var(--st-gray); }
 .sd-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -343,8 +346,8 @@ body { margin: 0; background: var(--st-ground); font-family: var(--st-sans); col
 .viewer-grid .building-dims line { stroke: var(--plan-dim-line); }
 /* the grey of her apartment areas is fixed for a light ground: the ink of the theme, as the design canvas's own labels
    (`.dz-aptarea`); an area outside its band keeps her warning colour */
-.viewer-grid .unit:not(.invalid) .unit-label-area, .viewer-grid .shape-core .shape-label-area { fill: rgba(var(--sn-ink-rgb), .7); }
-.viewer-grid .shape-core .shape-label-name { fill: rgba(var(--sn-ink-rgb), .85); }
+.viewer-grid .unit:not(.invalid) .unit-label-area, .viewer-grid .shape .shape-label-area { fill: rgba(var(--sn-ink-rgb), .7); }
+.viewer-grid .shape .shape-label-name { fill: rgba(var(--sn-ink-rgb), .85); }
 /* a core's label where it does not fit its lobby (studio/coreLabel.ts CORE_LABEL_PX) */
 .sn-core-small > svg.viewer-grid .shape-core .shape-label { display: none; }
 /* R45 (H302; ui/PlanMarks.tsx): the grid of every step drawn under her canvas, hers switched off (its pattern ids are

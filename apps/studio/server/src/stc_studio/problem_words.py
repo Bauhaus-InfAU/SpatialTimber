@@ -17,12 +17,17 @@ DOORW (a door of the wrong width), OPENW (an opening too narrow to walk through)
 too short), FREE (too little floor beside a free-standing wall), R13 2 (a second way between two rooms), R8 5 (a room
 entered through a room that is not the hall, living room or studio), F60 2 and D1a 2 (the furniture of the furn2 run).
 `apps/studio/web/src/studio/editor/check.ts` holds the same words since the studio's package (P3, H120).
+
+A line the studio judges beside the checker's rules (a zone that misses its row, one of the studio's own checks, an
+approved project check; `verdict.check`) gives its reasons one by one (`stc.text.reasons.studio_reasons`).
 """
 from __future__ import annotations
 
 import math
 import re
 from decimal import ROUND_HALF_UP, Decimal
+
+from stc.text.reasons import _letter, studio_reasons
 
 FURNITURE_RULES = ("F60", "D1a")
 _QUOTED2 = re.compile(r"'([^'\s])'")
@@ -344,6 +349,10 @@ def problem_lines(check: dict | None, name, G: float = 0.625) -> list[dict]:
     # other line is named by its own title (H208)
     shared = {r for r in {r for f in failed for r in f.get("rules") or []} if sum(r in (f.get("rules") or []) for f in failed) > 1}
     for f in failed:
+        if f.get("parts"):      # judged by the studio beside the checker's rules: its reasons one by one, as they are
+            for text, _code, _params in studio_reasons(f, name):
+                add(3, text, f.get("room") or _letter(f, name), None, None)
+            continue
         if any(r in rules and r not in shared for r in f.get("rules") or []) or f.get("title") in titled:
             continue
         why = f.get("why")

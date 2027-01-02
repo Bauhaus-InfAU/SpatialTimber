@@ -31,6 +31,7 @@ import type { Win, WinOp } from "./studio/windows";
 import { lockRefused } from "./studio/chatLock";
 import { saidError } from "./texts/server";
 import type { LockInfo } from "./studio/chatLock";
+import type { PdfMade, PrintJob } from "./report/pdf";
 
 /** POST windows and windows_edit (`stc_studio.windows`): the version's windows, its floors, whether it takes
  *  windows (fixed), the next free number, how many steps it keeps; `done` the ids the steps touched. */
@@ -94,6 +95,11 @@ export type BriefOp =
   | { op: "remove"; file: FileId; id: string };
 
 export const api = {
+  /** the design report as a PDF (stc_studio.report): the sheets as the view shows them, printed by the server's Edge */
+  reportMake: (folder: string, job: PrintJob) => post<PdfMade>("report_make", { folder, job }),
+  /** for the page Edge prints (report/PrintPage.tsx): what to draw, and the word that it is drawn */
+  reportInput: (id: string) => get<PrintJob>("report_input", { id }),
+  reportReady: (id: string) => post<unknown>("report_ready", { id }),
   info: () => get<Info>("info"),
   pipelineRead: (folder: string) => post<PipelineAnswer>("pipeline_read", { folder }),
   pipelineWrite: (folder: string, body: { settings?: unknown; made?: unknown }) => post<PipelineAnswer>("pipeline_write", { folder, ...body }),

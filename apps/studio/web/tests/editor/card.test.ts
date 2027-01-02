@@ -22,6 +22,8 @@ import { apply } from "../../src/studio/editor/ops";
 import { moveRange } from "../../src/studio/editor/move";
 import type { CheckView, PreviewApt, StateAnswer } from "../../src/studio/editor/check";
 import { OLD_EDITOR_NOTE, draftOf, resume, startHistory } from "../../src/studio/editor/history";
+import { setLang } from "@spatialtimber/ui/lang";
+import { setServerTables } from "../../src/texts/server";
 import { ctxOf, mk, st } from "./helpers";
 
 const done = (seq: number, over: Partial<StateAnswer> = {}): StateAnswer => ({
@@ -356,6 +358,51 @@ test("a failure without details falls back to its title, a line not met without 
   const older: Verdict = { valid: false, target_met: false, failed: [{ id: "c1", title: "Bedroom size", why: null }] };
   assert.deepEqual(problemLines(older, () => null), [{ text: "Bedroom size", room: null, title: null }]);
   assert.deepEqual(problemLines(null, () => null), []);
+});
+
+test("a line the studio judges itself shows the server's words as they are, in English and German", () => {
+  const over = "Loggia 'z' has 7 m², above 5 m² for 2 rooms";
+  const check: Verdict = {
+    valid: true,
+    target_met: false,
+    failed: [
+      { id: "loggia-largest-area", title: "Largest loggia", why: over, rules: [], kind: "own", parts: [over], room: null },
+      { id: "loggia", title: "Loggia", why: "depth (clear width) 1.25 m, at least 1.5 m; area 5.47 m2, at least 6 m2", rules: [], kind: "zone", room: "z",
+        parts: ["depth (clear width) 1.25 m, at least 1.5 m", "area 5.47 m2, at least 6 m2"] },
+      { id: "apartment-living-area", title: "Apartment living area", why: "the plan's rooms were not measured", rules: [], kind: "own", no_verdict: true,
+        parts: ["the plan's rooms were not measured"] },
+    ],
+    failures: [],
+    furnisher: null,
+  };
+  const name = (ch: string) => (ch === "z" ? "Loggia" : null);
+  const texts = [`Largest loggia: ${over}`, "Loggia: depth (clear width) 1.25 m, at least 1.5 m", "Loggia: area 5.47 m2, at least 6 m2",
+    "Apartment living area: no verdict (the plan's rooms were not measured)"];
+  // the server's lines, each with its room
+  const sent = [
+    { text: texts[0], room: "z", title: null, line: "loggia-largest-area", code: "problem.line.why",
+      params: { line: "loggia-largest-area", why: { text: over, code: "check.own.loggia_max.over", params: { c: "z", a: 7, top: 5, n: 2 } } } },
+    { text: texts[1], room: "z", title: null, line: "loggia", code: "problem.zone",
+      params: { room: "Loggia", nr: "", why: { text: "depth (clear width) 1.25 m, at least 1.5 m", code: "check.zone.depth", params: { d: 1.25, m: 1.5 } } } },
+    { text: texts[2], room: "z", title: null, line: "loggia", code: null, params: {} },
+    { text: texts[3], room: null, title: null, line: "apartment-living-area", code: null, params: {} },
+  ];
+  const english = problemLines({ ...check, problems: sent as Verdict["problems"] }, name);
+  assert.deepEqual(english, sent.map((p) => ({ text: p.text, room: p.room, title: null })));
+  // an answer without the server's lines says the same; only a room no field names is not known
+  assert.deepEqual(problemLines(check, name).map((p) => [p.text, p.room]), [[texts[0], null], [texts[1], "z"], [texts[2], "z"], [texts[3], null]]);
+  assert.ok(!english.some((p) => p.text.includes("Loggia Loggia")));
+  const table = (lang: string) => JSON.parse(readFileSync(new URL(`../../../../../stc/src/stc/text/${lang}.json`, import.meta.url), "utf8"));
+  const [en, de] = [table("en"), table("de")];
+  const names = Object.fromEntries(Object.keys(en.names).map((k) => [k, { ...en.names[k], ...de.names[k] }]));
+  setServerTables({ lang: "de", sentences: de.sentences, names });
+  setLang("de");
+  try {
+    assert.deepEqual(problemLines({ ...check, problems: sent as Verdict["problems"] }, name).slice(0, 2).map((p) => p.text),
+      ["Größte Loggia: Loggia „z“ mit 7 m², Höchstwert 5 m² für 2 Zimmer", "Loggia: Tiefe (lichte Breite) 1,25 m, mindestens 1,5 m"]);
+  } finally {
+    setLang("en");
+  }
 });
 
 // the card itself: the problems under the verdict, a click on one selects its room

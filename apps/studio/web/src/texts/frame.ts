@@ -11,7 +11,7 @@ import { list, num, plural, texts } from "@spatialtimber/ui/lang";
 type StepId = "floor" | "apartments" | "walls";
 type SectionId = "building" | "outline" | "grid" | "cores" | "supports";
 type SourceId = "archive" | "stretched" | "project" | "generated";
-type ViewId = "plan" | "3d" | "variants";
+type ViewId = "plan" | "3d" | "variants" | "report";
 
 const STEP_EN: Record<StepId, string> = { floor: "Floor", apartments: "Apartments", walls: "Walls" };
 const STEP_DE: Record<StepId, string> = { floor: "Geschoss", apartments: "Wohnungen", walls: "Wände" };
@@ -34,8 +34,8 @@ const SOURCE_DE: Record<SourceId, [string, string]> = {
   project: ["Entwürfe dieses Projekts", "von Hand oder von einem Agenten"],
   generated: ["Layout Generator", "vor einem Grundriss, der die Kriterien nicht erfüllt; ohne Haken nur, wo eine Wohnung sonst leer bliebe"],
 };
-const VIEW_EN: Record<ViewId, string> = { plan: "Plan", "3d": "3D", variants: "Variants" };
-const VIEW_DE: Record<ViewId, string> = { plan: "Grundriss", "3d": "3D", variants: "Variantenbaum" };
+const VIEW_EN: Record<ViewId, string> = { plan: "Plan", "3d": "3D", variants: "Variants", report: "Report" };
+const VIEW_DE: Record<ViewId, string> = { plan: "Grundriss", "3d": "3D", variants: "Variantenbaum", report: "Bericht" };
 
 const dec = (x: number) => (Number.isInteger(x) ? 0 : 1);
 
@@ -93,7 +93,6 @@ export const FRAME = texts({
     // the German names the two parts as the glossary does; the names set for the English page are not German words
     (_knowledge: string, _tasks: string) => "Ein Projekt enthält das Gebäude, seine Aufteilungen, die Entwurfsvorgaben, das Gespräch und die Aufträge. Der Server speichert jeden Schritt.",
   ],
-  dialogOpenLead: ["Open a project of the new studio.", "Ein Projekt des neuen Studios öffnen."],
   projectName: ["Project name", "Projektname"],
   projectNameExample: ["for example Haus A Weimar", "zum Beispiel Haus A Weimar"],
   projectFolder: ["Project folder", "Projektordner"],

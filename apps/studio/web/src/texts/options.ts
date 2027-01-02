@@ -143,9 +143,9 @@ export const OPTIONS = texts({
   noApartments: ["no apartments", "keine Wohnungen"],
   structureTitle: [
     (value: number, outline: { max_util: number; p99_util: number } | null, standin: boolean) =>
-      `structure ${Math.round(value * 100)} of 100 from the surrogate on the bare subdivision${outline ? `: highest load ${num(outline.max_util, 2, "en")}, typical (99 %) ${num(outline.p99_util, 2, "en")}` : ""}${standin ? " (stand-in engine, not the surrogate)" : ""}`,
+      `structure ${Math.round(value * 100)} of 100 from the surrogate on the bare subdivision${outline ? `: highest load ${num(outline.max_util, 2, "en")}, 99 of 100 places below ${num(outline.p99_util, 2, "en")}` : ""}${standin ? " (stand-in engine, not the surrogate)" : ""}`,
     (value: number, outline: { max_util: number; p99_util: number } | null, standin: boolean) =>
-      `Tragwerk ${Math.round(value * 100)} von 100 aus dem Tragwerksmodell für die Aufteilung ohne Grundrisse${outline ? `: höchste Ausnutzung ${num(outline.max_util, 2, "de")}, typische Spitzenausnutzung (99 %) ${num(outline.p99_util, 2, "de")}` : ""}${standin ? " (Ersatzverfahren, nicht das Tragwerksmodell)" : ""}`,
+      `Tragwerk ${Math.round(value * 100)} von 100 aus dem Tragwerksmodell für die Aufteilung ohne Grundrisse${outline ? `: höchste Ausnutzung ${num(outline.max_util, 2, "de")}, 99 von 100 Stellen unter ${num(outline.p99_util, 2, "de")}` : ""}${standin ? " (Ersatzverfahren, nicht das Tragwerksmodell)" : ""}`,
   ],
   structurePending: [(queue: number) => `structure: computing (${queue} ahead)`, (queue: number) => `Tragwerk: wird berechnet (${queue} davor)`],
   structureOff: [(why: string) => `structure not available${why ? `: ${why}` : ""}`, (why: string) => `Tragwerk nicht verfügbar${why ? `: ${why}` : ""}`],

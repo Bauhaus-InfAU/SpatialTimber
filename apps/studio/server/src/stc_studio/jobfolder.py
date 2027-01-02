@@ -461,7 +461,9 @@ NEW_README = [
     "- `python tools/try.py <apartment> <plan.json> [<plan2.json> ...]`: one call for up to 12 plans of one apartment, run side "
     "by side: each plan checked (as `check.py`, with the same check limit; a drawing that is not a plan yet is not counted), "
     "measured (as `measure.py`) and drawn (as `picture.py`). It prints per plan the verdict (`Valid, target met`, `Not valid: "
-    "2 lines not met`), the problems in the words of the architect's edit card (the room as the canvas names it, what is wrong, "
+    "2 lines not met`), which is the studio's own: `check.py` and its TARGET pass over the lines the studio "
+    "checks itself (such as the living area). Then the problems in the words "
+    "of the architect's edit card (the room as the canvas names it, what is wrong, "
     "the numbers, with the room's letter and the line it fails), the furniture score with the lowest rooms, the ticked "
     "measures with their targets, and where it wrote the full JSON (`apts/<apartment>/work/try/<name>.json`) and the "
     "picture (`<name>.png`, open it with the Read tool). Exit code 0 every plan judged, 1 a plan not read or not a plan "
@@ -720,6 +722,17 @@ def _tools(root: Path, role: str, job: dict, apt_ids: list[str], limits_: dict, 
                                                       policy=ASH.job_uses(job)))
 
 
+def judge_text(root: Path, files: dict) -> str:
+    """The ticked lines left to the agent's judgement, for the prompt (`runfolder.judge_text`), without the lines the
+    studio judges beside the checker (`verdict.check`): its own checks and the approved project checks."""
+    from stc.floorplan import extra_checks as EX
+    from stc.floorplan import linestate as LS
+    from . import verdict as VD
+    crit = [x for x in VD.job_files(root, files).get("criteria") or []
+            if not (LS.project_check_of(x) or (EX.known(x.get("id")) and not LS.lost(x)))]
+    return RF.judge_text(dict(files, criteria=crit))
+
+
 def write_agent(job_dir, job: dict, *, brief_files: dict, apartments: list[dict], comments: list[dict] | None = None,
                 master_dir=None, reuse: dict | None = None, context: dict | None = None, walls: dict | None = None) -> Path:
     """Write `agent/` (and `brief.start/` for a brief job) with every input frozen. `brief_files`: {"criteria.md": text, ...}
@@ -794,7 +807,7 @@ def write_agent(job_dir, job: dict, *, brief_files: dict, apartments: list[dict]
     prompt = _fill((PROMPTS / f"{kind}.md").read_text(encoding="utf-8"),
                    {"job": job["id"], "title": job.get("title") or "", "n": len(apartments),
                     "apartments": "\n".join(a["line"] for a in apartments) or "(no apartment: the question is about the project as a whole)",
-                    "ticked": ticked_text(files), "judge": RF.judge_text(files), "time_limit": f"{lim['agent_min']:g}",
+                    "ticked": ticked_text(files), "judge": judge_text(root, files), "time_limit": f"{lim['agent_min']:g}",
                     "max_checks": int(lim["max_checks"]), "ask": ask_text(job), "conditions": conditions_text(job),
                     "ask_first": ask_first_text(job), "after": after_text(job),
                     "walls": walls_text(job) if walls else "", "plans_rule": plans_rule_text(job) if walls else PLANS_RULE})

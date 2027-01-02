@@ -20,6 +20,10 @@ its record at confirm; its runner then calls `run` in place of the one studio ag
   drawings one attempt may check, `design.max_checks`, 5 as the batch's command above); a usage stop is not retried, and a
   plan it handed in is kept and measured like any other (never thrown away); an attempt that ends at its limit without
   a plan gives its best checked drawing (`best_checked`) instead of nothing;
+- a plan counts as reaching TARGET only under the studio's own verdict (`studio_verdict`, `verdict.check`): the designer's
+  own check counts the zones (`stc.floorplan.zone_gate`) but does not know the studio's own checks (the living area), so a
+  plan that fails one of them is not taken as staged and the retry starts as for any plan below TARGET; the designer's
+  message says which lines those are (`BESIDE_TARGET`);
 - an apartment with stored interiors the offer showed (`differ_from`, `design_offer`) is an alternative run that must
   differ from them (`--mode alternative --existing ...`);
 - the plan kept (the one that reached TARGET, else a valid one, else the last) goes to `agent/plans/<apt>/A.layout.json`
@@ -52,6 +56,9 @@ TOOL_S = 90
 POLL_S = 0.5
 FAST_FILE = "fast"
 DESIGN_FILES = ("criteria", "goals", "strategies", "measures")
+BESIDE_TARGET = ("About the check: TARGET alone is not enough. A ticked criteria line the check lists as not judged by a script counts as "
+                 "well: hand in the first drawing that reaches TARGET and meets those lines by your own judgement.")
+_JUDGE_LOCK = threading.Lock()      # the designers end on threads of their own; one plan is measured at a time
 
 
 def settings_of(at_once: int) -> dict:
@@ -105,7 +112,7 @@ def command(d: Path, job: dict, apt: str, out: Path, effort: str, limit_min: flo
     msg = d / FAST_FILE / apt / "message.md"
     if not msg.is_file():
         msg.parent.mkdir(parents=True, exist_ok=True)
-        msg.write_bytes((message_of(job) + "\n").encode("utf-8"))
+        msg.write_bytes((message_of(job) + "\n\n" + BESIDE_TARGET + "\n").encode("utf-8"))
     args = ["floorplan", "design", str(brief), "--out", str(out), "--design", str(design_dir(d)), "--message-file", str(msg),
             "--agent", "claude-code", "--model", (job.get("fast") or {}).get("model") or EF.DESIGN_MODEL,
             "--max-checks", str(int((job.get("fast") or {}).get("max_checks") or MAX_CHECKS)), "--tool-timeout-s", str(TOOL_S), "--timeout-min", f"{limit_min:g}",
@@ -116,6 +123,27 @@ def command(d: Path, job: dict, apt: str, out: Path, effort: str, limit_min: flo
         for f in existing:
             args += ["--existing", str(f)]
     return OC.command(sys.executable, "stc.cli", args, flags=())
+
+
+def studio_verdict(d: Path, apt: str, plan: Path) -> dict:
+    """{valid, target, missed} of a designer's plan by the studio's own verdict, the one the runner's measuring gives it
+    at the end of the job (the job's files and zone list); {} when it cannot be judged here (the designer's own check
+    then stands until that measuring)."""
+    from stc.floorplan import designfiles as DF
+    from stc.floorplan import tools as TL
+    from stc.floorplan import zones as Z
+    from . import verdict as VD
+    try:
+        brief = json.loads((d / "agent" / "apts" / apt / "brief.json").read_text(encoding="utf-8"))
+        doc = json.loads(plan.read_text(encoding="utf-8"))
+        files, zones = VD.job_files(d / "agent", DF.load(d / "agent" / "design")), Z.load_for(d / "agent")
+        rf, zl = VD.in_force(files, zones)
+        with _JUDGE_LOCK:
+            chk = VD.check(brief, doc, files, zones, TL.run_measure(brief, doc, zl, files=rf))
+    except Exception:   # noqa: BLE001
+        return {}
+    valid, target, missed = VD.of(chk)
+    return {"valid": valid, "target": target, "missed": [f["id"] for f in missed]}
 
 
 def differ_files(d: Path, job: dict, apt: str) -> list[Path]:
@@ -189,6 +217,8 @@ def attempt(d: Path, job: dict, apt: str, n: int, effort: str, limit_min: float,
             rec.update(valid=got["valid"], target=got["target"], furniture_score=got.get("furniture_score"),
                        taken="the best checked drawing (the designer handed in none)")
     rec["plan"] = str(plan.relative_to(d)).replace("\\", "/") if plan.is_file() else None
+    if rec["plan"] and staged(rec) and not stopped and not cancelled:
+        rec.update(studio_verdict(d, apt, plan))                     # reached TARGET by its own check: by the studio's too?
     des = out / "result" / f"{var}.design.json"
     rec["design"] = str(des.relative_to(d)).replace("\\", "/") if des.is_file() else None
     rec["finished"] = Q.now()
@@ -385,7 +415,7 @@ def write_report(d: Path, job: dict, results: dict, plans: dict) -> None:
         tries = r.get("attempts") or []
         how = "; ".join(f"attempt {t['n']} at {t['effort']}: {round((t.get('wall_s') or 0) / 60, 1)} min, "
                         + ("reached TARGET" if staged(t) else "stopped when another designer's plan was taken" if t.get("cancelled")
-                           else "valid, below TARGET" if t.get("valid") else
+                           else "valid, below TARGET" + (f" (not met: {', '.join(t['missed'])})" if t.get("missed") else "") if t.get("valid") else
                            "usage stop" if t.get("stop") else "no plan" if not t.get("plan") else "not valid")
                         + (", " + t["taken"] if t.get("taken") else "")
                         for t in tries)

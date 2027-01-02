@@ -1,7 +1,7 @@
 /** @jsxRuntime automatic */
 // The Building section of the Design Brief (the panels' proposal C, 2026-12-15; before: the Building tab, IN93, IN120,
 // IN124): four rows in ui's one panel behaviour. Site, a fold row with the address as its summary: the one address
-// search of the page (IN100, IN118; site/AddressSearch.tsx), the building's facts, its base ("Set in 3D") and "Pick
+// search of the page (IN100, IN118; site/AddressSearch.tsx), over it the city when more than one is offered, the building's facts, its base ("Set in 3D") and "Pick
 // another building". Then the three layers Outline, Cores and Supports as ui's LayerSection: folded, each says what is
 // placed; a click opens it, and the open one is the layer edited on the plan (IN93: one at a time; as does a click on
 // its element on the plan, ui/LayerOverlay.tsx), so it carries the one selected mark. A second click on its title, or
@@ -32,10 +32,11 @@ import { CORE_TYPES, GRID_STEP } from "../building/her";
 import { sizeDiffers, typeTitle } from "../studio/coreMenu";
 import type { Building } from "./useBuilding";
 import { AddressSearch, useSiteAddresses } from "../site/AddressSearch";
-import { previewLine, useMapData } from "../site/mapData";
+import { defaultCity, offeredIds, previewLine, useCities } from "../site/mapData";
 import { postAddress, postRecut } from "../site/searchBus";
 import { siteBaseWords } from "../site/cut";
-import { siteById } from "../site/sites";
+import { cityOfSite, siteOfCity } from "../site/sites";
+import type { CityId } from "../site/sites";
 
 /** The largest span between supports along a facade (the red ones are further apart). */
 export const MAX_SPAN = SPAN_MAX;
@@ -46,6 +47,10 @@ export type BuildingTabProps = {
   onFind: () => void;
   /** an address chosen in the search: the city in 3D in search mode (the scene then flies to it, site/searchBus.ts) */
   onSearch?: () => void;
+  /** the city looked at instead of the building's own (studio: useSiteView `city`; null: the building's), and looking at
+   *  one (`home`: no building is picked there, its 3D view opens at the city's home) */
+  city?: CityId | null;
+  onCity?: (city: CityId | null, home?: boolean) => void;
   /** the layer open on the plan, and opening or closing one */
   layer?: Layer | null;
   onLayer?: (l: Layer | null) => void;
@@ -83,21 +88,32 @@ export function layerSummary(l: Layer, s: Pick<Building, "building" | "overSpace
 }
 
 /** The Building section's rows: Site, then the three layers. */
-export function BuildingTab({ s, onFind, onSearch, layer = null, onLayer = () => undefined, facts = { hasSubdivision: false, nextVersion: null }, siteOpen, onSiteOpen }: BuildingTabProps) {
+export function BuildingTab({ s, onFind, onSearch, city: looked = null, onCity = () => undefined, layer = null, onLayer = () => undefined, facts = { hasSubdivision: false, nextVersion: null }, siteOpen, onSiteOpen }: BuildingTabProps) {
   const t = useTexts(BRIEF);
   const b = s.building;
   const site = b.site ?? null;
   const d = site ? roofDims(site.roof) : null;
   const placed = b.shapes.some((x) => x.kind === "contour");
-  const addresses = useSiteAddresses(siteById(site?.id).addresses);
-  const preview = previewLine(useMapData());
+  // the city in use: the one looked at, else that of the building picked
+  const offered = useCities(), cities = offeredIds(offered);
+  const own = site ? cityOfSite(site.id) : null;
+  const city = looked ?? own ?? defaultCity(offered);
+  const addresses = useSiteAddresses(siteOfCity(city).addresses);
+  const preview = previewLine(offered.find((c) => c.id === city) ?? null);
   const find = () => (onSearch ?? onFind)();
   return (
     <div className="st-rows bf-rows" aria-label={t.inputsAria}>
       <FoldRow title={t.site} summary={site ? site.address ?? t.buildingsCount(site.buildings.length) : t.noBuildingYet} open={siteOpen} defaultOpen={!site} onOpen={onSiteOpen}>
+        {/* more than one city on the server's computer: the one shown in 3D and searched first (with one, as before) */}
+        {cities.length > 1 && (
+          <LayerRow label={t.city}>
+            <LayerChoice label={t.city} value={city} disabled={s.locked} options={cities.map((c) => ({ id: c, label: t.cityName(c) }))} onPick={(c) => { find(); onCity(c, c !== own); }} />
+          </LayerRow>
+        )}
         {/* IN100, IN118: the one address search of the page */}
-        <AddressSearch addresses={addresses} disabled={s.locked} onChoose={(a) => { find(); postAddress(a); }} />
-        {/* 2026-12-15: on the preview map data (the square around the site), one plain line and where to get all of Berlin */}
+        <AddressSearch addresses={addresses} disabled={s.locked} city={city} cities={cities} onChoose={(a) => { find(); if (a.city && a.city !== city) onCity(a.city); postAddress(a); }} />
+        {/* 2026-12-15: on the preview map data (the square around the site), one plain line and where to get all of Berlin;
+            on the data of a part of a city, that it is a part */}
         {preview && <LayerNote>{preview}</LayerNote>}
         {site ? (
           <>
@@ -107,7 +123,7 @@ export function BuildingTab({ s, onFind, onSearch, layer = null, onLayer = () =>
             {/* the cutting plane (2026-12-15): the base the extension stands on, set again in 3D (Use then applies it, one step of the undo) */}
             <LayerRow label={t.base}><span className="st-ly-val" data-row="base">{siteBaseWords(site)}</span></LayerRow>
             <div className="bf-acts">
-              <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => { find(); postRecut(); }} disabled={s.locked} title={t.setIn3dTitle}><Icon name="layers" /> 
+              <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={() => { find(); onCity(null); postRecut(); }} disabled={s.locked} title={t.setIn3dTitle}><Icon name="layers" /> 
                 {t.setIn3d}
               </button>
               <button type="button" className="st-btn st-btn--secondary st-btn--sm" onClick={onFind} disabled={s.locked} title={t.pickAnotherTitle}><Icon name="swap" /> 

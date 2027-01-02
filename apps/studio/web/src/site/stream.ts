@@ -1,5 +1,5 @@
-// The whole of Berlin around the 3D view (H354; IN119, IN123): the server's cells of the LoD2 city model (site_stream.py:
-// 250 m cells of the 925 tiles, built once into the cache) are loaded around the point the view looks at, and dropped
+// The whole city around the 3D view (H354; IN119, IN123): the server's cells of the LoD2 city model (site_stream.py:
+// 250 m cells of Berlin's 925 tiles, built once into the cache) are loaded around the point the view looks at, and dropped
 // when it has moved far away. The fog of the 3D style (look3d.ts FOG: clear to 320 m, gone at 620 m from that point)
 // decides the radii: the cells that meet the disc of `show` metres are drawn, in full LoD2 (level 0) where they come
 // within `full` metres, as footprints raised to their mean roof height (level 1) in the ring where the fog thins them;
@@ -8,12 +8,14 @@
 // inner edges, ground3d.ts edgeMaterial). A building also drawn as a mesh of its own (the site model, the buildings of
 // `site_area` around a picked or searched place) is blanked in its cell; a click on a cell's building names it
 // (`pick`), so the scene can load its area and select it.
+// Every city has its own tiles in its own coordinates: the origin of its scene (site/sites.ts) is given to what turns
+// metres of the scene into tiles, and each request names the city.
 // The pure parts (which cells, the binary format, the ranges) are tested in tests/stream.test.ts.
 import * as THREE from "three";
 import { FOG } from "./look3d";
 import { slenderIds } from "./slender";
+import type { City, CityId, Origin } from "./sites";
 
-export const E0 = 392795.9518, N0 = 5825964.6534;   // the scene's origin (site.py)
 export const STREAM = {
   cell: 250, per: 4,
   /** the cells that meet this disc around the point looked at are shown (the fog's far edge and a margin) */
@@ -31,9 +33,9 @@ export const STREAM = {
 export type Level = 0 | 1;
 export type Want = { key: string; cell: string; te: number; tn: number; c: number; level: Level; d: number };
 
-/** The cell of a scene point: tile (km of EPSG:25833) and its number c = j * 4 + i (i east, j north). */
-export function cellOf(x: number, z: number): { te: number; tn: number; c: number } {
-  const e = E0 + x, n = N0 - z;
+/** The cell of a point of the scene whose origin is `o`: tile (km of the city's UTM zone) and its number c = j * 4 + i (i east, j north). */
+export function cellOf(o: Origin, x: number, z: number): { te: number; tn: number; c: number } {
+  const e = o.e0 + x, n = o.n0 - z;
   const gi = Math.floor(e / STREAM.cell), gj = Math.floor(n / STREAM.cell);
   const te = Math.floor(gi / STREAM.per), tn = Math.floor(gj / STREAM.per);
   return { te, tn, c: (gj - tn * STREAM.per) * STREAM.per + (gi - te * STREAM.per) };
@@ -41,8 +43,8 @@ export function cellOf(x: number, z: number): { te: number; tn: number; c: numbe
 
 /** The cells to show around the scene point (x, z), nearest first: those that meet the disc of `show` metres and lie
  *  in a tile of the city model (`tiles`: "te_tn"), level 0 where they come within `full` metres. */
-export function cellsAround(x: number, z: number, tiles: ReadonlySet<string>, o: { show: number; full: number } = STREAM): Want[] {
-  const e = E0 + x, n = N0 - z, C = STREAM.cell, P = STREAM.per;
+export function cellsAround(at: Origin, x: number, z: number, tiles: ReadonlySet<string>, o: { show: number; full: number } = STREAM): Want[] {
+  const e = at.e0 + x, n = at.n0 - z, C = STREAM.cell, P = STREAM.per;
   const out: Want[] = [];
   for (let gi = Math.floor((e - o.show) / C); gi <= Math.floor((e + o.show) / C); gi++) {
     for (let gj = Math.floor((n - o.show) / C); gj <= Math.floor((n + o.show) / C); gj++) {
@@ -59,26 +61,26 @@ export function cellsAround(x: number, z: number, tiles: ReadonlySet<string>, o:
   return out.sort((a, b) => a.d - b.d || (a.key < b.key ? -1 : 1));
 }
 
-/** The ground's boxes (the 2D map's layers and trees, `site_ground_cached`) on a 1 km grid of EPSG:25833 that meet the
+/** The ground's boxes (the 2D map's layers and trees, `site_ground_cached`) on a 1 km grid of the city's UTM zone that meet the
  *  disc of `show` metres around the scene point: their centres in scene metres, nearest first. */
-export function groundBoxesAround(x: number, z: number, show: number = STREAM.show): { key: string; x: number; z: number; d: number }[] {
-  const e = E0 + x, n = N0 - z, out: { key: string; x: number; z: number; d: number }[] = [];
+export function groundBoxesAround(o: Origin, x: number, z: number, show: number = STREAM.show): { key: string; x: number; z: number; d: number }[] {
+  const e = o.e0 + x, n = o.n0 - z, out: { key: string; x: number; z: number; d: number }[] = [];
   for (let ge = Math.floor((e - show) / 1000); ge <= Math.floor((e + show) / 1000); ge++) {
     for (let gn = Math.floor((n - show) / 1000); gn <= Math.floor((n + show) / 1000); gn++) {
       const d = Math.hypot(Math.max(ge * 1000 - e, 0, e - (ge + 1) * 1000), Math.max(gn * 1000 - n, 0, n - (gn + 1) * 1000));
       if (d > show) continue;
-      out.push({ key: `s:${ge}_${gn}`, x: (ge + 0.5) * 1000 - E0, z: -((gn + 0.5) * 1000 - N0), d });
+      out.push({ key: `s:${ge}_${gn}`, x: (ge + 0.5) * 1000 - o.e0, z: -((gn + 0.5) * 1000 - o.n0), d });
     }
   }
   return out.sort((a, b) => a.d - b.d);
 }
 
 /** How far a cell ("te_tn_c") lies from a scene point (0 inside it). */
-export function cellDistance(cell: string, x: number, z: number): number {
+export function cellDistance(o: Origin, cell: string, x: number, z: number): number {
   const [te, tn, c] = cell.split("_").map(Number);
   const C = STREAM.cell, P = STREAM.per;
   const e0 = te * 1000 + (c % P) * C, n0 = tn * 1000 + Math.floor(c / P) * C;
-  const e = E0 + x, n = N0 - z;
+  const e = o.e0 + x, n = o.n0 - z;
   return Math.hypot(Math.max(e0 - e, 0, e - (e0 + C)), Math.max(n0 - n, 0, n - (n0 + C)));
 }
 
@@ -186,14 +188,15 @@ const constant = (n: number, one: boolean) => {
 
 type StreamIndex = { tiles: [number, number, number][] };
 const indexes = new Map<string, Promise<StreamIndex>>();
-/** H370: the index of the streamed city, asked once per page (also by the prefetch while the page is idle, SiteLayer's
+/** H370: the index of a streamed city, asked once per page and city (also by the prefetch while the page is idle, SiteLayer's
  *  `prefetch3d`), so a new 3D scene asks for its first cells at once; an answer without tiles is asked again next time. */
-export function streamIndex(base = "/api/studio/"): Promise<StreamIndex> {
-  let p = indexes.get(base);
+export function streamIndex(city: CityId, base = "/api/studio/"): Promise<StreamIndex> {
+  const key = `${base} ${city}`;
+  let p = indexes.get(key);
   if (!p) {
-    p = fetch(`${base}site_stream_index`).then((r) => (r.ok ? r.json() : { tiles: [] }), () => ({ tiles: [] })) as Promise<StreamIndex>;
-    indexes.set(base, p);
-    void p.then((ix) => { if (!ix.tiles?.length) indexes.delete(base); });
+    p = fetch(`${base}site_stream_index?city=${city}`).then((r) => (r.ok ? r.json() : { tiles: [] }), () => ({ tiles: [] })) as Promise<StreamIndex>;
+    indexes.set(key, p);
+    void p.then((ix) => { if (!ix.tiles?.length) indexes.delete(key); });
   }
   return p;
 }
@@ -213,9 +216,9 @@ export class CityStream {
   private requests = 0;
   private lastMs = 0;
   private ready: Promise<void>;
-  constructor(private mats: { city: THREE.Material; edge: THREE.Material }, private changed: () => void, private base = "/api/studio/") {
+  constructor(private mats: { city: THREE.Material; edge: THREE.Material }, private changed: () => void, private city: City, private base = "/api/studio/") {
     this.root.name = "city stream";      // not-text: the name of a scene object, never shown
-    this.ready = streamIndex(base).then((ix) => {
+    this.ready = streamIndex(city.id, base).then((ix) => {
       this.tiles = new Set((ix.tiles ?? []).map(([e, n]) => `${e}_${n}`));
       if (this.at) this.plan(this.at.x, this.at.z);
     }, () => undefined);
@@ -230,7 +233,7 @@ export class CityStream {
 
   private plan(x: number, z: number): void {
     if (!this.tiles.size) return;
-    const wants = cellsAround(x, z, this.tiles);
+    const wants = cellsAround(this.city.origin, x, z, this.tiles);
     this.want = new Map(wants.map((w) => [w.cell, w]));
     // show what is there, ask for what is not (nearest first)
     this.queue = [];
@@ -249,7 +252,7 @@ export class CityStream {
     // hide the cells no longer wanted, drop those far away
     for (const [k, e] of this.entries) {
       if (this.want.has(k)) continue;
-      if (cellDistance(k, x, z) > STREAM.drop) this.dispose(k, e);
+      if (cellDistance(this.city.origin, k, x, z) > STREAM.drop) this.dispose(k, e);
       else if (e.shown !== null) this.show(e, null);
     }
     this.pump();
@@ -292,7 +295,7 @@ export class CityStream {
       this.inflight++;
       this.requests++;
       const t0 = performance.now();
-      void fetch(`${this.base}site_cells?k=${batch.map((w) => w.key).join(",")}`)
+      void fetch(`${this.base}site_cells?k=${batch.map((w) => w.key).join(",")}&city=${this.city.id}`)
         .then((r) => { if (!r.ok) throw new Error(`site_cells: HTTP ${r.status}`); return r.arrayBuffer(); })
         .then((buf) => {
           const items = parseBatch(buf);
@@ -422,6 +425,13 @@ export class CityStream {
 
   disposeAll(): void {
     window.clearTimeout(this.timer);
+    this.timer = 0;
     for (const [k, e] of [...this.entries]) this.dispose(k, e);
+    // nothing of a scene that is gone is asked for again, and an answer under way finds no cell to fill
+    this.at = null;
+    this.queue = [];
+    this.want.clear();
+    this.asked.clear();
+    this.retry.clear();
   }
 }

@@ -77,6 +77,8 @@
 .sn-stack > .sn-planlayer.sn-off { visibility: hidden; pointer-events: none; }
 .sn-stack > .sn-planlayer.sn-off * { visibility: hidden !important; }
 .sn-mid.tree-open > .sn-stack { display: none; }
+/* the report (report/ReportView.tsx): the chat bar too, which would lie over its sheets */
+.sn-mid.report-open > .sn-stack, .sn-mid.report-open > .sn-talk, .sn-mid.report-open > .sn-indesign { display: none; }
 
 /* the side panels */
 .sn-px { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; border: 1px solid var(--st-line); background: transparent; color: var(--st-gray); font: 600 15px/1 var(--st-sans); cursor: pointer; padding: 0 0 2px; }

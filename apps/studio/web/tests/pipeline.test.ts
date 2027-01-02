@@ -400,7 +400,7 @@ test("the bar (D3 round 1: in clay, the Run block at the end of the steps): thre
   assert.doesNotMatch(running, /aria-label="What the next press runs"/, "no menu while running");
   // the views on the right: Plan, 3D, Variants with their number
   const v = renderToStaticMarkup(createElement(PipelineBar, { ...props, view: "plan", onView: () => {}, variants: 4 }));
-  assert.match(v, /<div class="st-seg sb-views" role="tablist" aria-label="What the canvas shows"><button type="button" role="tab" aria-selected="true" class="active">Plan<\/button><button type="button" role="tab" aria-selected="false" class="">3D<\/button><button type="button" role="tab" aria-selected="false" class="">Variants<i>4<\/i><\/button><\/div>/);
+  assert.match(v, /<div class="st-seg sb-views" role="tablist" aria-label="What the canvas shows"><button type="button" role="tab" aria-selected="true" class="active">Plan<\/button><button type="button" role="tab" aria-selected="false" class="">3D<\/button><button type="button" role="tab" aria-selected="false" class="">Variants<i>4<\/i><\/button><button type="button" role="tab" aria-selected="false" class="">Report<\/button><\/div>/);
   // the Run block in its other states: up to date, done
   const idle = renderToStaticMarkup(createElement(PipelineBar, { ...props, button: runButton(stepStates(base(), {}, null, null), "end", null, null) }));
   assert.match(idle, /data-run="idle"[\s\S]*class="st-runbtn" data-state="done" data-look="inline" data-split="" disabled="" aria-disabled="true"[\s\S]*<span class="st-runbtn-msg">Up to date<\/span><span class="st-runbtn-detail"[^>]*>every step is current<\/span>/);

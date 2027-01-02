@@ -86,6 +86,7 @@ def test_start_over(root):
     assert {k for k in after if after[k] != before.get(k)} == {"project.json"} and set(after) == set(before)
     assert PJ.load(p)["started_over"]["into"] == new.name
     assert [x["folder"] for x in PJ.list_projects()["projects"]] == [str(new)]
+    assert PJ.list_projects()["projects"][0]["start"] is True      # the start window lists it first
     # again, and again for the first one: never two empty projects of one start in the list
     third = Path(ok("project_start_over", {"folder": str(new)})["folder"])
     assert third.name == "fair 1 start 3" and SS.has(third)
