@@ -962,9 +962,11 @@ def measure(d: Path, job: dict, run: dict, plans: dict) -> None:
     from stc.floorplan import hallway as HW
     from stc.floorplan import tools as TL
     from stc.floorplan import zones as Z
+    from . import verdict as VD
     _set(d, "measuring", child=None)
-    files = DF.load(d / "agent" / "design")
-    zl = Z.load_for(d / "agent")        # the job's zone list as the agent left it (DP24), else the master's
+    files = VD.job_files(d / "agent", DF.load(d / "agent" / "design"))
+    zones = Z.load_for(d / "agent")     # the job's zone list as the agent left it (DP24), else the master's
+    rf, zl = VD.in_force(files, zones)
     for apt, ks in plans.items():
         base = d / "result" / "plans" / apt
         for k in ks:
@@ -973,12 +975,12 @@ def measure(d: Path, job: dict, run: dict, plans: dict) -> None:
             brief = json.loads(JF.plan_brief_file(d, apt, k).read_text(encoding="utf-8"))   # a walls option's own, else the job's
             plan = json.loads((base / f"{k}.layout.json").read_text(encoding="utf-8"))
             try:
-                r = TL.run_measure(brief, plan, zl, files=files)      # judged under the job's ticked design rules (P2, P3)
+                r = TL.run_measure(brief, plan, zl, files=rf)         # judged under the job's ticked design rules (P2, P3)
                 comp = TL.compute_measures(brief, plan, r)
-                vals = HW.read(TL.measure_values(brief, plan, zl, run=r, comp=comp, files=files), plan)   # the Numbers' values of the design (AP16, H062)
+                vals = HW.read(TL.measure_values(brief, plan, zl, run=r, comp=comp, files=rf), plan)   # the Numbers' values of the design (AP16, H062)
                 Q.dump(base / f"{k}.values.json", vals)
                 Q.dump(base / f"{k}.measures.json", TL.measure_lines(vals, files))
-                Q.dump(base / f"{k}.check.json", TL.check_plan(brief, plan, files, run=r, comp=comp))
+                Q.dump(base / f"{k}.check.json", VD.check(brief, plan, files, zones, r, comp))     # the studio's own verdict
                 try:
                     from stc.floorplan import zone_picture as ZP
                     ZP.picture(brief, plan, base / f"{k}.png", run=r, title=f"{job['id']} {apt} {k}")

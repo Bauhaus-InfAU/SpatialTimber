@@ -347,6 +347,7 @@ def item(p, design: str, current: bool = False) -> dict:
     from . import designs as DS
     from . import measures_now as MN
     from . import reuse as RU
+    from . import verdict as VD
     p = Path(p).resolve()
     info = DR.design_info(p, design)
     d, apt, k, jid = info["dir"], info["apartment"], info["letter"], info["job"]
@@ -370,7 +371,7 @@ def item(p, design: str, current: bool = False) -> dict:
         measures, _note = MN.measures_now(p, design, DF.load(d / "agent" / "design"), measures, wait=True)
     return {"design": design, "brief": info["brief"], "plan": info["plan"], "files": DR.files_used(d),
             "reports": {"design": Q.load(base / f"{k}.design.json"), "review": Q.load(base / f"{k}.review.json"),
-                        "check": Q.load(base / f"{k}.check.json"), "measures": measures},
+                        "check": VD.for_archive(Q.load(base / f"{k}.check.json")), "measures": measures},
             "prompt": prompt, "who": _who(d, job, run), "run": _run_facts(p, d, job, run, st, apt, run_dir),
             "job": {"id": jid, "kind": job.get("kind"), "title": job.get("title"), "summary": job.get("summary"), "state": "done"},
             "project": {"id": ref["id"], "name": ref["name"], "path": ref["path"], "path_sha256": ref["path_sha256"]},

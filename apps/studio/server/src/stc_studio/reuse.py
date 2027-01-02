@@ -194,6 +194,8 @@ def _cand_line(c: dict) -> str:
         where += ", mirrored"
     ch = c.get("check") or {}
     check = ("valid" if ch.get("valid") else "not valid") + (", meets the target line" if ch.get("target_met") else "")
+    if ch.get("valid") and ch.get("failed"):
+        check += f", lines not met: {', '.join(map(str, ch['failed']))}"
     fs = (c.get("measures") or {}).get("apartment-furniture-score")
     if isinstance(fs, dict):                       # the measure's own form: {score, every_room_complete, ...}
         fs = fs.get("score")
@@ -212,6 +214,26 @@ def _cand_line(c: dict) -> str:
     if judge:
         s += f", left to judge: {', '.join(map(str, judge))}"
     return s
+
+
+def studio_verdict(brief: dict, files, cands: list[dict]) -> None:
+    """The candidates the search calls valid and on target under the studio's own verdict (`verdict.check`: a zone that
+    misses its row, a line of the studio's own checks): one that fails it is not said to meet the target. Measured once
+    more here, and only for those candidates (the quick look shows at most a few)."""
+    from stc.floorplan import tools as TL
+    from . import verdict as VD
+    zones = zones_now()
+    rf, zl = VD.in_force(files, zones)
+    for c in cands:
+        ch = c.get("check")
+        if not isinstance(ch, dict) or not ch.get("valid") or not ch.get("target_met") or not isinstance(c.get("plan"), dict):
+            continue
+        try:
+            chk = VD.check(brief, c["plan"], files, zones, TL.run_measure(brief, c["plan"], zl, files=rf))
+        except Exception:   # noqa: BLE001  (the search's own words then stand)
+            continue
+        _valid, target, missed = VD.of(chk)
+        c["check"] = dict(ch, target_met=target, failed=list(dict.fromkeys(list(ch.get("failed") or []) + [f["id"] for f in missed])))
 
 
 def summary_text(apt: str, res: dict, rel: str) -> str:
@@ -259,6 +281,7 @@ def quick_look(p, apts: list[str] | None = None, floor: int | None = None, condi
     except ReuseError as e:
         return 2, f"REFUSED: {e}"
     from . import archive_add as AA
+    from . import candidates as C
     designs = project_designs(p)
     files = files_now(p)
     zl = zones_now()
@@ -276,6 +299,7 @@ def quick_look(p, apts: list[str] | None = None, floor: int | None = None, condi
         except Exception as e:   # noqa: BLE001
             out.append(f"{apt}: the search failed: {e}")
             continue
+        studio_verdict(PJ.apartment_brief(p, sid, apt), C.files_of(p), (res or {}).get("candidates") or [])
         dst.mkdir(parents=True, exist_ok=True)
         Q.dump(dst / "search.json", {k2: v for k2, v in (res or {}).items() if k2 != "text"})
         out.append(summary_text(apt, res or {}, f"view/reuse/{apt}-{k}"))

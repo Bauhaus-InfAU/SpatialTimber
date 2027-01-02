@@ -14,7 +14,8 @@ Per plan, in the order given:
 - the check limit of the apartment holds as for `check.py` (`apts/<apartment>/work/checks.jsonl`, the same drawing key,
   re-checking a drawing is free): a new drawing beyond the limit is measured and drawn, not checked
   (`CHECK LIMIT REACHED`);
-- the plan is measured once (`floorplan.tools.run_measure`) and from that one run checked (`check_plan`), measured
+- the plan is measured once (`floorplan.tools.run_measure`) and from that one run checked (`verdict.check`: the tools'
+  check with the studio's verdict, so the headline says "Valid, target met" only for a plan that complies), measured
   against the ticked lines (`measure_lines`) and drawn (`picture`); the check in the edit card's form
   (`edits.check_detail`, `edits.check_summary`) gives the problems in the card's words (`problem_words`);
 - written: `apts/<apartment>/work/try/<name>.json` (`studio-try@1`: the full check, the measures, the problems)
@@ -82,7 +83,8 @@ def _inside(root: Path, rel: str) -> Path | None:
 
 
 class Inputs:
-    """What every plan of the call is judged with: the apartment's brief, its four files and the zone list in force."""
+    """What every plan of the call is judged with: the apartment's brief, its four files (with the project's approved
+    checks, `verdict.job_files`) and the zone list in force."""
 
     def __init__(self, root: Path, apt: str):
         from stc.floorplan import brief as B
@@ -96,6 +98,12 @@ class Inputs:
         self.files = DF.load(self.run / "design") if (self.run / "design").is_dir() else DF.load(DF.master_dir())
         self.zones = Z.load_for(self.run, None)
         self.out = self.run / self.settings.get("work_dir", "work") / TRY_DIR
+
+    def files_for(self, stem: str) -> dict:
+        """The files one plan is judged with: an approved project check keeps its values beside the plan's own result,
+        since the plans of a call run side by side."""
+        from . import verdict as VD
+        return VD.job_files(self.root, self.files, self.out / ".checks" / stem)
 
 
 def _rel(root: Path, p: Path) -> str:
@@ -155,21 +163,26 @@ def try_plan(inp: Inputs, rel: str, plan: dict, checked: bool) -> dict:
     from stc.floorplan import tools as TL
     from . import edits as ED
     from . import problem_words as PW
+    from . import verdict as VD
     t0 = time.time()
     stem = stem_of(rel)
     inp.out.mkdir(parents=True, exist_ok=True)
-    r = TL.run_measure(inp.brief, plan, inp.zones, files=inp.files)     # judged under the job's ticked design rules (P2, P3)
+    files = inp.files_for(stem)
+    rf, zl = VD.in_force(files, inp.zones)
+    r = TL.run_measure(inp.brief, plan, zl, files=rf)     # judged under the job's ticked design rules (P2, P3)
     comp = TL.compute_measures(inp.brief, plan, r)
-    vals = HW.read(TL.measure_values(inp.brief, plan, inp.zones, run=r, comp=comp, files=inp.files), plan)
+    vals = HW.read(TL.measure_values(inp.brief, plan, zl, run=r, comp=comp, files=rf), plan)
     doc = {"format": FORMAT, "apartment": inp.apt, "plan": rel, "checked": bool(checked), "check": None, "verdict": None,
            "problems": [], "measures": TL.measure_lines(vals, inp.files), "targets": measure_targets(vals, inp.files),
            "furniture": None, "picture": None, "picture_error": None, "seconds": None}
     if checked:
-        chk = TL.check_plan(inp.brief, plan, inp.files, run=r, comp=comp)
+        chk = VD.check(inp.brief, plan, files, inp.zones, r, comp)      # the studio's own verdict, on the same run
         detail = ED.check_detail(r, chk)
-        verdict = ED.check_summary(chk, inp.files, detail)
+        verdict = ED.check_summary(chk, files, detail)
         doc.update(check=chk, verdict=verdict,
                    problems=PW.problem_lines(verdict, PW.shown_names(plan), float(inp.brief.get("grid_m") or 0.625)))
+        if verdict["valid"] is False and not doc["problems"]:       # a plan that does not parse: no line names it
+            doc["problems"] = [{"text": x.removeprefix("FAIL "), "room": None, "title": None} for x in chk.get("failures") or []]
         fu = chk.get("furniture")
         if fu:
             names = PW.room_names(plan)

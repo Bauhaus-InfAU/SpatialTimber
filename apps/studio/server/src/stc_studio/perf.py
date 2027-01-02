@@ -177,22 +177,24 @@ def cache_path(p, design: str) -> Path:
 
 def compute(p, design: str) -> dict:
     """The values document of `design` computed (on the worker) and stored in `cache/values/`, with the check of the same
-    run (`check`, `tools.check_plan`'s answer): the plan judged under its job's design files (the design rules of their
+    run (`check`, `verdict.check`'s answer): the plan judged under its job's design files (the design rules of their
     ticked lines; an older plan read through the lift), so the Check row shows the verdict of the tools in use now
     beside their values (`overlay.design_of`)."""
     from stc.floorplan import tools as TL
     from stc.floorplan import zones as Z
+    from . import verdict as VD
     f = design_files(p, design)
     brief = json.loads(Path(f["brief"]).read_text(encoding="utf-8"))
     plan = json.loads(Path(f["plan"]).read_text(encoding="utf-8"))
     key = inputs_key(f)
-    files = DF.load(f["design"])
-    zl = Z.load(f["zones"])
-    r = TL.run_measure(brief, plan, zl, files=files)
+    files = VD.job_files(Path(f["design"]).parent, DF.load(f["design"]))
+    zones = Z.load(f["zones"])
+    rf, zl = VD.in_force(files, zones)
+    r = TL.run_measure(brief, plan, zl, files=rf)
     comp = TL.compute_measures(brief, plan, r)
-    vals = TL.measure_values(brief, plan, zl, run=r, comp=comp, files=files)
+    vals = TL.measure_values(brief, plan, zl, run=r, comp=comp, files=rf)
     try:
-        chk = TL.check_plan(brief, plan, files, run=r, comp=comp)
+        chk = VD.check(brief, plan, files, zones, r, comp)
     except Exception:   # noqa: BLE001  (the values stand without the check; the Check row reads the job's)
         chk = None
     Q.dump(cache_path(p, design), {"format": CACHE_FORMAT, "design": design, "inputs": key, "values": vals, "check": chk})

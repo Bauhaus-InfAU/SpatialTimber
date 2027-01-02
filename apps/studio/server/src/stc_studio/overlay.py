@@ -453,9 +453,11 @@ def _check_summary(d: Design, files: dict | None) -> dict | None:
 
 
 def check_verdict(d: Design) -> tuple:
-    """(valid, target) of the design: its stored check's, else the checker's verdict kept in its values."""
+    """(valid, target) of the design: its stored check's (`verdict.of`: the studio's verdict), else the checker's kept
+    in its values."""
     if d.check is not None and "valid" in d.check:
-        return d.check.get("valid"), d.check.get("target")
+        from . import verdict as VD
+        return VD.of(d.check)[:2]
     vc = d.doc.get("check") if isinstance(d.doc.get("check"), dict) else {}
     return vc.get("valid"), vc.get("target")
 

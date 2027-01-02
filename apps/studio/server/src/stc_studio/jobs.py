@@ -448,12 +448,15 @@ def _measure_share(m, measure: str, key: str):
 
 def plan_summary(p, pid: str) -> dict:
     """What the sheet, the canvas and the view say about one plan: besides the review's `verdict` (null without a
-    review, DP25) the tools' check (`valid`, `target`, `check` in words) and the designing agent's `outcome`."""
+    review, DP25) the check (`valid`, `target`, `check` in words: the studio's verdict, `verdict.of`) and the designing
+    agent's `outcome`."""
+    from . import verdict as VD
     jid, apt, k = parse_proposal(pid)
     d = job_dir(p, jid) / "result" / "plans" / apt
     lay = Q.load(d / f"{k}.layout.json") or {}
     m = Q.load(d / f"{k}.measures.json")
     c = Q.load(d / f"{k}.check.json") or {}
+    valid, target, _missed = VD.of(c)
     r = Q.load(d / f"{k}.review.json") or {}
     cmp_ = Q.load(d / f"{k}.compare.json") or {}
     des = Q.load(d / f"{k}.design.json") or {}
@@ -464,10 +467,10 @@ def plan_summary(p, pid: str) -> dict:
         pass
     return {"proposal": pid, "job": jid, "apartment": apt, "letter": k, "concept": lay.get("concept"),
             "concept_codes": W.codes_of(W.concept(lay.get("concept"))),
-            "adapted_from": lay.get("adapted_from"), "valid": c.get("valid"), "target": c.get("target"), "furniture_score": fs,
+            "adapted_from": lay.get("adapted_from"), "valid": valid, "target": target, "furniture_score": fs,
             "dark_share": _measure_share(m, "daylight-depth", "dark_share"), "hall_share": _measure_share(m, "hall-share", "share"),
-            "verdict": r.get("verdict"), "reviewed": bool(r), "check": check_words(c.get("valid"), c.get("target")),
-            "check_code": T.message_of(check_words(c.get("valid"), c.get("target"))),
+            "verdict": r.get("verdict"), "reviewed": bool(r), "check": check_words(valid, target),
+            "check_code": T.message_of(check_words(valid, target)),
             "outcome": des.get("outcome") if isinstance(des, dict) else None,
             "lines_differ": cmp_.get("n_differ"), "measured": m is not None,
             "picture": f"plans/{apt}/{k}.png" if (d / f"{k}.png").is_file() else None,
@@ -503,14 +506,16 @@ def _criteria_names(job_d: Path) -> dict:
 def unmet_lines(job_d: Path, check: dict | None, src) -> list[dict] | None:
     """D3 round 3 (GL-A, Generated.dc.html): the criteria lines of the brief a plan does not meet, `[{id, name}]`,
     heaviest first (the layout generator's weights, `stc.floorplan.generated_rank.weight`; then the check's order): the
-    lines of its check file (`criteria`, verdict "not met") with, for a layout of the layout generator, the lines its
-    `source.broken` names. [] when every line is met; None when the plan was never checked and names none broken."""
+    failed lines of its check file (`verdict.failed_of`: the criteria lines not met, and a zone that misses its row,
+    named by its type) with, for a layout of the layout generator, the lines its `source.broken` names. [] when every line
+    is met; None when the plan was never checked and names none broken."""
     broken = [x for x in ((src or {}).get("broken") or []) if isinstance(x, str)] if (src or {}).get("kind") == "generated" else []
     if not isinstance(check, dict) and not broken:
         return None
-    ids = [l.get("id") for l in ((check or {}).get("lines") or [])
-           if isinstance(l, dict) and l.get("file") == "criteria" and l.get("verdict") == "not met" and l.get("id")]
-    ids = list(dict.fromkeys(ids + broken))
+    from . import verdict as VD
+    missed = VD.failed_of(check)
+    zones = {f["id"]: f["title"] for f in missed if f.get("title")}
+    ids = list(dict.fromkeys([f["id"] for f in missed] + broken))
     try:
         from stc.floorplan import generated_rank as RK
         ids = [x for x in ids if x not in RK.AGGREGATES]
@@ -519,7 +524,7 @@ def unmet_lines(job_d: Path, check: dict | None, src) -> list[dict] | None:
     except ImportError:
         pass
     names = _criteria_names(job_d) if ids else {}
-    return [{"id": x, "name": names.get(x) or x} for x in ids]
+    return [{"id": x, "name": names.get(x) or zones.get(x) or x} for x in ids]
 
 
 def source_view(src) -> dict | None:
