@@ -1,6 +1,6 @@
 // The marks every step draws alike on the plan (R45, H302): the grid under the plan and the building's overall length
 // and depth on each floor of the stack. Building and Floor (her canvas, ui/BuildingCanvas.tsx) and Apartments and Walls
-// (ui/DesignCanvas.tsx) both call this module, and both draw the existing roof with its dimensions and the north arrow
+// (ui/DesignCanvas.tsx) both call this module, and both draw the existing roof with its dimensions
 // through site/RoofGuide.tsx, so going from one step to the next changes the content of the plan, never the look or the
 // place of the grid or of the dimensions (R25). The dimensions' look is one (ui/CanvasMarks.tsx DimSvg, studio/dims.ts
 // DIM_PX, the colours `--plan-dim-*` of styles/studio.css): her canvas's (apartment-mix-app Canvas.tsx BuildingDims:

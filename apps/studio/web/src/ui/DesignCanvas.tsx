@@ -1500,7 +1500,7 @@ function DesignCanvasDrawn({
         />
         {/* her floor captions in the language shown (hers are hidden): the floors she draws, cut as her drawing is */}
         <FloorTags transform={transform} shapes={building.shapes} floors={building.program.floors} layouts={herLayouts} clip={floor && band && floor.rolling ? (clipStyle!.clipPath as string) : null} hide={floor && band ? (i) => !floor.rolling && !shownSet!.has(i) : undefined} />
-        {/* the existing roof, its dimensions and the north arrow, as in Building and Floor (R45, H302) */}
+        {/* the existing roof and its dimensions, as in Building and Floor (R45, H302) */}
         {building.site && <RoofGuide site={building.site} transform={camera} />}
         <svg className="sd-overlay" viewBox={vb.join(" ")} aria-hidden="true" style={clipStyle} data-level={detail}>
           <WallsContext.Provider value={wallsCtx}>
