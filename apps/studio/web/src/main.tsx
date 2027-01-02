@@ -32,13 +32,26 @@ import "./styles/panels.css";   // D3 round 2: the Design Brief and Performance 
 import "./styles/caution.css";   // 2026-12-15: the studio's lines in ui's caution colour (an outline too large, storeys over 5)
 import { applyTheme as uiApplyTheme } from "@spatialtimber/ui";
 import { applyTheme, readTheme } from "./studio/theme";
+import { reportHoldUrl } from "./studio/urls";
 import { Root } from "./ui/Root";
 
 applyTheme(readTheme());
 uiApplyTheme(readTheme());   // the shared header's own key holds the studio's theme too (request Q4)
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <Root />
-  </StrictMode>,
-);
+// two pages beside the studio, for the report's PDF (report/PrintPage.tsx): the sheets alone, which the server's Edge prints, and
+// what a new tab shows until the file is there. The first asks at once for the picture that holds its loading.
+const asked = new URLSearchParams(window.location.search);
+const report = asked.get("report"), id = asked.get("id") ?? "";
+if (report === "print") {
+  new Image().src = reportHoldUrl(id);
+  applyTheme("light");
+}
+const root = createRoot(document.getElementById("root")!);
+if (report === "print" || report === "wait")
+  void import("./report/PrintPage").then(({ PrintPage, WaitPage }) => root.render(report === "print" ? <PrintPage id={id} /> : <WaitPage />));
+else
+  root.render(
+    <StrictMode>
+      <Root />
+    </StrictMode>,
+  );

@@ -60,5 +60,5 @@ test("every checkbox of the page is the package's switch (st-toggle: the input, 
   // D3 round 2: the Mix tab's switch (Different mix per floor) is now the package's MixEditor's own st-toggle (ui/src/mixEditor.tsx)
   // 2026-12-15: nine since the old inputs rail went with its own switch; ten with Floor's "Same plan on every floor";
   // eleven with the compliance card's "Show on the plan" (ui/ComplianceCard.tsx)
-  assert.equal(n, 11, "the page's eleven checkboxes");
+  assert.equal(n, 12, "the page's twelve checkboxes (the report's sheets the last)");
 });

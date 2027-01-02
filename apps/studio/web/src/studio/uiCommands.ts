@@ -296,7 +296,8 @@ export const briefSectionOf = (s: UiSection): "building" | "mix" | "criteria" | 
  *  and what a value is. */
 export type ScreenMeasure = { id: string; name: string; lo?: number; hi?: number; unit?: string };
 export type Screen = {
-  view: UiView;
+  /** null while the page shows a view the studio agent does not open (the report) */
+  view: UiView | null;
   floor: number | "all" | null;
   floors: number;
   zoom: UiLevel | null;
