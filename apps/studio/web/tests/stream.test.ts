@@ -5,8 +5,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { STREAM, E0, N0, blank, buildingOfTriangle, cellDistance, cellOf, cellsAround, groundBoxesAround, parseBatch, parseCell } from "../src/site/stream";
+import * as ST from "../src/site/stream";
+import { STREAM, blank, buildingOfTriangle, parseBatch, parseCell } from "../src/site/stream";
+import { CITIES } from "../src/site/sites";
 import { FOG } from "../src/site/look3d";
+
+// the origin of the scene is given to each (site/sites.ts): here Berlin's, as the fixture was built; two cities side by
+// side: tests/cities.test.ts
+const B = CITIES.berlin.origin, E0 = B.e0, N0 = B.n0;
+const cellOf = (x: number, z: number) => ST.cellOf(B, x, z);
+const cellsAround = (x: number, z: number, tiles: ReadonlySet<string>) => ST.cellsAround(B, x, z, tiles);
+const groundBoxesAround = (x: number, z: number) => ST.groundBoxesAround(B, x, z);
+const cellDistance = (cell: string, x: number, z: number) => ST.cellDistance(B, cell, x, z);
 
 const at = (e: number, n: number) => ({ x: e - E0, z: -(n - N0) });
 const all = (from: [number, number], to: [number, number]) => {

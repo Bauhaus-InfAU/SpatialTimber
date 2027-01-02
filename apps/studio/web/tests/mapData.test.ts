@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { noMatchWords, previewLine } from "../src/site/mapData";
-import { searchBerlin } from "../src/site/addresses";
+import { searchCities } from "../src/site/addresses";
 
 const WORDS = "Map data: a preview of the site's surroundings (1 x 1 km, 2026-12-15). All of Berlin: see setup/README.md.";
 
@@ -24,9 +24,9 @@ test("the search carries the server's note through", async () => {
   const real = globalThis.fetch;
   try {
     globalThis.fetch = (async () => new Response(JSON.stringify({ q: "Unter den Linden", addresses: [], note: "outside" }), { status: 200 })) as typeof fetch;
-    assert.deepEqual(await searchBerlin("Unter den Linden"), { addresses: [], error: null, note: "outside" });
+    assert.deepEqual(await searchCities("Unter den Linden", "berlin", false), { addresses: [], error: null, note: "outside" });
     globalThis.fetch = (async () => new Response(JSON.stringify({ addresses: [{ a: "Damerowstraße 53", x: 1, z: 2 }] }), { status: 200 })) as typeof fetch;
-    const r = await searchBerlin("Damerow");
+    const r = await searchCities("Damerow", "berlin", false);
     assert.equal(r.note, null);
     assert.equal(r.addresses[0].b, null);
   } finally {

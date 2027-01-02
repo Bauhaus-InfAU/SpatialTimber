@@ -1,9 +1,12 @@
 // The address search of the Building step (H290; DESIGN.md 5.13 b; IN80, IN81): the addresses of a site's buildings
 // (public/sites/<site>/addresses.json, made by tools/site_addresses.py from ALKIS, dl-de/zero-2.0) and the match of
-// what is typed against them. No three.js and no React here.
+// what is typed against them; and the server's search over the cities it offers. No three.js and no React here.
+import { isCity } from "./sites";
+import type { CityId } from "./sites";
 
-/** One address: street and house number, a point inside its footprint (scene metres), the mesh of the site model. */
-export type Address = { a: string; s: string; n: string; x: number; z: number; b: string | null };
+/** One address: street and house number, a point inside its footprint (metres of its city's scene), the mesh of the site
+ *  model, and its city (the block's own file names none: its site's). */
+export type Address = { a: string; s: string; n: string; x: number; z: number; b: string | null; city?: CityId };
 export type AddressFile = { format: string; site: string; licence: string; addresses: Address[] };
 
 /** Lower case, umlauts and sharp s spelled out, "str." and "strasse" as one word, spaces folded. */
@@ -73,25 +76,33 @@ export async function loadAddresses(url: string): Promise<Address[]> {
   }
 }
 
-/** The addresses of all of Berlin that match (R29): the server's `site_search` over the ALKIS index (the page holds
- *  only its own block's addresses; the whole city's, 380,435 of them, stay on the server). They carry no building yet
- *  (`b` null): the buildings around them are loaded when one is chosen (src/site/area.ts). An empty list when the
- *  server has no index (it says why in `error`). */
-export async function searchBerlin(query: string, signal?: AbortSignal): Promise<{ addresses: Address[]; error: string | null; note: string | null }> {
+/** The addresses of a whole city that match (R29): the server's `site_search` over its index (the page holds only its own
+ *  block's addresses; the whole city's, 380,435 of them in Berlin, stay on the server). `all`: of every city offered, those
+ *  of `city`, the one in use, first. They carry no building yet (`b` null): the buildings around them are loaded when one is
+ *  chosen (src/site/area.ts). An empty list when the server has no index (it says why in `error`). */
+export async function searchCities(query: string, city: CityId, all: boolean, signal?: AbortSignal): Promise<{ addresses: Address[]; error: string | null; note: string | null }> {
   try {
-    const r = await fetch(`/api/studio/site_search?q=${encodeURIComponent(query)}`, { signal });
+    const r = await fetch(`/api/studio/site_search?q=${encodeURIComponent(query)}${all ? `&city=all&first=${city}` : `&city=${city}`}`, { signal });
     if (!r.ok) return { addresses: [], error: `HTTP ${r.status}`, note: null };
     // 2026-12-15: `note` on the preview map data, when nothing in its area matches (src/site/mapData.ts)
     const d = (await r.json()) as { addresses?: Address[]; error?: string; note?: string };
-    return { addresses: (d.addresses ?? []).map((a) => ({ ...a, b: null })), error: d.error ?? null, note: d.note ?? null };
+    return { addresses: (d.addresses ?? []).map((a) => ({ ...a, b: null, city: isCity(a.city) ? a.city : city })), error: d.error ?? null, note: d.note ?? null };
   } catch (e) {
     return { addresses: [], error: (e as Error).name === "AbortError" ? null : String(e), note: null };
   }
 }
 
-/** The list the search shows: the block's own matches first (they have their building), then the city's, without
- *  the addresses the block already offers. */
-export function mergeMatches(local: readonly Address[], city: readonly Address[], max = 8): Address[] {
-  const seen = new Set(local.map((a) => a.a));
-  return [...local, ...city.filter((a) => !seen.has(a.a))].slice(0, max);
+/** The places kept in the list for the other cities when the city in use fills it alone. */
+export const OTHER_CITIES = 3;
+/** The list the search shows: the block's own matches first (they have their building), then the server's, without
+ *  the addresses the block already offers. With `first`, the city in use: its matches stand before those of the other
+ *  cities, which keep up to `OTHER_CITIES` places, so a street of both cities is found in both. */
+export function mergeMatches(local: readonly Address[], city: readonly Address[], max = 8, first?: CityId): Address[] {
+  const key = (a: Address) => `${a.city ?? first ?? ""}|${a.a}`;
+  const seen = new Set(local.map(key));
+  const all = [...local, ...city.filter((a) => !seen.has(key(a)))];
+  const others = first ? all.filter((a) => (a.city ?? first) !== first) : [];
+  if (!others.length) return all.slice(0, max);
+  const mine = all.filter((a) => (a.city ?? first) === first).slice(0, max - Math.min(others.length, OTHER_CITIES));
+  return [...mine, ...others.slice(0, max - mine.length)];
 }

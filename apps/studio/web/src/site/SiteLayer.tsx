@@ -2,7 +2,7 @@
 // code and packages are loaded only on the first switch to 3D (React.lazy; tests/bundle3d.test.ts) and which then stays
 // mounted. A pick in 3D writes the site into the building inputs (src/site/apply.ts) and turns the view to the plan.
 // The view rule of R25 holds: changing steps does not move the camera (the state lives here and in SiteScene's memory).
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import type { Building } from "../ui/useBuilding";
 import type { BuildingInputs } from "../building/model";
 import type { ViewerTransform } from "../building/herCanvas";
@@ -10,7 +10,10 @@ import { pickedWords, viewOfSite, withSite } from "./apply";
 import type { P2, SiteRef } from "./plan";
 import type { SiteMode } from "./SiteScene";
 import { storeysStep } from "../studio/buildingLayers";
-import { siteById } from "./sites";
+import { siteById, siteOfCity } from "./sites";
+import type { CityId } from "./sites";
+import { defaultCity, homeIn, useCities } from "./mapData";
+import { postHome } from "./searchBus";
 import { useStoreys } from "./storeysData";
 import type { Step } from "../studio/steps";
 import { textsIn, useLang } from "@spatialtimber/ui/lang";
@@ -23,17 +26,18 @@ const SiteScene = lazy(load3d);
 /** H370: the 3D view's code, the site model and the index of the streamed city fetched while the page is idle after a
  *  project opened, so "Pick another building" (or the 3D switch) does not wait for them: on a busy start the page's other
  *  calls fill the browser's six connections to the server, and the 3D view's files waited behind them (a blank view for
- *  up to a minute on v48). Once per page. */
-let prefetched = false;
+ *  up to a minute on v48). Once per page and site. */
+const prefetched = new Set<string>();
 export function prefetch3d(siteId?: string | null): void {
-  if (prefetched || typeof window === "undefined") return;
-  prefetched = true;
-  void load3d().then((m) => m.preload3d(siteById(siteId).model), () => { prefetched = false; });
+  const site = siteById(siteId);
+  if (prefetched.has(site.id) || typeof window === "undefined") return;
+  prefetched.add(site.id);
+  void load3d().then((m) => m.preload3d(site), () => { prefetched.delete(site.id); });
 }
 /** `prefetch3d` once the page has been idle for a moment after `ready` turned true. */
 export function usePrefetch3d(ready: boolean, siteId?: string | null): void {
   useEffect(() => {
-    if (!ready || prefetched) return;
+    if (!ready || prefetched.has(siteById(siteId).id)) return;
     const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
     let idle = 0;
     const t = window.setTimeout(() => {
@@ -57,9 +61,13 @@ export function useSiteView(key: string, start3d: boolean) {
   const [mode, setMode] = useState<SiteMode>(start3d ? "search" : "focus");
   // the tool list's Grid: a counter the scene watches
   const [gridAsk, setGridAsk] = useState(0);
+  // the city looked at in 3D instead of the building's own (the tab's choice, or an address of another city), while
+  // another building is looked for; null: the city of the building in use, which stays in use until another is picked
+  const [city, setCity] = useState<CityId | null>(null);
   useEffect(() => {
     setWant(start3d ? "3d" : "2d");
     setMode(start3d ? "search" : "focus");
+    setCity(null);
     if (start3d) setMounted(true);
     // only when the project or version changes
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -70,10 +78,18 @@ export function useSiteView(key: string, start3d: boolean) {
   /** "Find another building": the city in 3D with the search */
   const search = () => { setMode("search"); show("3d"); };
   /** back to the building in use: the plan (after a pick, or "Back to it") */
-  const focus = () => { setMode("focus"); show("2d"); };
+  const focus = () => { setCity(null); setMode("focus"); show("2d"); };
   /** the grid placed on the roof again, in 3D */
-  const grid = () => { setMode("focus"); show("3d"); setGridAsk((n) => n + 1); };
-  return { want, shown, setShown, mounted, show, mode, search, focus, grid, gridAsk };
+  const grid = () => { setCity(null); setMode("focus"); show("3d"); setGridAsk((n) => n + 1); };
+  /** another city in 3D, in search; `home`: no building is picked there, so its view opens at the city's home. Null: the
+   *  building's own city again. */
+  const lookAt = (c: CityId | null, home = false) => {
+    setCity(c);
+    if (c === null) return;
+    if (home) postHome(c);
+    search();
+  };
+  return { want, shown, setShown, mounted, show, mode, search, focus, grid, gridAsk, city, lookAt };
 }
 export type SiteView = ReturnType<typeof useSiteView>;
 
@@ -106,11 +122,20 @@ export type Site3DProps = {
   /** Design Brief > Building is being set up (outline, cores or supports open): the building in use stays in the clay
    *  pick, also where an extension stands */
   editing?: boolean;
+  /** the city looked at instead of the building's own (useSiteView `city`) */
+  city?: CityId | null;
 };
 
-export function Site3D({ building, view, want, locked, onChange, onShown, mode, gridAsk = 0, onFind, onKeep, step, onLand, citySite = null, design = null, editing = false }: Site3DProps) {
+export function Site3D({ building, view, want, locked, onChange, onShown, mode, gridAsk = 0, onFind, onKeep, step, onLand, citySite = null, design = null, editing = false, city = null }: Site3DProps) {
   useLang();      // drawn again when the language changes
   const site = building.site ?? citySite ?? null;
+  // the scene of one city: another city is another scene (`key`), so nothing of the one before stays in it. A building in
+  // use in another city is not in this scene; it stays the building in use until another is picked.
+  const cities = useCities();
+  const def = city ? siteOfCity(city) : site ? siteById(site.id) : siteOfCity(defaultCity(cities));
+  const here = site && siteById(site.id).city.id === def.city.id ? site : null;
+  const stood = useRef(false);
+  useEffect(() => { stood.current = true; }, []);
   const shapes = building.shapes;
   const contours = useMemo(() => shapes.filter((k) => k.kind === "contour").map((c) => c.points.map((p) => [p.x, p.y] as P2)), [shapes]);
   const published = useStoreys(want === "3d");
@@ -126,7 +151,7 @@ export function Site3D({ building, view, want, locked, onChange, onShown, mode, 
   return (
     <Suspense fallback={<div className="ss-layer loading"><div className="ss-hint">{textsIn(SITE).loading3d}</div></div>}>
       <SiteScene
-        site={siteById(site?.id)} picked={site} contours={contours} locked={locked} want={want} view={view} onPick={onPick} onShown={onShown ?? (() => undefined)}
+        key={def.id} site={def} picked={here} home={homeIn(cities, def.city.id)} resume={stood.current} contours={contours} locked={locked} want={want} view={view} onPick={onPick} onShown={onShown ?? (() => undefined)}
         mode={mode ?? (site ? "focus" : "search")} gridAsk={gridAsk} onFind={onFind ?? (() => undefined)} onKeep={onKeep ?? (() => undefined)}
         storeys={storeys} step={storeyStep} storeyH={building.storeyHeight ?? 2.8} onLand={onLand} editing={editing}
       />
@@ -154,6 +179,7 @@ export function SiteLayer({ v, s, onPicked, step, citySite = null, design = null
       citySite={citySite}
       design={design}
       editing={editing}
+      city={v.city}
       onLand={s.setTransform}
       onChange={(next, view, words) => {
         s.setBuilding(() => next, () => {

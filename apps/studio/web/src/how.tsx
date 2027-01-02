@@ -15,13 +15,15 @@ import { studioLinks } from "./links";
 import { EXAMPLE as E } from "./howExample";
 import { FigApartment, FigBuilding, FigFloors, FigInteriors, FigMix, FigSite, FigWalls, IO_PICTURES } from "./howFigures";
 import { HOW } from "./texts/how";
+import type { CityId } from "./site/sites";
 
 const S = E.structure;
 const pct = (a: number, b: number) => Math.round((100 * a) / b);
 const PAPER = "Rooftop Chess";   // not-text: how the studio's own paper is found among ui's links
 
-/** The seven stages of one Run on the example, from the roof to the walls, in language `l`. */
-export function studioStages(l: Lang): HowStage[] {
+/** The seven stages of one Run on the example, from the roof to the walls, in language `l`; `cities`: those the site picker
+ *  offers (site/mapData.ts). */
+export function studioStages(l: Lang, cities: readonly CityId[] = ["berlin"]): HowStage[] {
   const t = textsIn(HOW, l);
   const src = E.sources["F2-03"];
   return [
@@ -29,7 +31,7 @@ export function studioStages(l: Lang): HowStage[] {
       title: t.s1Title,
       by: "You",
       figure: <FigSite />,
-      text: t.s1Text(E.roofHeight),
+      text: t.s1Text(E.roofHeight, cities),
       steps: [t.s1Step1, t.s1Step2, t.s1Step3],
       measured: [
         { label: t.baseHeight, value: t.metres1(E.roofHeight) },
@@ -108,8 +110,8 @@ export function studioStages(l: Lang): HowStage[] {
   ];
 }
 
-/** The page in language `l`. */
-export function studioHow(l: Lang): HowPage {
+/** The page in language `l`, for the cities offered. */
+export function studioHow(l: Lang, cities: readonly CityId[] = ["berlin"]): HowPage {
   const t = textsIn(HOW, l);
   return {
     headline: t.headline,
@@ -142,7 +144,7 @@ export function studioHow(l: Lang): HowPage {
         body: (
           <>
             <HowText>{t.runIntro}</HowText>
-            <Walkthrough stages={studioStages(l)} />
+            <Walkthrough stages={studioStages(l, cities)} />
           </>
         ),
       },
@@ -207,7 +209,7 @@ export function studioHow(l: Lang): HowPage {
         body: (
           <CannotDo items={[
             { title: t.limSlab, text: t.limSlabText },
-            { title: t.limBerlin, text: t.limBerlinText },
+            { title: t.limCities(cities), text: t.limCitiesText(cities.length) },
             { title: t.limEmpty, text: t.limEmptyText },
             { title: t.limProof, text: t.limProofText },
             { title: t.limHeight, text: t.limHeightText },

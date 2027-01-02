@@ -8,6 +8,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ViewerTransform } from "../building/herCanvas";
 import type { SiteRef } from "./plan";
+import { cityOfSite } from "./sites";
+import { creditClass } from "./mapData";
 import { fetchGround, groundPaths, screenTurnDeg, withoutPicked } from "./ground";
 import { GroundRenderer } from "./groundRender";
 import { NO_KEEP_OUT } from "./ground";
@@ -85,17 +87,17 @@ export function GroundMap({ site, transform, hidden: hiddenAsked = false, keepOu
   return <canvas ref={ref} className="gm-map" aria-hidden="true" style={opacity < 1 ? { opacity: Math.max(0, opacity) } : undefined} />;
 }
 
-/** The site's ground as the page has it (one request per box, shared: `fetchGround`), or why there is none. */
+/** The site's ground as the page has it, in the city the building stands in (one request per box, shared: `fetchGround`), or why there is none. */
 function useGround(site: SiteRef): { data: GroundData | null; failed: string | null } {
   const [data, setData] = useState<GroundData | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const { x, z } = site.anchor;
+  const { x, z } = site.anchor, city = cityOfSite(site.id);
   useEffect(() => {
     let live = true;
     setFailed(null);
-    fetchGround(x, z).then((d) => { if (live) setData(d); }, (e: unknown) => { if (live) setFailed(String((e as Error)?.message ?? e)); });
+    fetchGround(city, x, z).then((d) => { if (live) setData(d); }, (e: unknown) => { if (live) setFailed(String((e as Error)?.message ?? e)); });
     return () => { live = false; };
-  }, [x, z]);
+  }, [city, x, z]);
   return { data, failed };
 }
 
@@ -107,10 +109,11 @@ export function GroundCredit({ site }: { site: SiteRef }) {
   // the message's sentences stand side by side, a space between them (`ground.missing_words`)
   const note = failed ? t.noMap(failed) : data?.message ? said(data.message, data.message_codes, lang, " ") : null;
   if (!note && !data) return null;
+  const credit = data ? said(data.licence, data.licence_codes, lang) : "";
   return (
     <span className="gm-foot">
       {note && <span className="gm-note" role="status">{note}</span>}
-      {data && <span className="gm-credit">{said(data.licence, data.licence_codes, lang)}</span>}
+      {data && <span className={creditClass("gm-credit", credit)}>{credit}</span>}
     </span>
   );
 }

@@ -22,6 +22,7 @@ import type { Shown } from "../studio/stages";
 import { typeColour } from "../studio/settings";
 import { BriefFile, fileSummary, fileTouched } from "./BriefPanel";
 import { BuildingTab, versionLine } from "./BuildingTab";
+import type { BuildingTabProps } from "./BuildingTab";
 import type { Layer } from "../studio/buildingLayers";
 import { MixTab, programmeSummary } from "./MixTab";
 import type { Building } from "./useBuilding";
@@ -39,7 +40,7 @@ const isSection = (t: BriefTab): t is BriefSection => (BRIEF_SECTIONS as readonl
 export const briefPanelTitle = (): string => textsIn(BRIEF).panelTitle;
 
 /** The Building section's own wiring (IN88): the version changed but not used yet, its count ("3/5"), the search. */
-export type BuildingTabWiring = { changed: { version: string; from: string } | null; count: string; onFind: () => void; onSearch?: () => void; onGrid: () => void; layer?: Layer | null; onLayer?: (l: Layer | null) => void; facts?: { hasSubdivision: boolean; nextVersion: string | null } };
+export type BuildingTabWiring = { changed: { version: string; from: string } | null; count: string; onFind: () => void; onSearch?: () => void; city?: BuildingTabProps["city"]; onCity?: BuildingTabProps["onCity"]; onGrid: () => void; layer?: Layer | null; onLayer?: (l: Layer | null) => void; facts?: { hasSubdivision: boolean; nextVersion: string | null } };
 
 /** A section's summary with the changed mark before it, while the studio agent changed a line in it. */
 const marked = (changed: boolean, words: ReactNode, title: string): ReactNode => (changed ? <><ChangedDot title={title} /> {words}</> : words);
@@ -110,7 +111,7 @@ export function DesignBrief({ b, building, shown, buildings, onChangeBuilding, t
       )}
       <div ref={(el) => { refs.current.building = el; }} data-section="building">
         <Section title={t.building} fold {...sec("building")} summary={[site?.address, t.setOf(set, total)].filter(Boolean).join(" · ")}>
-          <BuildingTab s={building} onFind={find(bt.onFind)} onSearch={bt.onSearch ? find(bt.onSearch) : undefined} layer={bt.layer} onLayer={bt.onLayer} facts={bt.facts} siteOpen={siteOpen} onSiteOpen={setSiteOpen} />
+          <BuildingTab s={building} onFind={find(bt.onFind)} onSearch={bt.onSearch ? find(bt.onSearch) : undefined} city={bt.city} onCity={bt.onCity} layer={bt.layer} onLayer={bt.onLayer} facts={bt.facts} siteOpen={siteOpen} onSiteOpen={setSiteOpen} />
         </Section>
       </div>
       <div ref={(el) => { refs.current.mix = el; }} data-section="mix">

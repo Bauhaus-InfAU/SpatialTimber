@@ -7,6 +7,8 @@
 /* H370: the pill reads in both themes (it was light grey text on a white pill in the dark theme) */
 .ss-hint { position: absolute; left: 50%; bottom: var(--ss-foot, 86px); transform: translateX(-50%); max-width: calc(100% - 40px); background: rgba(var(--sn-glass2-rgb), .94); backdrop-filter: blur(8px); border: 1px solid var(--st-hair); border-radius: var(--st-r-pill); box-shadow: var(--st-shadow-float); padding: 6px 14px; font-size: 12.5px; color: var(--st-ink); pointer-events: none; text-align: center; }
 .ss-credit { position: absolute; right: 10px; bottom: 6px; font: 400 9.5px var(--st-mono); color: var(--st-gray); pointer-events: none; }
+/* a credit of two sentences that does not fit on one line (site/mapData.ts creditClass): two lines under the chat bar */
+.ss-credit.long { left: 10px; bottom: 2px; font-size: 9px; line-height: 10px; text-align: right; }
 .ss-roof { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .ss-roof polygon { fill: none; stroke: var(--st-gray); stroke-width: 1.5px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 .ss-north { position: absolute; right: 18px; bottom: 18px; width: 40px; height: 40px; pointer-events: none; z-index: 1; }

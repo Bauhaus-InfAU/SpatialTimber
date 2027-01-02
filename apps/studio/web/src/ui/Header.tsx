@@ -4,6 +4,7 @@ import { AppHeader, useLang, useTexts } from "@spatialtimber/ui";
 import type { LockButtonProps } from "@spatialtimber/ui";
 import { FRAME } from "../texts/frame";
 import { studioHow } from "../how";
+import { offeredIds, useCities } from "../site/mapData";
 import { STUDIO_LINKS } from "../links";
 import type { Theme } from "../studio/theme";
 // The top line: the shared header of the demo apps (@spatialtimber/ui AppHeader, header B; request Q4) holding the
@@ -53,9 +54,11 @@ export const Header = memo(HeaderBar);
 /** `lock`: the chat's lock (ui's LockButton, after About), there only while a PIN is set (ui/useChatLock.ts). */
 function HeaderBar({ name, folder, onNew, onOpen, theme, onStartOver, startOverAsk, lock }: { name: string | null; folder: string | null; onNew: () => void; onOpen: () => void; theme?: Theme; onStartOver?: () => void; startOverAsk?: string; lock?: LockButtonProps }) {
   const t = useTexts(FRAME);
-  // How it works is one document per language (ui rule 31): the one of the language shown, built once per language
+  // How it works is one document per language (ui rule 31): the one of the language shown, built once per language (and
+  // again when the server has named the cities it offers)
   const lang = useLang();
-  const how = useMemo(() => studioHow(lang), [lang]);
+  const cities = useCities();
+  const how = useMemo(() => studioHow(lang, offeredIds(cities)), [lang, cities]);
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     if (!menu) return;

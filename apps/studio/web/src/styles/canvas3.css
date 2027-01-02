@@ -24,6 +24,9 @@
 .sn-credit { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); width: min(900px, calc(100% - 32px)); z-index: 26; display: flex; justify-content: center; pointer-events: none; }
 .sn-credit .gm-foot { flex-direction: row; align-items: baseline; justify-content: center; gap: 10px; margin: 0; max-width: 100%; overflow: hidden; }
 .sn-credit .gm-credit, .sn-credit .gm-note { font: 400 9px/11px var(--st-mono); color: var(--st-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* a long credit in two lines, nothing of it cut off (site/mapData.ts creditClass) */
+.sn-credit:has(.gm-credit.long) { bottom: 2px; }
+.sn-credit .gm-credit.long { white-space: normal; line-height: 10px; text-align: center; }
 
 /* Select, Comment and full screen stay top right at every width (no move to the foot on a narrow window) */
 .sn-work .sd-toolbar { top: 14px; bottom: auto; right: 16px; left: auto; transform: none; }
