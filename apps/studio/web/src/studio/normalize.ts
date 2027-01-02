@@ -17,6 +17,7 @@ import { uiCardOf } from "./uiCommands";
 import { changeCardOf, changeGroupOf } from "./changeCommands";
 import type { ChangeCard, ChangeGroup } from "./changeCommands";
 import { complianceOf } from "./compliance";
+import type { Code } from "../texts/server";
 import type { ComplianceCard } from "./compliance";
 import type { UiCard } from "./uiCommands";
 import type { SettingsCard } from "./settings";
@@ -37,6 +38,9 @@ export function pictureUrl(folder: string, v: unknown, job?: string | null): str
   return null;
 }
 
+/** The codes beside a sentence of a card (texts/server.ts `said`), or nothing. */
+const codeOf = (x: unknown): readonly Code[] | undefined => (Array.isArray(x) && x.length ? (x as Code[]) : undefined);
+
 export function normCard(raw: unknown, folder: string): OptionCard | null {
   const c = obj(raw);
   if (!c) return null;
@@ -49,11 +53,12 @@ export function normCard(raw: unknown, folder: string): OptionCard | null {
     const o = obj(x) ?? {};
     const key = String(o.key ?? "");
     const picture = str(o.picture_url) ?? pictureUrl(folder, o.picture, job) ?? (o.picture === true ? cardPictureUrl(folder, id, key) : null);
-    return { key, title: String(o.title ?? key), text: str(o.text), picture };
+    return { key, title: String(o.title ?? key), text: str(o.text), picture, title_code: codeOf(o.title_code), text_code: codeOf(o.text_code) };
   });
   return {
     id,
     question: String(c.question ?? ""),
+    question_code: codeOf(c.question_code),
     options,
     about: (obj(c.about) as OptionCard["about"]) ?? null,
     job,

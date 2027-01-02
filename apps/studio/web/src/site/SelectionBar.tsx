@@ -157,7 +157,7 @@ export function SelectionBar({ s, transform, onFind, onGrid }: { s: Building; tr
         <div ref={barRef} className="bt-selbar" role="toolbar" aria-label={t.barAria(f.title)} style={{ left: pos.left, top: pos.top }} onPointerDown={(e) => e.stopPropagation()}>
           <b>{f.title}</b>
           {f.core && (
-            <select className="st-select" value={f.core.coreType ?? "stair-wrap"} aria-label={t.typeOf(f.core.name)} onChange={(e) => s.setCoreType(f.core!.id, e.target.value as CoreTypeId)}>
+            <select className="st-select" value={f.core.coreType ?? "stair-wrap"} aria-label={t.typeOf(textsIn(SITE).coreName(f.core.name))} onChange={(e) => s.setCoreType(f.core!.id, e.target.value as CoreTypeId)}>
               {CORE_TYPES.map((ct) => <option key={ct.id} value={ct.id}>{t.coreTypeOption(ct.id, ct.label)}</option>)}
             </select>
           )}

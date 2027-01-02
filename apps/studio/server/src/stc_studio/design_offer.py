@@ -14,7 +14,10 @@ under the proposal in the chat as an option card (`cards`, id `<job>-offer`) wit
 
 Nothing is designed before the architect answered, except: no apartment has a fitting interior (the card is not shown; the job
 card says so and its Confirm starts the design), or their message already asked for a new design in words (`SKIP_RE`:
-"design a new one", "do not use the archive", ...): the look is skipped and the job card says why.
+"design a new one", "do not use the archive", ...): the look is skipped and the job card says why. Nor is the archive
+asked when the message wants something particular of the design (`wish_words`: "with a loggia", "a larger bath"): the
+search knows an apartment's shape and the project's criteria, not such a wish, so its answer would be another design than
+the one asked for (the project lead, 2027-01-02).
 
 The five-hour usage meter (`usage`): the newest Claude Code stream of this project (the studio agent's turns, the
 jobs' agents) read as the archive batch reads it (`recording.claude_meters`); above `WARN_PCT` the offer says
@@ -38,6 +41,7 @@ from pathlib import Path
 
 from . import jobs as J
 from . import queue as Q
+from . import texts as T
 
 FORMAT = "stc-studio-design-offer@1"
 OFFER = "offer.json"
@@ -50,6 +54,21 @@ SKIP_RE = re.compile(r"\b(design(ed)?\s+(a\s+|some\s+|two\s+|three\s+)?(brand\s+
                      r"|new\s+(designs?|interiors?|layouts?|plans?)\s+(only|please)"
                      r"|(do\s*not|don'?t|never|no\s+need\s+to)\s+(use|take|look\s+(in|at|into))\s+the\s+archive"
                      r"|without\s+the\s+archive|not\s+from\s+the\s+archive|skip\s+the\s+archive|no\s+archive)\b", re.I)
+# the words a plain design request is made of, English and German: any other word is a wish (`wish_words`)
+PLAIN = frozenset("""
+a an the this that these those it its one ones for of on in at to and or all both each every same please now again just
+me us i we you can could would want need like lets let have get make create draw generate design designs designed designing
+propose suggest give show do new another different other some more two three four five six few several
+apartment apartments flat flats unit units interior interiors layout layouts plan plans floorplan option options variant variants
+version versions proposal proposals floor floors storey storeys room rooms first second third selected empty missing
+ein eine einen einem einer der die das den dem des dies diese dieser diesen dieses es für auf im in an zu und oder alle beide jede
+jeden jedes bitte jetzt nochmal wieder mir uns ich wir kannst könntest möchte will brauche hätte gerne gern
+entwirf entwerfe entwerfen entwurf entwürfe zeichne zeichnen mach mache erstelle erstellen erzeuge schlage schlag vor zeig zeige
+neu neue neuen neuer neues andere anderen anderer anderes weitere weiteren zwei drei vier fünf einige mehrere
+wohnung wohnungen grundriss grundrisse variante varianten vorschlag vorschläge geschoss geschosse zimmer ausgewählte
+ausgewählten leere leeren fehlende fehlenden
+""".split())
+_ID = re.compile(r"^[a-z]{0,2}\d+([-/][a-z0-9]+)*$", re.I)        # F2-01, S1, 3, J4/F2-01/A
 _LOCK = threading.RLock()
 _THREADS: dict = {}
 
@@ -68,6 +87,8 @@ def load(p, jid: str) -> dict | None:
 
 
 def _save(p, jid: str, doc: dict) -> dict:
+    if getattr(doc.get("words"), "code", None) or getattr(doc.get("words"), "parts", None):
+        doc["words_code"] = T.messages_of(doc["words"])          # kept in the file, where the sentence is plain text
     with _LOCK:
         Q.dump(path(p, jid), dict(doc, format=FORMAT, job=jid))
     return doc
@@ -88,6 +109,21 @@ def skip_words(text) -> str | None:
     """The words of the architect's message that ask for a new design (`SKIP_RE`), or None."""
     m = SKIP_RE.search(text or "") if isinstance(text, str) else None
     return m.group(0).strip() if m else None
+
+
+def wish_words(text) -> str | None:
+    """What the architect's message wants of the design beyond a design for these apartments, from its first such word on
+    ("loggia", "larger bath for the 2r"), at most 60 characters; None for a plain request ("design F2-01") and for no
+    message. A word it does not know counts as a wish: a design agent too many is better than another design than the one
+    asked for."""
+    if not isinstance(text, str):
+        return None
+    for m in re.finditer(r"[^\W_]+(?:[-/'’][^\W_]+)*", text):
+        w = m.group(0).lower()
+        if w not in PLAIN and not _ID.match(w):
+            said = " ".join(text[m.start():].split()).rstrip(" .!?;,")
+            return said if len(said) <= 60 else said[:57].rstrip() + "..."
+    return None
 
 
 # ------------------------------------------------------------------------------------------------- the meter --
@@ -121,7 +157,8 @@ def usage(p, now: float | None = None) -> dict | None:
 def usage_words(u: dict | None) -> str | None:
     if not u or u.get("pct") is None or float(u["pct"]) <= WARN_PCT:
         return None
-    return f"The shared usage is at {float(u['pct']):g} % of its five-hour limit."
+    pct = f"{float(u['pct']):g}"
+    return T.coded(f"The shared usage is at {pct} % of its five-hour limit.", "offer.usage", pct=pct)
 
 
 # ------------------------------------------------------------------------------------------------ the look --
@@ -139,9 +176,16 @@ def start(p, jid: str, words=None, *, wait: bool = False) -> dict | None:
     said = skip_words(words)
     if said:
         return _save(p, jid, {"state": "skipped", "at": Q.now(), "said": said, "apartments": [], "answer": None,
-                              "words": f"Your words ask for a new design (\"{said}\"), so the archive was not asked first.",
+                              "words": T.coded(f"You asked for a new design (\"{said}\"), so no stored interiors are offered.",
+                                               "offer.skipped.new", said=said),
                               "usage": usage(p)})
-    doc = _save(p, jid, {"state": "asking", "at": Q.now(), "words": "Looking in the archive first.", "apartments": [],
+    wish = wish_words(words)
+    if wish:
+        return _save(p, jid, {"state": "skipped", "at": Q.now(), "said": wish, "apartments": [], "answer": None,
+                              "words": T.coded(f"You asked for something particular (\"{wish}\"), so no stored interiors are offered.",
+                                               "offer.skipped.wish", said=wish),
+                              "usage": usage(p)})
+    doc = _save(p, jid, {"state": "asking", "at": Q.now(), "words": T.coded("Looking in the archive first.", "offer.asking"), "apartments": [],
                          "answer": None})
     if wait:
         look(p, jid)
@@ -195,7 +239,51 @@ def look(p, jid: str) -> dict:
     except Exception as e:   # noqa: BLE001  (the design job stands: its Confirm starts the design agent)
         return _save(p, jid, {"state": "failed", "at": Q.now(), "seconds": round(time.time() - t0, 1), "apartments": [],
                               "answer": None, "error": f"{type(e).__name__}: {e}"[:400],
-                              "words": f"The archive could not be asked ({type(e).__name__}); Confirm starts the design agent."})
+                              "words": T.coded(f"The archive could not be asked ({type(e).__name__}); Confirm starts the design agent.",
+                                               "offer.failed", why=type(e).__name__)})
+
+
+def as_on_canvas(brief: dict, plan: dict) -> tuple[dict, dict]:
+    """(brief, plan) turned as the apartment lies on the canvas. A brief holds its outline in the archive's own frame,
+    often mirrored or turned against the building (`extra.canonical_frame`: world = (sx * x, sy * y)); the canvas shows
+    the world with y downward, a picture is drawn with y upward. So the picture's x runs against the frame where sx is
+    negative and its y where sy is positive. Copies for a drawing only; unchanged where the brief has no frame."""
+    from . import candidates as C
+    fr = C.frame_of(brief)
+    rows = ((brief or {}).get("outline") or {}).get("rows") or []
+    if fr is None or not rows or not plan.get("grid"):
+        return brief, plan
+    fx, fy = fr["sx"] < 0, fr["sy"] > 0
+    W, H = len(rows[0]), len(rows)
+
+    def grid(g):
+        g = [r[::-1] if fx else r for r in g]
+        return g[::-1] if fy else g
+
+    def at(q):
+        return [W - q[0] if fx else q[0], H - q[1] if fy else q[1]]
+
+    side = {"E": "W", "W": "E"} if fx else {}
+    side |= {"N": "S", "S": "N"} if fy else {}
+
+    def edge(e):
+        flip, n, other = (fy, H, (fx, W)) if e["side"] in ("N", "S") else (fx, W, (fy, H))
+        a, b = e["from"], e["to"]
+        if other[0]:
+            a, b = other[1] - b, other[1] - a
+        return dict(e, side=side.get(e["side"], e["side"]), line=n - e["line"] if flip else e["line"], **{"from": a, "to": b})
+    b2 = dict(brief, outline=dict(brief["outline"], rows=grid(rows)), edges=[edge(e) for e in brief.get("edges") or []])
+    for k in ("entrance_wall",):
+        if isinstance(brief.get(k), list):
+            b2[k] = [edge(e) for e in brief[k]]
+    if isinstance(brief.get("default_entrance"), list):
+        b2["default_entrance"] = [at(q) for q in brief["default_entrance"]]
+    p2 = dict(plan, grid=grid(plan["grid"]))
+    for k in ("doors", "open"):
+        if isinstance(plan.get(k), list):
+            p2[k] = [dict(d, at=at(d["at"])) for d in plan[k]]
+    p2.pop("furniture", None)
+    return b2, p2
 
 
 def _picture(p, sid: str, base: Path, rows: list) -> str | None:
@@ -211,7 +299,7 @@ def _picture(p, sid: str, base: Path, rows: list) -> str | None:
             brief = J._pj().apartment_brief(p, sid, r["apartment"])
             plan = json.loads((base.parent / r["shown"][0]["layout"]).read_text(encoding="utf-8"))
             f = base / r["apartment"] / "1.png"
-            TL.picture(brief, plan, f, title=f"{r['apartment']}: {r['complying']} stored")
+            TL.picture(*as_on_canvas(brief, plan), f, title=f"{r['apartment']}: {r['complying']} stored")
             pngs.append(f)
         fig, axes = plt.subplots(1, len(pngs), figsize=(3.2 * len(pngs), 3.4), squeeze=False)
         for ax, f in zip(axes[0], pngs):
@@ -231,13 +319,16 @@ def offer_words(doc: dict) -> str:
     none = [r["apartment"] for r in rows if not r["complying"]]
     parts = []
     if have:
-        parts.append(f"The archive has interiors that fit and comply for {len(have)} of {len(rows)} apartments.")
+        parts.append(T.coded(f"The archive has interiors that fit and comply for {len(have)} of {len(rows)} apartments.",
+                             "offer.have", n=len(have), m=len(rows)))
     if none:
-        parts.append(f"Nothing stored fits {', '.join(none)}: " + ("the design agent designs it." if len(none) == 1 else "the design agent designs them."))
+        names = ", ".join(none)
+        parts.append(T.coded(f"Nothing stored fits {names}: " + ("the design agent designs it." if len(none) == 1 else "the design agent designs them."),
+                             "offer.none_fits", names=names, n=len(none)))
     w = usage_words(doc.get("usage"))
     if w:
         parts.append(w)
-    return " ".join(parts)
+    return T.joined(" ", parts)
 
 
 # ------------------------------------------------------------------------------------------------ the card --
@@ -264,25 +355,30 @@ def card(p, jid: str, job: dict, doc: dict) -> dict:
     lines = []
     for r in rows:
         if r["complying"]:
-            ids = ", ".join(str(x.get("id"))[:10] for x in r["shown"])
-            lines.append(f"{r['apartment']}: {r['complying']} stored interior{'s' if r['complying'] != 1 else ''} fit and comply"
-                         f" (shown: {ids})")
+            n = r["complying"]
+            lines.append(T.coded(f"{r['apartment']}: {n} stored interior{'s' if n != 1 else ''} fit{'s' if n == 1 else ''} and compl{'ies' if n == 1 else 'y'}.",
+                                 "offer.card.fits", apt=r["apartment"], n=n))
         else:
-            lines.append(f"{r['apartment']}: none fits, the design agent designs it")
-    n_new = sum(1 for r in rows if not r["complying"])
-    use_text = "; ".join(lines) + ". Places the first of each as the fill does, no agent" + (
-        f"; the {n_new} without one go{'es' if n_new == 1 else ''} to the design agent." if n_new else ".")
-    design_text = ("One design agent per apartment, side by side (Claude Opus at low effort, as the archive batch: about "
-                   "2 minutes each); the new designs differ from the stored ones shown.")
+            lines.append(T.coded(f"{r['apartment']}: none fits, the design agent designs it.", "offer.card.none", apt=r["apartment"]))
+    lines.append(T.coded("The first one shown is placed at once." if len(rows) == 1 else "The first one of each apartment is placed at once.",
+                         "offer.card.placed", n=len(rows)))
+    use_text = T.joined(" ", lines)
+    design_text = T.coded("A design agent draws a new interior, different from the stored ones, in about 2 minutes." if len(rows) == 1 else
+                          "Design agents draw a new interior for each apartment, different from the stored ones, in about 2 minutes each.",
+                          "offer.card.design", n=len(rows))
     w = usage_words(doc.get("usage"))
-    q = f"Stored interiors fit before anything is designed ({jid}): use them, or design new ones?" + (f" {w}" if w else "")
+    q = T.coded("The archive has interiors that fit. Use them, or design new ones?", "offer.card.question")
+    q = T.joined(" ", [q, w]) if w else q
+    use, new = T.coded("Use these", "offer.card.use"), T.coded("Design new ones", "offer.card.new")
     pic = doc.get("picture")
     return {"id": card_id(jid), "card": card_id(jid), "job": jid, "turn": (job.get("proposed") or {}).get("turn"),
-            "at": doc.get("at"), "question": q, "offer": True, "about": {"apartments": [r["apartment"] for r in rows]},
-            "options": [{"key": "use", "title": "Use these", "text": use_text,
+            "at": doc.get("at"), "question": q, "question_code": T.messages_of(q), "offer": True,
+            "about": {"apartments": [r["apartment"] for r in rows]},
+            "options": [{"key": "use", "title": use, "title_code": T.messages_of(use), "text": use_text, "text_code": T.messages_of(use_text),
                          "picture": {"job": jid, "path": pic} if pic else None,
                          "picture_url": J.picture_url(p, jid, pic) if pic else None},
-                        {"key": "design", "title": "Design new ones", "text": design_text, "picture": None, "picture_url": None}]}
+                        {"key": "design", "title": new, "title_code": T.messages_of(new), "text": design_text,
+                         "text_code": T.messages_of(design_text), "picture": None, "picture_url": None}]}
 
 
 def view(p, jid: str) -> dict | None:
@@ -290,7 +386,7 @@ def view(p, jid: str) -> dict | None:
     doc = load(p, jid)
     if not doc:
         return None
-    return {"state": doc.get("state"), "words": doc.get("words")}
+    return {"state": doc.get("state"), "words": doc.get("words"), "words_code": doc.get("words_code")}
 
 
 # ---------------------------------------------------------------------------------------------- the answer --

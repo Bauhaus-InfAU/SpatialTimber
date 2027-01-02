@@ -95,11 +95,13 @@ export type LineChange = {
 };
 
 /** `picture` is a URL once read (normalize.ts); the server sends `picture_url`, `{job, path}` or true. */
-export type CardOption = { key: string; title: string; text?: string | null; picture?: boolean | string | null };
+export type CardOption = { key: string; title: string; text?: string | null; picture?: boolean | string | null; title_code?: readonly Code[]; text_code?: readonly Code[] };
 /** An option card: the orchestrator's (`O<n>`, under its turn) or a job's (`job` set, shown when the job ended done). */
 export type OptionCard = {
   id: string;
   question: string;
+  /** the codes of a card the studio writes itself (the archive's offer), for the language shown */
+  question_code?: readonly Code[];
   options: CardOption[];
   about?: { apartments?: string[] } | null;
   job?: string | null;
@@ -348,7 +350,7 @@ export type JobView = {
    *  `offered` while its card waits for the architect's answer (the card carries the two answers; no Confirm meanwhile), `none`
    *  (nothing stored fits: Confirm starts the design), `skipped` (their words asked for a new design), `answered`;
    *  `words` is the line the card shows */
-  offer?: { state: "asking" | "offered" | "none" | "skipped" | "answered" | "failed"; words?: string | null; words_code?: Code } | null;
+  offer?: { state: "asking" | "offered" | "none" | "skipped" | "answered" | "failed"; words?: string | null; words_code?: Code | readonly Code[] } | null;
 };
 export type AgentInfo = {
   name: string;

@@ -59,6 +59,7 @@ import { ChangeCards } from "./ChangeCards";
 import { ComplianceCards } from "./ComplianceCard";
 import "../styles/talkbar.css";
 import { useTexts } from "@spatialtimber/ui/lang";
+import { useSaid } from "../texts/server";
 import { CHAT } from "../texts/chat";
 import { COMMON } from "../texts/common";
 
@@ -203,11 +204,11 @@ export function JobCard({
 }
 
 function OptionCardView({ card, folder, chat, running, job }: { card: OptionCard; folder: string; chat: ChatCtl; running: boolean; job?: JobView | null }) {
-  const t = useTexts(CHAT);
+  const t = useTexts(CHAT), say = useSaid();
   return (
     <div className="sn-options">
       {job && <span className="sn-options-from">{t.fromJob(job.id, jobTitle(job))}</span>}
-      <p className="sn-options-q">{card.question}</p>
+      <p className="sn-options-q">{say(card.question, card.question_code)}</p>
       <div className="sn-options-list">
         {card.options.map((o) => (
           <button
@@ -219,9 +220,9 @@ function OptionCardView({ card, folder, chat, running, job }: { card: OptionCard
             title={t.optionTitle(running, !!card.chosen, o.key)}
           >
             {typeof o.picture === "string" ? <img src={o.picture} alt="" /> : o.picture ? <img src={api.cardPictureUrl(folder, card.id, o.key)} alt="" /> : null}
-            <span className="k">{o.key}</span>
-            <span className="t">{o.title}</span>
-            {o.text && <span className="d">{o.text}</span>}
+            {o.title_code ? null : <span className="k">{o.key}</span>}
+            <span className="t">{say(o.title, o.title_code)}</span>
+            {o.text && <span className="d">{say(o.text, o.text_code)}</span>}
           </button>
         ))}
       </div>

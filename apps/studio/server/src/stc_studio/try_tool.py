@@ -151,6 +151,7 @@ def measure_targets(values: dict, files: dict) -> list[dict]:
 def try_plan(inp: Inputs, rel: str, plan: dict, checked: bool) -> dict:
     """One plan measured once, then checked (when `checked`), measured against the ticked lines and drawn; the document
     written to `work/try/<name>.json`, the picture to `<name>.png`."""
+    from stc.floorplan import hallway as HW
     from stc.floorplan import tools as TL
     from . import edits as ED
     from . import problem_words as PW
@@ -159,7 +160,7 @@ def try_plan(inp: Inputs, rel: str, plan: dict, checked: bool) -> dict:
     inp.out.mkdir(parents=True, exist_ok=True)
     r = TL.run_measure(inp.brief, plan, inp.zones, files=inp.files)     # judged under the job's ticked design rules (P2, P3)
     comp = TL.compute_measures(inp.brief, plan, r)
-    vals = TL.measure_values(inp.brief, plan, inp.zones, run=r, comp=comp, files=inp.files)
+    vals = HW.read(TL.measure_values(inp.brief, plan, inp.zones, run=r, comp=comp, files=inp.files), plan)
     doc = {"format": FORMAT, "apartment": inp.apt, "plan": rel, "checked": bool(checked), "check": None, "verdict": None,
            "problems": [], "measures": TL.measure_lines(vals, inp.files), "targets": measure_targets(vals, inp.files),
            "furniture": None, "picture": None, "picture_error": None, "seconds": None}

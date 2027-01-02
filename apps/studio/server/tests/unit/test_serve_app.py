@@ -115,7 +115,7 @@ def test_health_says_what_runs_and_answers_while_a_run_holds_its_lock(fake_apps,
             h.join(5)
             assert not h.is_alive(), "health waited for the fill's lock"
         d = json.loads(got["r"][2])
-        assert d["activity"] == {"busy": True, "text": "Filling 24 apartments", "progress": 0.25, "queue": 1,
+        assert d["activity"] == {"busy": True, "text": "Filling 24 apartments", "text_de": "24 Wohnungen werden gefüllt", "progress": 0.25, "queue": 1,
                                  "since": "2026-12-13T20:00:00"}
         assert d["workers"] == [{"name": "structure worker", "pid": 4242, "state": "ready"}]
     finally:
