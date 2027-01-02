@@ -8,6 +8,8 @@
 import { limitWords, sizeRowWords, structureSkipped } from "../building/outlineCheck";
 import { textsIn } from "@spatialtimber/ui/lang";
 import { MAIN_IDS, PERF, QUALITY_IDS, namesBy } from "../texts/performance";
+import { overWords } from "./structureFigures";
+import type { StructureLoad } from "./structureFigures";
 
 /** The main measures, in their order (R19; Shafts the fifth since H329). */
 export const MAIN_MEASURES: readonly string[] = ["daylight-depth", "apartment-furniture-score", "hall-share", "room-elongation", "shafts"];
@@ -46,6 +48,8 @@ export type Indicator = {
   key: "fit" | "structure" | "material" | "quality";
   name: string;
   value: string;
+  /** the words after the value, in the lighter type ("used on average") */
+  unit?: string;
   /** the whole sentence (behind the info icon when it is longer than the one line) */
   line: string;
   /** D3 round 2: the one line under the value ("" while the result waits for its step: the line is then behind the icon) */
@@ -62,8 +66,10 @@ export type IndicatorFacts = {
   goal: readonly { name: string; share: number }[];
   /** the check of the interiors in use (the Check row's counts), null before Apartments */
   check: { counted: number; valid: number; apartments: number } | null;
-  /** the structure's numbers of the newest run: the stage it reached, the share of the slab, the wall length */
-  structure: { stage: "outlines only" | "with the interiors' walls" | "after walls left out"; p99: number | null; wallM: number | null; removedM: number | null; interiorM: number | null; current: boolean } | null;
+  /** the structure's numbers of the newest run: the stage it reached, its figures (studio/structureFigures.ts: the
+   *  averages and the spots above the limit, what the panel shows), the engine's value 99 of 100 places stay below (only
+   *  behind the i, and kept with a variant), the wall length */
+  structure: { stage: "outlines only" | "with the interiors' walls" | "after walls left out"; load: StructureLoad | null; p99: number | null; wallM: number | null; removedM: number | null; interiorM: number | null; current: boolean } | null;
   /** 2026-12-15: the outline is too large for the structure model (building/outlineCheck.ts): the structure is skipped */
   tooLarge?: boolean;
 };
@@ -91,8 +97,9 @@ export function indicatorsOf(x: IndicatorFacts): Indicator[] {
   if (x.tooLarge) {
     // before and after a run: the structure model cannot take the outline, so Walls skips it
     out.push({ key: "structure", name: T.structure, value: structureSkipped(), line: sizeRowWords(), short: T.structureTakes(limitWords()), empty: false, caution: true });
-  } else if (s && s.p99 !== null) {
-    out.push({ key: "structure", name: T.structure, value: T.structureValue(s.p99), line: T.structureLine(s.p99, s.stage, s.current), short: T.structureShort(s.p99, s.current), empty: false });
+  } else if (s && s.load) {
+    const over = overWords(s.load);
+    out.push({ key: "structure", name: T.structure, value: T.percent(s.load.floors), unit: T.structureUnit, line: T.structureLine(s.load.floors, over, s.stage, s.current), short: T.structureShort(over, s.current), empty: false });
   } else out.push({ key: "structure", name: T.structure, value: T.afterWalls, line: T.structureWaits, short: "", empty: true });
   if (s && s.wallM !== null) {
     const m3 = s.wallM * STOREY_H * CLT_T;

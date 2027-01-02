@@ -15,6 +15,7 @@ import type { StepFacts } from "../src/studio/stepStates";
 import { indicatorsOf, measuresLead, MEASURES_HINT } from "../src/studio/perfPanel";
 import { overlayLineNow, pickMeasure, pointMeasure, resetOverlayLine, secondLine, shownLine } from "../src/ui/usePerfOverlay";
 import type { Layer } from "../src/site/chain";
+import { LOAD } from "./fixtures/load";
 
 function run(): Building {
   let last: Building | null = null;
@@ -113,9 +114,9 @@ test("the Programme rows are the package's MixEditor with the mix as a fold row,
 // ── Performance: the results and the measures ──
 
 test("each result one value and one line; the long text kept for the info icon", () => {
-  const all4 = indicatorsOf({ drawn: { "1r": 1, "2r": 1 }, goal: [{ name: "1r", share: 50 }, { name: "2r", share: 50 }], check: { counted: 2, valid: 1, apartments: 2 }, structure: { stage: "after walls left out", p99: 0.551, wallM: 809.4, removedM: 142.5, interiorM: 381, current: true } });
+  const all4 = indicatorsOf({ drawn: { "1r": 1, "2r": 1 }, goal: [{ name: "1r", share: 50 }, { name: "2r", share: 50 }], check: { counted: 2, valid: 1, apartments: 2 }, structure: { stage: "after walls left out", load: LOAD, p99: 0.551, wallM: 809.4, removedM: 142.5, interiorM: 381, current: true } });
   assert.equal(all4[0].short, "2 apartments drawn, mix 100 % of the goal; 1 of 2 interiors meet the criteria");
-  assert.equal(all4[1].short, "99 % of the slab below 0.55 of its capacity");
+  assert.equal(all4[1].short, "1 small spot above the limit");
   assert.equal(all4[2].short, "cross-laminated timber, 809 m of wall");
   assert.match(all4[2].line, /the decks and the CO2 come with the take-off/, "the long text stays for the icon");
   const none4 = indicatorsOf({ drawn: null, goal: [], check: null, structure: null });

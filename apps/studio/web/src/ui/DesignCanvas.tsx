@@ -156,7 +156,7 @@ import type { WallsViewProps } from "./WallsProposalLayer";
 import { viewBoxOf } from "./fit";
 import { PlanFlags } from "./PlanFlags";
 import { useWindowsForWalls } from "./WindowsLayer";
-import { lightSegments, materialLegend, materialShown, onRunDesigns, onStructure, structureNow } from "../parts/structureLayer";
+import { lightSegments, materialLegend, materialShown, onRunDesigns, onStructure, structureNow, utilLegend, utilShown } from "../parts/structureLayer";
 import { revealOnce } from "../studio/still";
 import { studioUndo } from "../studio/undo";
 import type { CommentsCtl } from "./useCanvasData";
@@ -2016,7 +2016,7 @@ function DesignCanvasDrawn({
             frame's) at the left, north, the scale and the zoom (the level named) at the right; nothing over the drawing */}
         {!hidden && (
           <CanvasFoot
-            legend={perfLegend.length > 0 ? perfLegendEl : complyLegendEl ? complyLegendEl : materialShown(structure, sid) ? materialLegend() : frame ? frameLegendEl : null}
+            legend={perfLegend.length > 0 ? perfLegendEl : complyLegendEl ? complyLegendEl : materialShown(structure, sid) ? materialLegend() : utilShown(structure, sid) ? utilLegend() : frame ? frameLegendEl : null}
             pxPerM={pxPerM(transform, size.w)}
             level={tc.levelName(detail)}
             onOut={() => { onTouch?.(); setTransform(zoomAt(transform, size, { x: size.w / 2, y: size.h / 2 }, 1 / ZOOM_STEP)); }}

@@ -93,7 +93,11 @@
     "numbers": [
       "fit",
       "structure_p99",
-      "timber_m3"
+      "timber_m3",
+      "structure_avg",
+      "structure_spots",
+      "structure_over_m2",
+      "structure_over_wall_m"
     ],
     "scores": [
       "furnishable",

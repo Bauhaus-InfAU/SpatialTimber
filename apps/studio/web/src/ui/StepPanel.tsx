@@ -5,7 +5,8 @@
 // the numbers carry no button).
 // Interiors: "9 of 24 apartments filled" and every apartment still empty with its reason from the newest run
 // (`fill_read`); a click on one selects it on the canvas; the progress of a run (`fill_state`, every 2 s while it works).
-// Structure: the numbers of the run (`structure_read`): the highest utilisation and the share of the interior wall
+// Structure: the numbers of the run (`structure_read`): the floors' average load with what is above the limit
+// (studio/structureFigures.ts), the highest utilisation and the share of the interior wall
 // length that does not carry, always with "comparison between designs, not a structural proof", "out of date: the
 // interiors changed since this run" when the designs in use changed since, and the canvas's two switches, "walls that
 // do not carry" and "utilisation" (parts/structureLayer.ts).
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { call } from "../api";
 import { NOTHING, NO_PENDING, fillEnded, missingWords, notAProof, outOfDateWords, peakPlace, peakWords, pendingAfter, shouldPoll, POLL_MS, fillRunning, fillSummary, pct, progressWords, readSteps, structureNumbers, structureRunning, failureOf } from "../studio/steps";
 import type { Caller, Pending, StepsData } from "../studio/steps";
+import { overWords, structureLoad } from "../studio/structureFigures";
 import { answerOrder } from "../studio/answerOrder";
 import { PLACED_READING, busyWords } from "../studio/pipeline";
 import { OVER, RAMP, onStructure, setStructure, structureNow } from "../parts/structureLayer";
@@ -249,6 +251,7 @@ function Structure({ ctl, switches, onSwitch }: StepNumbersProps) {
   const running = structureRunning(ss);
   const read = data.structure;
   const nums = structureNumbers(read.result);
+  const load = structureLoad(read.result?.storeys);
   const place = peakPlace(read.result);
   // while this step is open a click on an interior wall shows its note on the canvas (parts/structureLayer.ts)
   useEffect(() => {
@@ -267,9 +270,9 @@ function Structure({ ctl, switches, onSwitch }: StepNumbersProps) {
         )}
         {!running && has && (
           <p className="sn-sp-nums">
-            {nums.p99 !== null && (
+            {load && (
               <span>
-                {t.loadBelow()[0]}<b>{pct(nums.p99)}</b>{t.loadBelow()[1]}
+                {t.averageLoad(overWords(load))[0]}<b>{pct(load.floors)}</b>{t.averageLoad(overWords(load))[1]}
               </span>
             )}
             {nums.peak !== null && (

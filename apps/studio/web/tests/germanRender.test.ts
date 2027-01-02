@@ -26,6 +26,7 @@ import { ResearchSheet } from "../src/ui/ResearchSheet";
 import { seedBuilding, useBuilding } from "../src/ui/useBuilding";
 import type { Building } from "../src/ui/useBuilding";
 import { SettingsContext } from "../src/ui/useSettings";
+import { LOAD } from "./fixtures/load";
 
 const no = () => undefined;
 
@@ -132,11 +133,11 @@ test("Performance in German: the panel of a design, the button of a measure's ex
     drawn: { "1r": 4, "2r": 6, "3r": 4, "4r": 4, "5r": 2 },
     goal: seed.types.map((t) => ({ name: t.name, share: t.share })),
     check: { counted: 20, valid: 19, apartments: 20 },
-    structure: { stage: "after walls left out", p99: 0.64, wallM: 778.8, removedM: 182.5, interiorM: 404, current: true },
+    structure: { stage: "after walls left out", load: LOAD, p99: 0.64, wallM: 778.8, removedM: 182.5, interiorM: 404, current: true },
   };
   inGerman(() => {
     const w = words(createElement(PerfPanel, { step: "building", facts, upToDate: { floor: true, apartments: true, walls: true }, s, shown: null, subdivisions: [], current: "S3", choosing: false, onChoose: no, onOpenSubdivision: no, measures: null, opened: ["general", "fit"] } as never));
-    has(w, ["Allgemein", "Variante S3", "Bruttogrundfläche, 3 Geschosse", "Programmerfüllung", "Tragwerk 0,64", "Architektonische Qualität", "Möblierbarkeit", "Belichtung", "6,25 m"], /\b(General|Gross floor area|Program fit|Structure|Architectural quality|Furnishability|Daylight|storeys|0\.64)\b/, "the panel");
+    has(w, ["Allgemein", "Variante S3", "Bruttogrundfläche, 3 Geschosse", "Programmerfüllung", "Tragwerk 16 % Ausnutzung im Mittel", "Architektonische Qualität", "Möblierbarkeit", "Belichtung", "6,25 m"], /\b(General|Gross floor area|Program fit|Structure|Architectural quality|Furnishability|Daylight|storeys|average|spot|limit)\b/, "the panel");
     has(words(createElement(InfoButton, { open: false, onToggle: no })), ["So wird gemessen"], /\bmeasured\b/, "the explanation's button");
   });
 });

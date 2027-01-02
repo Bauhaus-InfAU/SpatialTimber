@@ -122,15 +122,13 @@ button.sn-row { width: 100%; cursor: pointer; font: inherit; font-size: 12.5px; 
 .sn-sp-details summary { cursor: pointer; font: 500 10.5px var(--st-mono); letter-spacing: .04em; color: var(--st-gray); width: max-content; }
 .sn-sp-details p { margin: 3px 0 0; font: 10.5px/1.4 var(--st-mono); }
 
-/* the canvas: the legend of the utilisation and the note at a wall (parts/structureLayer.ts) */
-.st-util-legend { position: absolute; left: 16px; bottom: 54px; display: flex; flex-direction: column; gap: 4px; padding: 8px 11px; background: rgba(var(--sn-glass2-rgb), .94); border: 1px solid var(--st-hair); border-radius: var(--st-r-md); box-shadow: var(--st-shadow-sm); font: 11px var(--st-sans); color: var(--st-ink-2); pointer-events: none; }
-.st-ul-row { display: flex; align-items: center; gap: 7px; }
-.st-ul-bar { width: 120px; height: 9px; border-radius: 2px; }
-.st-ul-scale { display: grid; grid-template-columns: auto 120px auto; column-gap: 7px; row-gap: 2px; align-items: center; }
-.st-ul-ticks { display: flex; justify-content: space-between; font: 9.5px var(--st-mono); color: var(--st-gray); }
-.st-ul-word { white-space: nowrap; }
-.st-ul-sw { width: 12px; height: 12px; border-radius: 2px; flex: none; }
-.st-ul-hatch { border: 1px solid var(--st-mute-2); box-sizing: border-box; margin-left: 8px; }
+/* the canvas: the marks of the load's legend in the foot's row, and the note at a wall (parts/structureLayer.ts) */
+.st-util-legend .st-ramp-bar { min-width: 90px; gap: 0; }
+.st-util-legend .st-ramp-bar > span { height: 100%; }
+.st-util-legend i { width: 14px; height: 10px; border-radius: 2px; flex: none; }
+.st-util-legend i.st-ul-over { margin: 0 3px; box-shadow: 0 0 0 1px rgba(var(--sn-glass2-rgb), 1), 0 0 0 2.5px var(--st-ink); }
+.st-util-legend i.st-ul-support { background: repeating-linear-gradient(45deg, var(--st-gray) 0 1.5px, var(--st-ink) 1.5px 4px); }
+.st-util-legend i.st-ul-wall { width: 20px; height: 8px; border: 2px solid var(--st-canvas); border-radius: 1px; box-shadow: 0 0 0 1px var(--st-gray); }
 .st-wall-note { position: absolute; transform: translate(-50%, calc(-100% - 8px)); padding: 3px 8px; background: var(--st-ink); color: var(--st-paper); border-radius: var(--st-r-pill); font: 500 11px var(--st-sans); white-space: nowrap; pointer-events: none; }
 /* the design canvas's hint stays clear of its tools in the narrower plan */
 .sn-six .sn-canvas-hint { max-width: calc(100% - 440px); overflow: hidden; text-overflow: ellipsis; }

@@ -102,10 +102,14 @@ export const TREE = texts({
   shape: ["Shape", "Zuschnitt"],
   structureScore: ["Structure score", "Punktzahl Tragwerk"],
   programFit: ["Program fit", "Programmerfüllung"],
-  structure99: ["Structure, 99 %", "Tragwerk, 99 %"],
+  structureLoad: ["Structure", "Tragwerk"],
+  usedOnAverage: [(avg: number) => `${Math.round(avg * 100)} % used on average`, (avg: number) => `${num(Math.round(avg * 100), 0, "de")} % Ausnutzung im Mittel`],
+  /** a record made before 2027-01-02 has only the value 99 of 100 places stay below (rounded up) */
+  mostBelow: [(p: number) => `99 of 100 places below ${Math.round(p * 100)} %`, (p: number) => `99 von 100 Stellen unter ${num(Math.round(p * 100), 0, "de")} %`],
+  aboveLimit: ["Above the limit", "Über der Grenze"],
+  spotsSize: [(n: number, size: string) => `${n} ${n === 1 ? "spot" : "spots"}, ${size}`, (n: number, size: string) => `${n} ${n === 1 ? "Stelle" : "Stellen"}, ${size}`],
   timber: ["Timber", "Holz"],
   noRun: ["no run of these designs", "kein Tragwerksdurchlauf mit diesen Entwürfen"],
   pct: [(x: number) => `${Math.round(x * 100)} %`, (x: number) => `${num(Math.round(x * 100), 0, "de")} %`],
-  two: [(x: number) => x.toFixed(2), (x: number) => num(x, 2, "de")],
   timberM3: [(m3: number) => `${Math.round(m3)} m³`, (m3: number) => `${num(Math.round(m3), 0, "de")} m³`],
 });

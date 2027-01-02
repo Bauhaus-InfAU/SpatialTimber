@@ -214,7 +214,7 @@ export const HOW = texts({
   count: ["count", "Anzahl"],
   shaftsNote: ["fewest shared vertical shafts so every WC, basin, bath and sink is within 2.5 to 4 m of one", "die wenigsten gemeinsamen vertikalen Schächte, mit denen jedes WC, jeder Waschtisch, jede Wanne und jede Spüle höchstens 2,5 bis 4 m von einem entfernt liegt"],
   utilisation: ["utilisation", "Ausnutzung"],
-  structureNote: ["the value 99 of 100 places stay below, walls and slab together", "der Wert, unter dem 99 von 100 Stellen bleiben, Wände und Decke zusammen"],
+  structureNote: ["the average of the floors and of the carrying walls, and the spots above the limit; 100 % is all a place can carry", "das Mittel der Decken und der tragenden Wände sowie die Stellen über der Grenze; 100 % ist alles, was eine Stelle tragen kann"],
   material: ["Material", "Material"],
   materialNote: ["length of the walls that carry × 2.8 m × 0.15 m of cross-laminated timber", "Länge der tragenden Wände × 2,8 m × 0,15 m Brettsperrholz"],
 

@@ -6,7 +6,7 @@ import { setLang, textsIn } from "@spatialtimber/ui/lang";
 import { PERF as T, dative, dot, lineName, nw, pw, roomSaid, specWord, targetSaid, typeSaid, unitSaid, unitsBound } from "../src/texts/performance";
 import { setServerTables } from "../src/texts/server";
 import { MAIN_NAMES, MATERIAL_HOW, MEASURES_HINT, QUALITY_NAMES, materialHow } from "../src/studio/perfPanel";
-import { FIT_HOW, STRUCTURE_HOW } from "../src/ui/PerfPanel";
+import { FIT_HOW } from "../src/ui/PerfPanel";
 import { INFO_LABEL } from "../src/ui/MeasureInfo";
 
 const german = <R,>(f: () => R): R => {
@@ -53,8 +53,8 @@ test("the table: English as it was written in the files, German whole", () => {
   assert.equal(de.fitLine(18, 0.92, { valid: 16, apartments: 18 }, "; "), "18 Wohnungen gezeichnet; Wohnungsmix 92 % des Ziels; 16 von 18 Grundrissen erfüllen die Kriterien");
   assert.equal(en.fitLine(1, null, null, ", "), "1 apartments drawn, mix not comparable; the interiors: Apartments fills this");
   assert.equal(de.fitLine(1, null, null, ", "), "1 Wohnung gezeichnet, Wohnungsmix nicht vergleichbar; die Grundrisse folgen mit dem Schritt Wohnungen");
-  assert.equal(en.structureLine(0.8249, "outlines only", false), "99 % of the slab below 0.82 of its capacity (outlines only); outdated, Walls runs it again");
-  assert.equal(de.structureLine(0.8249, "after walls left out", true), "99 % der Decke unter einer Ausnutzung von 0,82 (nach entfallenen Wänden)");
+  assert.equal(en.structureLine(0.1649, "3 small spots above the limit", "outlines only", false), "16 % used on average, 3 small spots above the limit (outlines only); outdated, Walls runs it again");
+  assert.equal(de.structureLine(0.1649, "nichts über der Grenze", "after walls left out", true), "16 % Ausnutzung im Mittel, nichts über der Grenze (nach entfallenen Wänden)");
   assert.equal(
     en.materialLine({ outM: 12.34, interiorM: 80, timberM3: 41.6, wallM: 67.66 }, { out: 3, all: 20 }),
     "12.3 m of 80.0 m interior wall taken out, 3 of 20 pieces; 42 m³ of timber in the 67.7 m of wall that stay.",
@@ -192,7 +192,6 @@ test("a word of the server's unit spec: said by its code in German, as sent in E
 test("the English constants other files and tests read stay the English; the page reads the table", () => {
   const en = textsIn(T, "en");
   assert.equal(FIT_HOW, en.fitHow);
-  assert.equal(STRUCTURE_HOW, en.structureHow);
   assert.equal(MEASURES_HINT, "Point at a measure to preview it on the plan, click to keep it.");
   assert.equal(INFO_LABEL, "How it is measured");
   assert.equal(materialHow(), MATERIAL_HOW);

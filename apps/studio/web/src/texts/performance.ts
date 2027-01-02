@@ -142,7 +142,9 @@ export function specWord(u: Spec, key: "unit" | "units" | "yes" | "no" | "value_
   if (!u) return null;
   const text = key === "finding" ? u.finding?.words : u[key];
   if (text == null || text === "") return text ?? null;
-  return said(text, (u as { codes?: Record<string, Code> }).codes?.[key], l);
+  // the Shafts line sends its unit's codes beside the words (`units_code`), the other lines in `codes`
+  const code = (u as { codes?: Record<string, Code> }).codes?.[key] ?? (u as unknown as Record<string, Code | undefined>)[`${key}_code`];
+  return said(text, code, l);
 }
 /** German after "von": the dative plural of a unit's name ("Räume" -> "Räumen", "Bäder und WCs" -> "Bädern und WCs"). */
 export const dative = (units: string): string => units.replace(/([A-ZÄÖÜ][a-zäöüß]*(?:e|er|el))(?![a-zäöüß])/g, "$1n");
@@ -178,6 +180,45 @@ const END_DE: Record<End, string> = { worst: "schlechtester Wert", highest: "hö
 export type Miss = { kind: "below" | "above" | "outside" | "miss" | "words"; words?: string };
 const missEn = (m: Miss) => (m.kind === "below" ? `below ${m.words}` : m.kind === "above" ? `above ${m.words}` : m.kind === "outside" ? `outside ${m.words}` : m.kind === "miss" ? "miss" : m.words ?? "");
 const missDe = (m: Miss) => (m.kind === "below" ? `unter ${m.words}` : m.kind === "above" ? `über ${m.words}` : m.kind === "outside" ? `außerhalb ${m.words}` : m.kind === "miss" ? "verfehlt" : m.words ?? "");
+
+// ---- the structure's figures (studio/structureFigures.ts) and the row of figures of a measure ------------------------------
+
+/** What is above the limit: the spots of the floors (touching cells are one), their area together, whether they are
+ *  small, and the length of the carrying walls above it. */
+export type Over = { spots: number; m2: number; small: boolean; wallM: number };
+type LoadFacts = { floors: number; walls: number | null; highest: number; p99: number | null; over: Over };
+const pc0 = (v: number) => `${Math.round(v * 100)} %`;
+/** A label's first letter in capitals ("rooms" -> "Rooms"). */
+export const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+function overParts(o: Over, l: Lang): string[] {
+  const out: string[] = [];
+  const de = l === "de";
+  const spots = de ? plural(o.spots, "Stelle", "Stellen") : o.spots === 1 ? "spot" : "spots";
+  if (o.spots && o.small) out.push(de ? `${o.spots} kleine ${spots}` : `${o.spots} small ${spots}`);
+  else if (o.spots) out.push(de ? `${num(o.m2, 1, l)} m² an ${o.spots} ${spots}` : `${num(o.m2, 1, l)} m² in ${o.spots} ${spots}`);
+  if (o.wallM > 0) out.push(de ? `${num(o.wallM, 1, l)} m Wand` : `${num(o.wallM, 1, l)} m of wall`);
+  return out;
+}
+const overBrief = (o: Over, l: Lang): string => (o.spots && o.small && !(o.wallM > 0) ? String(o.spots) : overSizes(o, l));
+const overSizes = (o: Over, l: Lang): string => [o.spots ? `${num(o.m2, 1, l)} m²` : "", o.wallM > 0 ? `${num(o.wallM, 1, l)} m ${l === "de" ? "Wand" : "wall"}` : ""].filter(Boolean).join(", ");
+/** The sentence of what is above the limit, and that it is ringed on the plan. */
+function overHow(o: Over, l: Lang): string {
+  const de = l === "de";
+  if (!o.spots && !(o.wallM > 0)) return de ? "Nichts liegt über der Grenze." : "Nothing is above the limit.";
+  const one = o.spots === 1;
+  const floors = !o.spots ? "" : de ? `${o.spots} ${o.small ? "kleine " : ""}${one ? "Stelle" : "Stellen"} der Decken (${one ? "" : "zusammen "}${num(o.m2, 1, l)} m²)` : `${o.spots} ${o.small ? "small " : ""}${one ? "spot" : "spots"} on the floors (${num(o.m2, 1, l)} m²${one ? "" : " together"})`;
+  const walls = !(o.wallM > 0) ? "" : de ? `${num(o.wallM, 1, l)} m tragende Wand` : `${num(o.wallM, 1, l)} m of carrying wall`;
+  const single = floors && walls ? false : one || !floors;
+  const what = [floors, walls].filter(Boolean).join(de ? " und " : " and ");
+  return de ? `${what} ${single ? "liegt" : "liegen"} über der Grenze, im Grundriss umrandet.` : `${what} ${single ? "is" : "are"} above the limit, ringed on the plan.`;
+}
+/** The average's name where the line's name alone would say something else (Daylight counts the dark floor). */
+const AVERAGE_EN: Readonly<Record<string, string>> = { "daylight-depth": "Average dark floor", "hall-daylight": "Average dark floor", "hall-share": "Average hall share" };
+const AVERAGE_DE: Readonly<Record<string, string>> = { "daylight-depth": "Unbelichtet im Mittel", "hall-daylight": "Unbelichtet im Mittel", "hall-share": "Fluranteil im Mittel" };
+/** The word of a measure's far value: a number of things, an area, else a value. */
+export type FigEnd = "highest" | "lowest" | "most" | "least" | "fewest";
+const FIG_END_EN: Record<FigEnd, string> = { highest: "Highest", lowest: "Lowest", most: "Most", least: "Least", fewest: "Fewest" };
+const FIG_END_DE: Record<FigEnd, string> = { highest: "Höchster Wert", lowest: "Niedrigster Wert", most: "Höchster Wert", least: "Niedrigster Wert", fewest: "Niedrigster Wert" };
 
 const andEn = (ids: readonly string[]) => (ids.length === 1 ? ids[0] : `${ids.slice(0, -1).join(", ")} and ${ids[ids.length - 1]}`);
 
@@ -238,24 +279,69 @@ export const PERF = texts({
   ],
   typesDrawn: ["The types drawn", "Die gezeichneten Wohnungstypen"],
   structureTakes: [(limit: string) => `the structure model takes ${limit}`, (limit: string) => `das Tragwerksmodell nimmt ${limit}`],
-  structureValue: [(p99: number) => p99.toFixed(2), (p99: number) => num(p99, 2, "de")],
+  /** follows the average: "16 % used on average" */
+  structureUnit: ["used on average", "Ausnutzung im Mittel"],
+  structureUsed: [(avg: number) => `${Math.round(avg * 100)} % used on average`, (avg: number) => `${Math.round(avg * 100)} % Ausnutzung im Mittel`],
+  /** what is above the limit, in one line (studio/structureFigures.ts says when a spot is small) */
+  overLimit: [
+    (o: Over) => `${overParts(o, "en").join(" and ") || "nothing"} above the limit`,
+    (o: Over) => `${overParts(o, "de").join(" und ") || "nichts"} über der Grenze`,
+  ],
+  /** in the folded run's one short line: "3 above limit", "38 m² above limit" */
+  overShort: [
+    (o: Over) => `${overBrief(o, "en") || "none"} above limit`,
+    (o: Over) => `${overBrief(o, "de") || "nichts"} über Grenze`,
+  ],
+  /** the same as a figure: "1.6 m²" */
+  overSize: [(o: Over) => overSizes(o, "en") || "nothing", (o: Over) => overSizes(o, "de") || "nichts"],
   structureLine: [
-    (p99: number, stage: Stage, current: boolean) => `99 % of the slab below ${p99.toFixed(2)} of its capacity (${stage})${current ? "" : "; outdated, Walls runs it again"}`,
-    (p99: number, stage: Stage, current: boolean) => `99 % der Decke unter einer Ausnutzung von ${num(p99, 2, "de")} (${STAGE_DE[stage]})${current ? "" : "; veraltet, der Schritt Wände berechnet sie neu"}`,
+    (avg: number, over: string, stage: Stage, current: boolean) => `${Math.round(avg * 100)} % used on average, ${over} (${stage})${current ? "" : "; outdated, Walls runs it again"}`,
+    (avg: number, over: string, stage: Stage, current: boolean) => `${Math.round(avg * 100)} % Ausnutzung im Mittel, ${over} (${STAGE_DE[stage]})${current ? "" : "; veraltet, der Schritt Wände berechnet sie neu"}`,
   ],
-  structureShort: [
-    (p99: number, current: boolean) => `99 % of the slab below ${p99.toFixed(2)} of its capacity${current ? "" : "; outdated"}`,
-    (p99: number, current: boolean) => `99 % der Decke unter einer Ausnutzung von ${num(p99, 2, "de")}${current ? "" : "; veraltet"}`,
-  ],
+  structureShort: [(over: string, current: boolean) => `${over}${current ? "" : "; outdated"}`, (over: string, current: boolean) => `${over}${current ? "" : "; veraltet"}`],
+  limit: ["limit", "Grenze"],
+  figFloors: ["Average, floors", "Decken im Mittel"],
+  figWalls: ["Average, walls", "Wände im Mittel"],
+  figOver: ["Above the limit", "Über der Grenze"],
+  figFloorArea: ["Floor area", "Deckenfläche"],
+  areaShare: [(m2: number, share: number) => `${num(Math.round(m2), 0, "en")} m², ${Math.round(share * 100)} %`, (m2: number, share: number) => `${num(Math.round(m2), 0, "de")} m², ${Math.round(share * 100)} %`],
+  markerAverage: ["average, floors", "Decken im Mittel"],
+  keyFloorArea: ["floor area", "Deckenfläche"],
   structureWaits: [
     "The share of the slab's capacity: from the outlines, then with the interiors' walls, then with walls left out. Walls fills this.",
     "Die Ausnutzung der Decke: aus den Umrissen, dann mit den Wänden der Grundrisse, dann ohne die entfallenen Wände. Wird im Schritt Wände gefüllt.",
   ],
+  /** the card's i: this building's numbers in plain words; `p99` rounded up, what 99 of 100 places stay below */
   structureHow: [
-    "How much of its capacity each slab cell and each carrying wall uses under the building's load, worked out by the structure model; the figure is the value 99 % of the slab stays below.",
-    "Wie stark jedes Deckenfeld und jede tragende Wand unter der Last des Gebäudes ausgenutzt ist, berechnet vom Tragwerksmodell; der Wert ist die Ausnutzung, unter der 99 % der Decke bleiben.",
+    (f: LoadFacts) =>
+      [
+        "100 % is all a place can carry: the limit.",
+        `On average the floors use ${pc0(f.floors)}${f.walls === null ? "" : ` and the carrying walls ${pc0(f.walls)}`} of it.`,
+        `The highest value is ${pc0(f.highest)}${f.p99 === null ? "." : `; 99 of 100 places stay below ${pc0(f.p99)}.`}`,
+        overHow(f.over, "en"),
+      ].join(" "),
+    (f: LoadFacts) =>
+      [
+        "100 % ist alles, was eine Stelle tragen kann: die Grenze.",
+        `Im Mittel sind die Decken zu ${pc0(f.floors)}${f.walls === null ? "" : ` und die tragenden Wände zu ${pc0(f.walls)}`} ausgenutzt.`,
+        `Die höchste Ausnutzung ist ${pc0(f.highest)}${f.p99 === null ? "." : `; 99 von 100 Stellen bleiben unter ${pc0(f.p99)}.`}`,
+        overHow(f.over, "de"),
+      ].join(" "),
   ],
-  sentence: [(line: string) => `${line}.`, (line: string) => `${line}.`],
+  structureProof: ["An estimate by the structure model to compare designs, not a structural proof.", "Eine Schätzung des Tragwerksmodells zum Vergleich von Entwürfen, kein statischer Nachweis."],
+
+  // ---- the row of figures of an opened measure (studio/unitFigures.ts) ----
+  figAverage: [(line: string) => AVERAGE_EN[line] ?? "Average", (line: string) => AVERAGE_DE[line] ?? "Im Mittel"],
+  figEnd: [(end: FigEnd) => FIG_END_EN[end], (end: FigEnd) => FIG_END_DE[end]],
+  /** the units that miss the target ("Below 90") or have the line's finding ("With dark floor") */
+  figMiss: [(m: Miss) => upperFirst(missEn(m)), (m: Miss) => upperFirst(missDe(m))],
+  figShare: ["Share", "Anteil"],
+  /** a count that is 0 or 1 in every unit: "With 1 hall" */
+  figWith: [(value: string) => `With ${value}`, (value: string) => `Mit ${value}`],
+  oneDecimal: [(v: number) => num(v, 1, "en"), (v: number) => num(v, 1, "de")],
+  figPerShaft: ["Apartments per shaft", "Wohnungen je Schacht"],
+  /** the line over the figures where the range is said by its words, not by two numbers */
+  selectedWords: [(words: string) => `Selected: ${words}`, (words: string) => `Auswahl: ${words}`],
   runNotOfDesigns: ["its run is not of the designs in use now", "der Durchlauf gehört nicht zu den derzeit verwendeten Entwürfen"],
   percent: [(share: number) => `${Math.round(share * 100)} %`, (share: number) => `${Math.round(share * 100)} %`],
   materialValue: [(m3: number) => `${Math.round(m3)} m³`, (m3: number) => `${num(Math.round(m3), 0, "de")} m³`],
