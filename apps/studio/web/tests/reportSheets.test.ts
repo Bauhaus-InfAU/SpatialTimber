@@ -41,6 +41,16 @@ test("the first sheet names the project, its partners and its funding from ui, i
   assert.ok(draw(onSite(), "de", map()).includes('lang="de"'));
 });
 
+test("a building in Munich: the city in the report's language, no partner beside its address, the funding as ever", () => {
+  const p = onSite(), there = { ...p, building: { ...p.building, site: { ...p.building.site, id: "munich" } } } as ReportInput;
+  assert.deepEqual([placeOf(there, map(), "en").city, placeOf(there, map(), "de").city], ["Munich", "München"]);
+  for (const lang of ["en", "de"] as const) {
+    const t = text(draw(there, lang, map()));
+    for (const x of [...PROJECT.research.map((r) => r.institution), ...PROJECT.practice.map((r) => r.name)]) assert.ok(!t.replace(PROJECT.fundingDe, "").includes(x), `${lang}: ${x}`);
+    assert.ok(t.includes(PROJECT.fundingDe) && !t.includes(lang === "de" ? "Partner" : "Partners"));
+  }
+});
+
 test("the site plan: the neighbour with its number, the distance to it, the credit as the server words it", () => {
   const html = draw(onSite(), "en", map()), t = text(html);
   assert.match(html, /class="rp-site"/);

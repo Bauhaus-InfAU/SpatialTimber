@@ -70,6 +70,7 @@ function SiteSheet({ c, n }: { c: Ctx; n: number }) {
   // the title names the street: under it its numbers; the whole address for one number alone or under another title
   const sub = [/\s/.test(p.numbers) && c.title.includes(p.street) ? p.numbers : p.line, p.city].filter(Boolean).join(", ") || input.project;
   const scale = s ? SITE_SCALE : outlineScale(f);
+  const partners = !s || cityOfSite(s.id) !== "munich";
   // a long word of the title stays inside the column
   const word = Math.max(...c.title.split(/\s+/).map((w) => w.length));
   const size = Math.min(10.4, (10.4 * 14) / word, c.title.length > 42 ? 8.4 : 10.4);
@@ -87,9 +88,10 @@ function SiteSheet({ c, n }: { c: Ctx; n: number }) {
         <h3>{t.background}</h3>
         <p>{t.backgroundText}</p>
         <p className="rp-title">{lang === "de" ? PROJECT.titleDe : PROJECT.title}</p>
-        <h3>{t.partners}</h3>
-        {PROJECT.research.map((r) => { const chair = short(lang === "de" ? r.chairDe ?? r.chair : r.chair); return <p key={r.institution} className="rp-partner"><b>{r.institution}</b><br />{r.lead ? t.partnerLead(chair) : chair}</p>; })}
-        {PROJECT.practice.map((r) => <p key={r.name} className="rp-partner"><b>{r.name}</b><br />{lang === "de" ? r.roleDe : r.role}</p>)}
+        {/* a building in Munich: the sheet names no partner beside its address (the project lead's rule); the funding stays */}
+        {partners && <h3>{t.partners}</h3>}
+        {partners && PROJECT.research.map((r) => { const chair = short(lang === "de" ? r.chairDe ?? r.chair : r.chair); return <p key={r.institution} className="rp-partner"><b>{r.institution}</b><br />{r.lead ? t.partnerLead(chair) : chair}</p>; })}
+        {partners && PROJECT.practice.map((r) => <p key={r.name} className="rp-partner"><b>{r.name}</b><br />{lang === "de" ? r.roleDe : r.role}</p>)}
         <div className="rp-demo"><b>{t.demo}</b> {t.demoText}</div>
       </At>
       <At x={20} y={246} w={84} cls="rp-fund">
