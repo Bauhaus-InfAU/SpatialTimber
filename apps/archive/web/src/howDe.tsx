@@ -67,7 +67,7 @@ const STEPS_MORE = (n: SetNames) => (
       { label: "Räume", value: "die Räume des Typs, 1 Küche", note: "Mindestflächen: Wohnzimmer 14,7 m², Schlafzimmer 9,0, Kinderzimmer 7,2, Küche 5,3, Bad 3,4, WC 2,5, Flur 0,7; Breiten von 2,35 m für Wohn- und Schlafräume; das Schlafzimmer ist der größte Schlafraum" },
       { label: "Loggia", value: "an einer Fassade", note: "vom Wohnzimmer aus erreichbar" },
       { label: "Raumform", value: "höchstens 8 Ecken", note: "ein Stück; keine Löcher oder Engstellen; Wohn- und Schlafräume höchstens 2,5-mal so lang wie breit" },
-      { label: "Licht", value: "1,25 m Außenwand", note: "für jedes Wohnzimmer, jeden Wohn- und Schlafraum, jedes Schlafzimmer, Kinderzimmer und jede abgetrennte Küche; kein Flur an der Fassade" },
+      { label: "Licht", value: "1,25 m Außenwand", note: "für jedes Wohnzimmer, jeden Wohn- und Schlafraum, jedes Schlafzimmer, Kinderzimmer und jede separate Küche; kein Flur an der Fassade" },
       { label: "Küche", value: "offen über mindestens 2,5 m", note: "eine Küche, die nur vom Wohnzimmer aus erreichbar ist, ist zu ihm offen" },
       { label: "Erschließung", value: "vom Flur", note: "oder vom Wohnzimmer oder Wohn- und Schlafraum; ab 2 Zimmern öffnet sich der Wohnungseingang in einen Flur; kein Schlafzimmer nur durch Wohnzimmer oder Küche erreichbar" },
       { label: "Türen und Öffnungen", value: "1,25 m breit", note: "jede Tür und Öffnung; der Wohnungseingang an der vorgegebenen Wand; Schlafzimmer und Bäder geschlossen; 1,1 m neben einer frei stehenden Wand" },
@@ -82,7 +82,7 @@ const STEPS_MORE = (n: SetNames) => (
       { figure: ex1("win", "Fenster am Beispiel"), caption: "Fenster je 10 m²: Ein Fenster ist jedes gerade Stück Außenwand eines Raums von mindestens 1,25 m. 4 Fenster auf 82 m²: 0,49." },
     ]} />
     <HowFigureRow items={[
-      { figure: ex1("walk", "Durchgangszimmer am Beispiel"), caption: "Durchgangszimmer: nur durch einen Wohn- oder Schlafraum oder eine abgetrennte Küche erreichbar. Ein Flur zählt als Flur, auch wenn er zum Wohnzimmer offen ist, wie hier: Jeder Raum wird vom Flur aus betreten, also zählen 0." },
+      { figure: ex1("walk", "Durchgangszimmer am Beispiel"), caption: "Durchgangszimmer: nur durch einen Wohn- oder Schlafraum oder eine separate Küche erreichbar. Ein Flur zählt als Flur, auch wenn er zum Wohnzimmer offen ist, wie hier: Jeder Raum ist vom Flur aus erreichbar, also zählen 0." },
       { figure: ex1("wet", "Nassräume am Beispiel"), caption: "Nassräume an der Außenwand: der Anteil der Bäder und WCs mit Außenwand. Das Bad liegt innen: 0 von 1." },
       { figure: ex1("shafts", "Schächte am Beispiel"), caption: "Schächte: die wenigsten, die die Wohnung braucht, jeder an einer Wand, jede Leitung in Reichweite (WC 2,5 m, sonst 4 m, entlang der Wände). Hier 1." },
     ]} />
