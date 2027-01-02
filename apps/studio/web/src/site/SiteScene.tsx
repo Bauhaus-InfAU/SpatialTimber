@@ -24,6 +24,7 @@ import type { SiteDef } from "./sites";
 import { addressOf, loadAddresses } from "./addresses";
 import { hasAddress, hasRecut, onAddress, takeAddress, takeRecut } from "./searchBus";
 import { areaMeshes, areaMessage, fetchArea } from "./area";
+import { slenderIds } from "./slender";
 import type { Address } from "./addresses";
 import type { StoreysData } from "./storeysData";
 import type { BuiltStoreys, StoreyStep } from "./storeys";
@@ -34,7 +35,7 @@ import type { GroundData } from "./ground";
 import { useThemeName } from "./GroundMap";
 import { groundColours, look3d, mixRGB, onLook3d, over, palette, parseCss, setLook3d } from "./look3d";
 import type { Ground3d, Look3dPick, MapTokens, Palette } from "./look3d";
-import { NO_CLIP, basePlane, capGeometry, catalogueRow, cityMaterial, clipVariant, cutoutMaterial, dashedEdges, discMaterial, edgeMaterial, edgesOf, ghostEdgeMaterial, ghostFillMaterial, groundGroup, hullMaterial, recolourGround, setTone, sharedUniforms, tonesOf, treeGroup, treeMaterial, trunkMaterial } from "./ground3d";
+import { NO_CLIP, basePlane, capGeometry, catalogueRow, cityMaterial, clipVariant, cutoutMaterial, dashedEdges, discMaterial, edgeMaterial, edgesOf, ghostEdgeMaterial, ghostFillMaterial, groundGroup, hullMaterial, recolourGround, setTone, sharedUniforms, tonesOf, treeGroup, treeMaterial, trunkMaterial, dropSeamFaces, seamOf, trianglesOf } from "./ground3d";
 import type { Tone, TreeMats } from "./ground3d";
 import { CityStream, groundBoxesAround, streamIndex } from "./stream";
 import { MENU_ROOM, footRoom, markOf, menuLine, menuPlace, nextSelection, sameSet, screenBox, startSelection } from "./pickRule";
@@ -703,18 +704,32 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   /** The edges of a building of the city, kept on its mesh (not picked by the pointer). */
   const addEdges = (mesh: THREE.Mesh) => {
     if (mesh.userData.edges) return;
-    const ls = new THREE.LineSegments(edgesOf(mesh.geometry as THREE.BufferGeometry), mats.edge);
+    const g = mesh.geometry as THREE.BufferGeometry, seam = seamOf(g);
+    if (seam !== null) dropSeamFaces(g, seam);
+    const ls = new THREE.LineSegments(edgesOf(g, undefined, seam), mats.edge);
     ls.raycast = () => undefined;
     ls.renderOrder = 2;
     mesh.add(ls);
     mesh.userData.edges = ls;
   };
 
+  /** The needles of the city (slender.ts) among `meshes`, but never `keep`: their ids are noted on the scene, so the
+   *  streamed city leaves them out as well. */
+  const needles = (meshes: readonly THREE.Mesh[], keep: ReadonlySet<string>): Set<string> => {
+    const ids = slenderIds(meshes.map((m) => ({ id: m.name, tri: trianglesOf(m.geometry as THREE.BufferGeometry) })));
+    keep.forEach((id) => ids.delete(id));
+    const noted = (scene.userData.needles ??= new Set<string>()) as Set<string>;
+    ids.forEach((id) => noted.add(id));
+    return ids;
+  };
+
   useLayoutEffect(() => {
     const all: THREE.Mesh[] = [];
     scene.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh) all.push(mesh); });
+    for (const mesh of all) if (!mesh.name) mesh.name = mesh.uuid;
+    const out = needles(all, new Set(picked?.buildings ?? []));
     for (const mesh of all) {
-      if (!mesh.name) mesh.name = mesh.uuid;
+      if (out.has(mesh.name)) { mesh.removeFromParent(); continue; }
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       addEdges(mesh);
@@ -745,12 +760,15 @@ function World(props: SiteSceneProps & { ctl: Ctl; director: { current: { faded:
   const [areaTick, setAreaTick] = useState(0);
   const areas = useRef<{ x: number; z: number; r: number }[]>([]);
   const cadastre = useRef(new Set<string>());
-  const names = () => { const n = new Set<string>(); scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) n.add(o.name); }); return n; };
+  /** the buildings that are meshes of their own, and the needles left out of the view */
+  const names = () => { const n = new Set<string>((scene.userData.needles as Set<string> | undefined) ?? []); scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) n.add(o.name); }); return n; };
   const loadArea = async (x: number, z: number, label: string): Promise<{ hit: string | null; source: string } | null> => {
     onLoading(textsIn(SITE).loadingAround(label));
     try {
       const a = await fetchArea(x, z);
-      const ms = areaMeshes(a, names(), mats.base);
+      const found = areaMeshes(a, names(), mats.base);
+      const out = needles(found, new Set([...(picked?.buildings ?? []), ...(a.hit ? [a.hit] : [])]));
+      const ms = found.filter((m) => !out.has(m.name));
       const g = new THREE.Group();
       g.name = `area ${x.toFixed(0)},${z.toFixed(0)}`;
       ms.forEach((m) => { m.castShadow = m.receiveShadow = false; addEdges(m); g.add(m); });

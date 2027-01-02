@@ -84,9 +84,41 @@ export function cityMaterial(S: Shared, t: Tone): THREE.ShaderMaterial {
 }
 
 
+/** A geometry's triangles run together: three corners each, x, y, z. */
+export function trianglesOf(g: THREE.BufferGeometry): Float32Array {
+  const pos = g.attributes.position, idx = g.index, n = idx ? idx.count : pos.count;
+  const out = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) { const i = idx ? idx.getX(k) : k; out[k * 3] = pos.getX(i); out[k * 3 + 1] = pos.getY(i); out[k * 3 + 2] = pos.getZ(i); }
+  return out;
+}
+
+/** Where the walls of a building of the site model meet the base it was given there. That model follows the ground of the
+ *  city: every building starts at its own height and is carried down to 0.5 m below y = 0 by an added base, and the
+ *  joint is a line round the whole building that is no edge of it (`edgesOf` leaves it out). Null without such a base. */
+export const SKIRT_Y = -0.5;
+export function seamOf(g: THREE.BufferGeometry): number | null {
+  const pos = g.attributes.position;
+  let low = Infinity, next = Infinity;
+  for (let i = 0; i < pos.count; i++) low = Math.min(low, pos.getY(i));
+  if (Math.abs(low - SKIRT_Y) > 0.02) return null;
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y > low + 0.02) next = Math.min(next, y); }
+  return Number.isFinite(next) ? next : null;
+}
+
+/** Takes the floor plate at the joint out of a building (its faces that lie wholly at `seamY`): inside the closed body it
+ *  is never seen, but its rim shines through the wall as a faint line. */
+export function dropSeamFaces(g: THREE.BufferGeometry, seamY: number): void {
+  const pos = g.attributes.position, idx = g.index, n = idx ? idx.count : pos.count, keep: number[] = [];
+  for (let f = 0; f + 2 < n; f += 3) {
+    const t = [0, 1, 2].map((k) => (idx ? idx.getX(f + k) : f + k));
+    if (!t.every((i) => Math.abs(pos.getY(i) - seamY) < 0.02)) keep.push(...t);
+  }
+  if (keep.length < n) g.setIndex(keep);
+}
+
 /** The edges of one building as a line list, each edge marked eave (1: where a wall meets a roof, the outline seen from
  *  above) or inner (0: ridges, the corners of walls); an edge between two faces turned by less than `deg` is no edge. */
-export function edgesOf(g: THREE.BufferGeometry, deg = 24): THREE.BufferGeometry {
+export function edgesOf(g: THREE.BufferGeometry, deg = 24, seamY: number | null = null): THREE.BufferGeometry {
   const pos = g.attributes.position;
   const idx = g.index;
   const n = idx ? idx.count : pos.count;
@@ -121,6 +153,7 @@ export function edgesOf(g: THREE.BufferGeometry, deg = 24): THREE.BufferGeometry
       eave = (flat(p) && wall(q)) || (flat(q) && wall(p));
     }
     if (!edge) continue;
+    if (seamY !== null && Math.abs(pos.getY(a) - seamY) < 0.02 && Math.abs(pos.getY(b) - seamY) < 0.02) continue;
     out.push(pos.getX(a), pos.getY(a), pos.getZ(a), pos.getX(b), pos.getY(b), pos.getZ(b));
     kind.push(eave ? 1 : 0, eave ? 1 : 0);
   }
