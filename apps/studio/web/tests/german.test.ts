@@ -249,6 +249,22 @@ export const DONE: readonly string[] = [
   "studio/registries.ts",
   "studio/windows.ts",
   "ui/App.tsx",
+  // the design report: its view, its sheets, the page its PDF is printed from
+  "report/PrintPage.tsx",
+  "report/ReportView.tsx",
+  "report/Sheets.tsx",
+  "report/SitePlan.tsx",
+  "report/StoreyPlan.tsx",
+  "report/dims.ts",
+  "report/keep.ts",
+  "report/labels.ts",
+  "report/light.tsx",
+  "report/model.ts",
+  "report/parts.tsx",
+  "report/pdf.ts",
+  "report/siteGeo.ts",
+  "report/size.ts",
+  "report/useSiteData.ts",
 ];
 
 const isTable = (v: unknown): v is TextTable =>

@@ -9,7 +9,7 @@
 // over the plan on the job's subdivision (opening it, and going back on Close), and carries the architect's Accept (the new
 // subdivision opens) and Not now; it sends her export of a subdivision chosen before step 2 once, so a job may move its
 // walls (section 4.8).
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { call } from "../api";
 import { apartmentsOf, choose, exportDocOf, idMap, isSameFloorsKey } from "../building/subdivision";
@@ -171,6 +171,9 @@ import { PERF } from "../texts/performance";
 import { CHAT } from "../texts/chat";
 import { JOBS } from "../texts/jobs";
 import "../styles/canvas3.css";
+
+/** The design report (report/ReportView.tsx), loaded when its view is first opened: the page's first load stays as it was. */
+const ReportView = lazy(() => import("../report/ReportView"));
 
 /** The words of the order a run to the end took its option from: the rank of H274, else the generator's order. They
  *  go into the project's record (`chosenBy`), which is written in English whatever language the page shows. */
@@ -378,7 +381,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   // what the canvas shows (IN79 6B): the plan, the 3D scene or the tree of variants, switched at the step bar's end
   // (the plan or the tree here; 3D is the switch of the site scene, H286, held here so the scene stays mounted over the
   // plan area across the steps once it was asked for)
-  const [view, setView] = useState<"plan" | "variants">("plan");
+  const [view, setView] = useState<"plan" | "variants" | "report">("plan");
   useEffect(() => setView("plan"), [projectKey]);
   // the theme (IN79): dark by default, light the alternative, kept in this browser
   const [theme, setThemeState] = useState<Theme>(() => readTheme());
@@ -878,6 +881,8 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const sheetOnCanvas = design && ws.sheet && sheetPlans.length && !(wOn && wv?.job === ws.sheet) ? { job: ws.sheet, plans: sheetPlans, shown: candidates, state: sheetJob?.state ?? sh.sheet?.head.state ?? "" } : null;
   // the tree of variants (H278): opened by a done step's arrow in place of the plan; going back, comparing, naming
   const treeOpen = view === "variants" && !!opened;
+  // the design report in the plan's place: its sheets follow the project (report/ReportView.tsx)
+  const reportOpen = view === "report" && !!opened;
   const treeStamp = `${opened?.current ?? ""}|${opened?.subdivisions.length ?? 0}|${opened?.buildings.length ?? 0}|${designsStamp}|${d.fill.run ?? ""}|${d.structure.run ?? ""}|${run.line ?? ""}`;
   // read whenever a project is open (about 0.3 s): Options counts and lists the project's floor plans from it (H316)
   const tr = useTree(folder, treeOpen || !!opened, treeStamp, p.say);
@@ -1017,9 +1022,9 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
   const sinceStep = Math.max(tickNow, stepAt.current.at) - stepAt.current.at;
   const barWords = baseWords ? withElapsed(baseWords, sinceStep) : null;
   const nVariants = tr.tree ? tr.tree.nodes.length : null;
-  const shownView: View = view === "variants" ? "variants" : siteView.want === "3d" ? "3d" : "plan";
+  const shownView: View = view === "variants" || view === "report" ? view : siteView.want === "3d" ? "3d" : "plan";
   const onView = (v: View) => {
-    setView(v === "variants" ? "variants" : "plan");
+    setView(v === "variants" || v === "report" ? v : "plan");
     if (v !== "variants") setTicked([]);
     if (v === "3d") siteView.show("3d");
     else if (v === "plan") { if (b.building.site) siteView.focus(); else siteView.show("2d"); }
@@ -1204,7 +1209,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     setStopAfter("end");
     setAgain(null);
     setCardOpen(null);
-    if (view === "variants") setView("plan");
+    if (view === "variants") setView("plan");      // the report stays: it follows the run
     leaveBuilding();
     const st = plan.map((x) => STEP_OF[x]);
     // Floor out of date only by its shares, with the floor plans of the building in use kept: no new Generate
@@ -1541,7 +1546,7 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
     const ol = overlayLineNow();
     const measures = screenMeasures(perfAnswer?.rows ?? null, measureNames, QUALITY_MEASURES, ol.pinned);
     return {
-      view: shownView,
+      view: shownView === "report" ? null : shownView,      // the studio agent knows no report: it reads no view then
       floor: pickerOn ? (fv.pick === "all" ? "all" : fv.pick + 1) : shownView === "3d" ? storeyShown() : null,
       floors: nFloors,
       zoom: host ? (LEVEL_NAME[detailOf(cellPx(b.transform.metresAcross, host.w), null, settings.zoom)] as Screen["zoom"]) : null,
@@ -1907,7 +1912,26 @@ export function App({ onRestart }: { onRestart?: () => void } = {}) {
           <SidePanel app={PANEL_APP} side="left" title={briefPanelTitle()} width={panelW.left} open={briefOpen} onOpen={setBriefOpen} badge={briefCount} mark={briefMark} pulse={briefPulse}>
             <DesignBrief b={knowledge} building={b} shown={shown} buildings={opened.buildings} onChangeBuilding={openBuildingTab} touched={touched} drawn={drawnAreas} tab={briefTab} ask={briefAsk} bt={briefBt} metBy={metBy} />
           </SidePanel>
-          <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}`}>
+          <div ref={midRef} className={`sn-mid${treeOpen ? " tree-open" : ""}${reportOpen ? " report-open" : ""}`}>
+            {reportOpen && (
+              <Suspense fallback={null}>
+                <ReportView
+                  folder={opened.folder}
+                  project={opened.project.name}
+                  building={(opened.current ? opened.buildings.find((x) => x.id === versionOf(curRef))?.building : null) ?? b.building}
+                  sub={opened.subdivision}
+                  sid={opened.current}
+                  designs={designs.map}
+                  structure={d.structure}
+                  wallsSkipped={!!stepSkip.walls}
+                  upToDate={upToDate}
+                  running={!!(run.run || running)}
+                  criteria={briefCount}
+                  checked={metBy?.counted ?? null}
+                  settings={settings}
+                />
+              </Suspense>
+            )}
             {treeOpen && (
               <div className="sn-var">
               <TreeView

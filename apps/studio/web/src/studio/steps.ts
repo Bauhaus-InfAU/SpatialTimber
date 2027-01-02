@@ -122,10 +122,11 @@ export function pillsOf(made: number, shown: Step, running: { step: Step; fracti
   });
 }
 
-/** The view the canvas shows (IN79, 6B): the plan, the 3D scene (the Building step's, H286) or the tree of variants. */
-export type View = "plan" | "3d" | "variants";
+/** The view the canvas shows (IN79, 6B): the plan, the 3D scene (the Building step's, H286), the tree of variants or the
+ *  design report (report/ReportView.tsx). */
+export type View = "plan" | "3d" | "variants" | "report";
 const viewOf = (id: View) => ({ id, get name() { return textsIn(FRAME).viewName(id); } });      // the name in the language shown when it is read
-export const VIEWS: readonly { id: View; name: string }[] = [viewOf("plan"), viewOf("3d"), viewOf("variants")];
+export const VIEWS: readonly { id: View; name: string }[] = [viewOf("plan"), viewOf("3d"), viewOf("variants"), viewOf("report")];
 /** The page hides the 3D scene (mounted once opened, H286) whenever the view shown is not 3D (H294, the coordinator's
  *  finding A: Variants chosen after 3D left the city over the tree). In Plan the scene hands over to the 2D canvas by
  *  itself, with its short fade (site/SiteScene.tsx), so the page leaves it that turn; in any other view it is hidden at

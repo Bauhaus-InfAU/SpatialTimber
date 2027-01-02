@@ -126,7 +126,7 @@ test("H294 finding A: the 3D scene is hidden whenever the view is not 3D (Varian
   assert.equal(sceneHidden("variants"), true, "the tree is never under the city");
   assert.equal(sceneHidden("3d"), false);
   assert.equal(sceneHidden("plan"), false, "the plan: the scene fades into it by itself (site/SiteScene.tsx)");
-  assert.deepEqual(VIEWS.map((v) => v.id).filter(sceneHidden), ["variants"]);
+  assert.deepEqual(VIEWS.map((v) => v.id).filter(sceneHidden), ["variants", "report"]);
   const { readFileSync } = await import("node:fs");
   const app = readFileSync(new URL("../src/ui/App.tsx", import.meta.url), "utf8");
   assert.match(app, /<div className=\{`sn-scene\$\{sceneHidden\(shownView\) \? " sn-off" : ""\}`\}><SiteLayer /, "the page wraps the scene and hides it by the view shown");
