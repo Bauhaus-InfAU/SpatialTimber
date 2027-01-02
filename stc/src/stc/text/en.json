@@ -910,11 +910,16 @@
   "site.map.preview.extent": "Map data: a preview of the site's surroundings ({w} x {h} km, {built}). All of Berlin: see setup/README.md.",
   "site.outside.search": "No address in the preview area matches. All of Berlin: see setup/README.md.",
   "site.outside.area": "Outside the preview area: no buildings here. All of Berlin: see setup/README.md.",
+  "site.map.part": "Map data: only a part of {city:city} ({w} x {h} km).",
+  "site.outside.search.city": "No address in the map data for {city:city} matches.",
+  "site.outside.area.city": "Outside the map data for {city:city}: no buildings here.",
   "ground.missing.net": "No {groups:list:mapgroup}: the Geoportal Berlin did not answer.",
   "ground.missing.local": "No {groups:list:mapgroup}: the map data on this computer does not have them here.",
   "ground.offline": "The {groups:list:mapgroup} come from the copy on this computer.",
   "ground.licence.berlin": "Geodata (c) Geoportal Berlin, dl-de/zero-2.0",
   "ground.licence.osm": "benches, playgrounds (c) OpenStreetMap contributors, ODbL",
+  "ground.licence.munich": "Geodata: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, edited",
+  "ground.licence.osm.munich": "streets, addresses, benches, playgrounds (c) OpenStreetMap contributors, ODbL",
   "reg.force.binding": "Binding: {words}",
   "reg.force.should": "Should: {words}",
   "reg.rule.no_walk_through": "Bedrooms and children's rooms are not walk-through rooms: no room is reached only through one of them",
@@ -1678,6 +1683,10 @@
    "kitchen": "kitchen",
    "washing machine": "washing machine",
    "appliance": "appliance"
+  },
+  "city": {
+   "Berlin": "Berlin",
+   "Munich": "Munich"
   },
   "mapgroup": {
    "building outlines": "building outlines",

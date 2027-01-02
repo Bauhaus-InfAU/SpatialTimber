@@ -214,6 +214,7 @@ ENV_SURROGATE_WEIGHTS = "STC_SURROGATE_WEIGHTS"
 STRUCTURE_VENV = ".venv-structure"
 SURROGATE_WEIGHTS_REL = Path("models") / "fem_surrogate" / "best_model.pth"
 ENV_BERLIN_DATA = "STC_BERLIN_DATA"
+ENV_MUNICH_DATA = "STC_MUNICH_DATA"
 
 
 def structure_python(roots: list[Path] | None = None) -> str | None:
@@ -277,6 +278,21 @@ def berlin_data() -> Path:
         full = hub / "local" / "data" / "berlin"
         return full if full.is_dir() or preview is None else preview
     return library_root().parent / "data" / "berlin"
+
+
+def munich_data() -> Path:
+    """The Munich map data the studio's site reads, its second city (`STC_MUNICH_DATA`, else `<hub>/local/data/munich`,
+    else `data/munich` beside the library's root): `lod2/` (the LoD2 tiles of 1 x 1 km, `LoD2_<te>_<tn>.zip`),
+    `ground/munich_ground.sqlite` (the local ground store), `cache/` (the address index, the stream, the ground groups)
+    and optionally `city.json` (apps/studio/server/src/stc_studio/cities.py). There is no preview pack: where the folder
+    is missing the studio does not offer the city."""
+    env = (os.environ.get(ENV_MUNICH_DATA) or "").strip()
+    if env:
+        return Path(env).expanduser().resolve()
+    hub = hub_root()
+    if hub is not None:
+        return hub / "local" / "data" / "munich"
+    return library_root().parent / "data" / "munich"
 
 
 def user_config_path(env: dict | None = None) -> Path:
